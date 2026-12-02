@@ -271,3 +271,14 @@ A text field hands its text back when it gains or loses the focus. Taken as type
 The costs. A call billed with an error counts against the limit as a good one does. A call in flight takes one place of the limit, and gives it back when it ends without usage. With two keys that differ only in normalisation the message names one of them, and Unicode data newer than that of the evaluation can still judge a word character differently. No test checks the picture of the screen that the system keeps. A 3xx is an error even where following it would have worked, and a call that needs more than 60 s in all fails. Pasting exactly the text a field shows is not taken as typed, so the energy of an item stays an estimate. The paddings of the converter bar hold on one simulator at the default text size; another screen or text size can put the edge on a row. The bar above the keyboard covers the age row while the weight is typed.
 
 Alternatives: Count only what returns usage (D013). Let the reader take a negative cost. Compare the fence and the keys as Swift strings. Follow redirects to the same host only. The timeout of D015, per request. Leave the photo in the picture for the app switcher. Exclude the files from the backups with isExcludedFromBackup. Keep the alert of the call log on the day. One padding for the converter bar.
+
+## D020: Measure two open-weight models that fit a phone (amendment 1)
+
+Date: 2026-12-02
+
+Decision: The evaluation gains two cells under amendment 1 of the protocol: Gemma 4 E2B (Google DeepMind) and Qwen3.5-4B (Qwen team, Alibaba Cloud), 4-bit GGUF files run by llama.cpp b12927 on the owner's PC, with P2 on the same 300 dishes. A cell qualifies when it has 300 records, at most 15 of them not ok (a failure share of at most 5%), and the upper end of the 95% interval of its MAE minus that of Claude Sonnet 5.5 with P2 is at most 30 kcal. The bar was set before any reply of the two models was seen; the results of the registered cells had been seen.
+
+Rationale: An on-device model makes a call free, works offline and keeps the photo on the phone. The owner asked whether the app can work without a model API. 30 kcal is the gap by which Claude Haiku 5.5 with P2 trailed Claude Sonnet 5.5 with P2 (D009), rounded up.
+
+Alternatives: Margins of 10 or 46 kcal. Other open-weight models of the two families. No measurement.
+
