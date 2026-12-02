@@ -1,6 +1,7 @@
-"""Constants of the evaluation. The protocol quotes these values."""
+"""Constants of the evaluation. The protocol and its amendments quote these values."""
 
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 EVAL_DIR = Path(__file__).resolve().parent.parent
@@ -70,6 +71,70 @@ ERROR_MESSAGE_MAX_CHARS = 500
 EXIT_STOP = 2
 EXIT_REFUSED = 2  # the run did not start; nothing was spent
 EXIT_PAUSE = 3
+
+# Amendment 1 (docs/evaluation-amendments.md): two open-weight models on a local llama-server.
+AMENDMENTS_FILE = REPO_DIR / "docs" / "evaluation-amendments.md"
+TRIAL_DIR = EVAL_DIR / "trial"
+LOCAL_RUN_FILE_NAME = "run-local.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
+SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
+LLAMA_CPP_RELEASE = "b12927"
+
+
+@dataclass(frozen=True)
+class LocalCell:
+    id: str  # the cell id: the server's --alias and the model field of the cell's records
+    model_file: str
+    model_sha256: str
+    mmproj_file: str
+    mmproj_sha256: str
+    extra_args: tuple[str, ...] = ()
+
+
+LOCAL_CELLS = (
+    LocalCell(
+        "gemma-4-e2b-it-q4_0",
+        "gemma-4-E2B-it-Q4_0.gguf",
+        "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+        "mmproj-gemma-4-E2B-it-BF16.gguf",
+        "81a9cc75a12f1cd9fa91d69896794e1791489c423a59fbf0d50cf5ad633493c0",
+        # The runtime's default would give a 640 x 480 image 130 tokens; the model's own
+        # processor budget is 280.
+        ("--image-min-tokens", "280"),
+    ),
+    LocalCell(
+        "qwen3.5-4b-q4_k_m",
+        "Qwen3.5-4B-Q4_K_M.gguf",
+        "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+        "mmproj-Qwen3.5-4B-BF16.gguf",
+        "aebc8a348f0be53d0eb7efc28fd2a42aa224c800a6c83fc9d42d5b96c7fa47c0",
+    ),
+)
+LOCAL_IDS = tuple(cell.id for cell in LOCAL_CELLS)
+LOCAL_PROMPT = "p2"
+LOCAL_BASE_URL = "http://127.0.0.1:8080"
+# fmt: off
+SERVER_ARGS = (
+    "--host", "127.0.0.1", "--port", "8080", "--threads", "4", "--threads-batch", "4",
+    "--ctx-size", "4096", "--parallel", "1", "--no-cache-prompt", "--cache-ram", "0",
+    "--reasoning", "off", "--reasoning-format", "none",
+)
+# fmt: on
+# llama-server checks no key, but the SDK sends no request without one. A fixed placeholder
+# also keeps a real key from the environment away from the local server.
+LOCAL_API_KEY = "no-key-local-server"
+# Greedy decoding. SDK 2.12.0 has no temperature or top_k argument, so they go in extra_body,
+# which the SDK merges into the JSON body.
+LOCAL_SAMPLING = {"temperature": 0, "top_k": 1}
+LOCAL_TIMEOUT_S = 600.0
+SERVER_START_TIMEOUT_S = 900.0  # loading about 3.8 GB of model files
+MEM_FLOOR_BYTES = 3 * 2**30  # rule 5
+TIME_LIMIT_S = 43_200  # rule 4 and the trial: mean seconds per call times 300
+TRIAL_SIZE = 10
+TRIAL_REPEAT = "-2"  # file name suffix of the trial's second call of its first dish
+BAR_MARGIN_KCAL = 30.0
+BAR_MAX_NOT_OK = 15  # of 300 records: a failure share of at most 5%
+SONNET_P2 = ("claude-sonnet-5-5", "p2")  # the cell the bar compares with
+PRICES.update({cell_id: (0.0, 0.0) for cell_id in LOCAL_IDS})  # price 0 per token
 
 
 def image_tokens(width: int, height: int) -> int:

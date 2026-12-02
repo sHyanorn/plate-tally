@@ -1,0 +1,398 @@
+"""Amendment 1: the local cells, their trial, rules 4 and 5, the bar. No server, no model file,
+no network: a fake client answers and a fake server only records that it was started."""
+
+import dataclasses
+import json
+import urllib.request
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import anthropic
+import pytest
+from fakes import FakeClient, message, png
+
+from plate_eval import cli, config, data, local, runner, scorer
+from plate_eval.data import sha256
+from plate_eval.parse import classify
+
+AMENDMENTS = config.AMENDMENTS_FILE.read_text()  # read before a fixture repoints the paths
+SONNET = "claude-sonnet-5-5"
+GEMMA, QWEN = config.LOCAL_IDS
+P2 = runner.load_prompts()["p2"]
+IMAGE = png(tag="x")
+GIB = 2**30
+PEAK = 123 * 2**20
+
+
+def plenty() -> int:
+    return 8 * GIB
+
+
+def local_setup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ids: list[str], sonnet_records: bool = True
+) -> Path:
+    """After the workspace fixture: small model files with matching hashes, the bucket serving
+    every dish's PNG, and, unless a registered run made them, Sonnet P2 records that saw the
+    cached images. Returns the models directory."""
+    monkeypatch.setattr(config, "TRIAL_DIR", tmp_path / "trial")
+    amendments = tmp_path / "evaluation-amendments.md"
+    amendments.write_text("amendment\n")
+    monkeypatch.setattr(config, "AMENDMENTS_FILE", amendments)
+    monkeypatch.setattr(data, "http_get", lambda url: png(tag=url.split("/")[-2]))
+    models = tmp_path / "models"
+    models.mkdir()
+    cells = []
+    for cell in config.LOCAL_CELLS:
+        text, image = cell.id.encode(), b"mmproj " + cell.id.encode()
+        (models / cell.model_file).write_bytes(text)
+        (models / cell.mmproj_file).write_bytes(image)
+        cells.append(
+            dataclasses.replace(cell, model_sha256=sha256(text), mmproj_sha256=sha256(image))
+        )
+    monkeypatch.setattr(config, "LOCAL_CELLS", tuple(cells))
+    if sonnet_records:
+        for dish_id in ids:
+            record = runner.new_record(SONNET, P2, dish_id)
+            record["image_sha256"] = sha256(png(tag=dish_id))
+            data.atomic_write(runner.raw_path(SONNET, "p2", dish_id), json.dumps(record).encode())
+    return models
+
+
+def fake_serve(started: list[str]) -> local.Serve:
+    @contextmanager
+    def serve(cell: config.LocalCell) -> Iterator[local.PeakMemory]:
+        started.append(cell.id)
+        yield lambda: PEAK
+
+    return serve
+
+
+def run(
+    models: Path,
+    client: FakeClient,
+    *,
+    trial: bool = False,
+    ack_halt: bool = False,
+    mem: Callable[[], int] = plenty,
+    started: list[str] | None = None,
+) -> int:
+    return local.run_local(
+        client,
+        fake_serve([] if started is None else started),
+        models,
+        trial=trial,
+        ack_halt=ack_halt,
+        sleep=lambda s: None,
+        mem_available=mem,
+    )
+
+
+def test_the_code_matches_the_registered_amendment() -> None:
+    text = " ".join(AMENDMENTS.split())
+    assert " ".join(config.SERVER_ARGS) in text
+    assert "only, `--image-min-tokens 280`" in text
+    for cell in config.LOCAL_CELLS:
+        for value in (cell.model_file, cell.model_sha256, cell.mmproj_file, cell.mmproj_sha256):
+            assert value in text
+        assert f"`{cell.id}`" in text
+    assert local.trial_ids() == [
+        "dish_1556575327",
+        "dish_1557936555",
+        "dish_1557936599",
+        "dish_1557937157",
+        "dish_1557937335",
+        "dish_1557937715",
+        "dish_1557937758",
+        "dish_1558030383",
+        "dish_1558031133",
+        "dish_1558031302",
+    ]
+    assert all(f"`{dish_id}`" in text for dish_id in local.trial_ids())
+    assert config.TIME_LIMIT_S == 43_200 and "43,200 seconds" in text
+    assert config.MEM_FLOOR_BYTES == 3_221_225_472 and "3,221,225,472 bytes" in text
+    assert config.BAR_MARGIN_KCAL == 30 and "margin M = 30 kcal" in text
+    assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of the 300 calls not `ok`" in text
+    assert f"llama.cpp release {config.LLAMA_CPP_RELEASE}" in text
+    assert config.LOCAL_TIMEOUT_S == 600 and "a request timeout of 600 seconds" in text
+
+
+def test_server_command_line_of_each_cell() -> None:
+    gemma, qwen = config.LOCAL_CELLS
+    models = Path("models")
+    assert local.server_args(qwen, models) == [
+        "--model",
+        str(models / qwen.model_file),
+        "--mmproj",
+        str(models / qwen.mmproj_file),
+        "--alias",
+        QWEN,
+        *config.SERVER_ARGS,
+    ]
+    assert local.server_args(gemma, models)[-2:] == ["--image-min-tokens", "280"]
+
+
+def test_a_local_request_is_greedy_and_sends_no_thinking() -> None:
+    client = FakeClient()
+    record = runner.make_record(client, QWEN, P2, "dish_000", IMAGE, lambda s: None)
+    (request,) = client.calls
+    assert set(request) == {"model", "max_tokens", "extra_body", "messages"}
+    assert request["model"] == QWEN
+    assert request["max_tokens"] == 600
+    assert request["extra_body"] == {"temperature": 0, "top_k": 1}
+    assert record["request"]["extra_body"] == {"temperature": 0, "top_k": 1}
+    assert classify(record).status == "ok"
+
+
+def test_a_reply_under_another_alias_is_substituted() -> None:
+    client = FakeClient(lambda kw: message('{"items": []}', model="another-model"))
+    record = runner.make_record(client, GEMMA, P2, "dish_000", IMAGE, lambda s: None)
+    assert classify(record).status == "substituted"
+
+
+def test_the_trial_comes_first_then_the_run(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    models = local_setup(tmp_path, monkeypatch, ids)
+    client = FakeClient()
+    assert run(models, client) == config.EXIT_REFUSED
+    assert client.calls == []
+
+    started: list[str] = []
+    assert run(models, client, trial=True, started=started) == 0
+    assert started == [GEMMA, QWEN]
+    assert len(client.calls) == 22
+    first = local.trial_ids()[0]
+    for cell_id in config.LOCAL_IDS:
+        files = {p.name for p in (config.TRIAL_DIR / cell_id / "p2").iterdir()}
+        assert files == {f"{d}.json" for d in local.trial_ids()} | {f"{first}-2.json"}
+    out = capsys.readouterr().out
+    assert out.count("repeated dish replies equal: yes") == 2
+    assert out.count(f"peak resident memory {PEAK} bytes") == 2
+    info = json.loads((config.TRIAL_DIR / config.LOCAL_RUN_FILE_NAME).read_text())
+    assert info["trial"] is True and info["request"] == {"max_tokens": 600, **config.LOCAL_SAMPLING}
+
+    assert run(models, client) == 0
+    assert len(client.calls) == 22 + 2 * len(ids)
+    for cell_id in config.LOCAL_IDS:
+        for dish_id in ids:
+            record = json.loads(runner.raw_path(cell_id, "p2", dish_id).read_text())
+            assert classify(record).status == "ok"
+    assert run(models, client) == 0  # a recorded call is never repeated
+    assert len(client.calls) == 22 + 2 * len(ids)
+
+
+def test_a_model_file_with_other_bytes_is_refused(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    (models / config.LOCAL_CELLS[1].mmproj_file).write_bytes(b"other bytes")
+    started: list[str] = []
+    client = FakeClient()
+    assert run(models, client, trial=True, started=started) == config.EXIT_REFUSED
+    assert started == []
+    assert client.calls == []
+
+
+def test_an_image_other_than_the_one_sonnet_saw_refuses_the_run(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    models = local_setup(tmp_path, monkeypatch, ids)
+    client = FakeClient()
+    assert run(models, client, trial=True) == 0
+    path = runner.raw_path(SONNET, "p2", ids[7])
+    record = json.loads(path.read_text())
+    record["image_sha256"] = "0" * 64
+    path.write_text(json.dumps(record))
+    assert run(models, client) == config.EXIT_REFUSED
+    assert len(client.calls) == 22
+    assert f"1 differ: {ids[7]}" in capsys.readouterr().out
+
+
+def test_a_restart_refuses_when_the_amendment_changed(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    readings = iter([8 * GIB] * 5 + [GIB])  # the trial stops after 5 calls
+    client = FakeClient()
+    assert run(models, client, trial=True, mem=lambda: next(readings)) == config.EXIT_STOP
+    config.AMENDMENTS_FILE.write_text("another amendment\n")
+    assert run(models, client, trial=True, ack_halt=True) == config.EXIT_REFUSED
+    assert len(client.calls) == 5
+
+
+def test_rule_5_stops_before_the_call_when_memory_is_below_3_gib(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    readings = iter([3 * GIB] * 3 + [3 * GIB - 1])  # exactly 3 GiB is not below the floor
+    client = FakeClient()
+    assert run(models, client, trial=True, mem=lambda: next(readings)) == config.EXIT_STOP
+    assert len(client.calls) == 3
+    halt = runner.halt_path().read_text()
+    assert "rule: memory" in halt
+    assert f"MemAvailable {3 * GIB - 1} bytes" in halt
+    lines = (config.TRIAL_DIR / config.SESSIONS_FILE_NAME).read_text().splitlines()
+    (session,) = [json.loads(line) for line in lines]
+    assert session["calls"] == 3
+    assert session["lowest_mem_available_bytes"] == 3 * GIB - 1
+    assert session["peak_rss_bytes"] == PEAK
+
+
+def test_a_trial_over_the_time_limit_pauses_and_holds_back_the_run(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    monkeypatch.setattr(config, "TIME_LIMIT_S", -1)  # any trial is too slow
+    client = FakeClient()
+    assert run(models, client, trial=True) == config.EXIT_PAUSE
+    assert len(client.calls) == 22  # both cells finish their trial first
+    assert "rule: trial_time" in runner.halt_path().read_text()
+    assert run(models, client) == config.EXIT_REFUSED
+    assert len(client.calls) == 22
+
+
+def test_rule_4_pauses_each_cell_once_after_its_first_20_dishes(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    client = FakeClient()
+    assert run(models, client, trial=True) == 0
+    monkeypatch.setattr(config, "TIME_LIMIT_S", -1)  # every cell is too slow
+    assert run(models, client) == config.EXIT_PAUSE
+    assert len(client.calls) == 22 + 20
+    assert "rule: time" in runner.halt_path().read_text()
+    assert run(models, client) == config.EXIT_REFUSED  # until the owner decides
+    # The first cell is not checked again; the second pauses after its own first 20.
+    assert run(models, client, ack_halt=True) == config.EXIT_PAUSE
+    assert len(client.calls) == 22 + 30 + 20
+    assert run(models, client, ack_halt=True) == 0
+    assert len(client.calls) == 22 + 60
+
+
+def local_record(dish_id: str, seconds: float) -> dict:
+    record = runner.new_record(GEMMA, P2, dish_id)
+    record["response"] = message('{"items": []}', model=GEMMA).model_dump(mode="json")
+    record["elapsed_s"] = seconds
+    return record
+
+
+@pytest.mark.parametrize(("seconds", "paused"), [(144.0, False), (144.001, True)])
+def test_rule_4_compares_the_mean_of_the_first_20_times_300_with_12_hours(
+    tmp_path: Path, seconds: float, paused: bool
+) -> None:
+    ids = [f"dish_{i:03d}" for i in range(300)]
+    cells = {GEMMA: runner.CellState()}
+    guard = local.LocalGuard(tuple(ids[:20]), {}, tmp_path / "HALTED.txt", cells=cells)
+    for dish_id in ids[20:40]:  # later dishes do not count, however slow
+        guard.add(GEMMA, GEMMA, dish_id, local_record(dish_id, 9999.0))
+    for dish_id in ids[:20]:
+        guard.add(GEMMA, GEMMA, dish_id, local_record(dish_id, seconds))
+    assert (guard.stop is not None) == paused
+    if paused:
+        assert (guard.stop.rule, guard.stop.exit_code) == ("time", config.EXIT_PAUSE)
+
+
+@pytest.mark.parametrize(
+    ("records", "not_ok", "low", "high", "verdict"),
+    [
+        (300, 15, -5.0, 30.0, "met"),
+        (300, 0, -50.0, -40.0, "met"),
+        (300, 16, -50.0, -40.0, "not met"),
+        (120, 16, float("nan"), float("nan"), "not met"),
+        (300, 0, 30.000001, 60.0, "not met"),
+        (300, 0, 30.0, 60.0, "undecided"),
+        (300, 15, -5.0, 30.000001, "undecided"),
+        (299, 0, -50.0, -40.0, "undecided"),
+    ],
+)
+def test_bar_verdict(records: int, not_ok: int, low: float, high: float, verdict: str) -> None:
+    assert scorer.bar_verdict(records, not_ok, low, high) == verdict
+
+
+def test_score_adds_the_local_section_and_keeps_the_registered_part(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = workspace(5)
+    rows = "".join(f"{dish_id},{50 + 100 * i}.0,1,1,1,1\n" for i, dish_id in enumerate(ids))
+    (config.CACHE_DIR / "dish_metadata_cafe1.csv").write_text(rows)
+    (config.CACHE_DIR / "dish_metadata_cafe2.csv").write_text("")
+    assert runner.run(FakeClient(), sleep=lambda s: None) == 0
+    assert scorer.score() == 0
+    names = ("per_call.tsv", "cells.tsv", "differences.tsv", "differences_common.tsv")
+    before = {name: (config.RESULTS_DIR / name).read_text() for name in names}
+    registered = config.RESULTS_MD.read_text()
+
+    models = local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+    client = FakeClient()
+    assert run(models, client, trial=True) == 0
+    assert run(models, client) == 0
+    assert scorer.score() == 0
+
+    assert {name: (config.RESULTS_DIR / name).read_text() for name in names} == before
+    markdown = config.RESULTS_MD.read_text()
+    assert markdown.startswith(registered)
+    assert "## Amendment 1: two open-weight models" in markdown[len(registered) :]
+    lines = (config.RESULTS_DIR / "cells_local.tsv").read_text().splitlines()
+    header = lines[0].split("\t")
+    cells = [dict(zip(header, line.split("\t"), strict=True)) for line in lines[1:]]
+    # The fake answers 130 kcal for every dish in every cell: no difference from Sonnet P2.
+    assert [(c["model"], c["bar"]) for c in cells] == [(GEMMA, "met"), (QWEN, "met")]
+    assert all(float(c["mae_difference"]) == 0 for c in cells)
+    assert all(c["peak_rss_bytes"] == str(PEAK) for c in cells)
+    assert (config.RESULTS_DIR / "per_call_local.tsv").exists()
+
+
+def test_run_local_dry_run_starts_nothing_and_uses_no_network(
+    workspace: Callable[[int], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    workspace(30)
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a dry run must not start a server or reach the network")
+
+    monkeypatch.setattr(anthropic, "Anthropic", refuse)
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(local, "llama_server", refuse)
+    monkeypatch.setattr(local, "llama_version", refuse)
+    assert cli.main(["run-local", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "sample dishes: 30" in out
+    assert out.count("--reasoning-format none") == 2
+    assert out.count("--image-min-tokens 280") == 1
+    with pytest.raises(SystemExit):  # a real run needs the server binary and the models
+        cli.main(["run-local", "--trial"])
+
+
+def test_cli_run_local_builds_a_local_client_and_passes_the_flags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[tuple] = []
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: kwargs)
+    monkeypatch.setattr(local, "llama_version", lambda binary: f"version of {binary}")
+
+    def fake_run(client: object, serve: object, models: Path, **kw: object) -> int:
+        seen.append((client, models, kw))
+        return 0
+
+    monkeypatch.setattr(local, "run_local", fake_run)
+    assert cli.main(["run-local", "--server", "bin", "--models", "m", "--trial"]) == 0
+    (client, models, kw) = seen[0]
+    assert client == {
+        "base_url": "http://127.0.0.1:8080",
+        "api_key": config.LOCAL_API_KEY,
+        "max_retries": 0,
+        "timeout": 600.0,
+    }
+    assert models == Path("m")
+    assert kw == {"trial": True, "ack_halt": False, "version": f"version of {Path('bin')}"}

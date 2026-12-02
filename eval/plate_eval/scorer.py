@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from plate_eval import config, data, runner, sampler
+from plate_eval import config, data, local, runner, sampler
 from plate_eval.parse import classify, usage_tokens
 
 METRICS = (
@@ -161,14 +161,18 @@ def difference_rows(name: str, a: Metrics, b: Metrics, partial: bool) -> list[di
     return rows
 
 
+Pairs = list[tuple[Cell, Cell, str]]  # (a, b, name): a minus b
+
+
 def differences(
     point: dict[Cell, dict[str, float]],
     samples: dict[Cell, dict[str, np.ndarray]],
     partial: frozenset[Cell] = frozenset(),
+    pairs: Pairs | None = None,
 ) -> list[dict]:
-    """Differences with each cell's own valid dishes."""
+    """Differences with each cell's own valid dishes; the registered contrasts by default."""
     rows = []
-    for a, b, name in contrasts():
+    for a, b, name in contrasts() if pairs is None else pairs:
         rows += difference_rows(
             name, (point[a], samples[a]), (point[b], samples[b]), a in partial or b in partial
         )
@@ -176,11 +180,14 @@ def differences(
 
 
 def common_differences(
-    cells: dict[Cell, CellData], draws: np.ndarray, partial: frozenset[Cell] = frozenset()
+    cells: dict[Cell, CellData],
+    draws: np.ndarray,
+    partial: frozenset[Cell] = frozenset(),
+    pairs: Pairs | None = None,
 ) -> list[dict]:
     """The same differences with both cells restricted to the dishes valid in both."""
     rows = []
-    for a, b, name in contrasts():
+    for a, b, name in contrasts() if pairs is None else pairs:
         both = cells[a].valid & cells[b].valid
         pair = [CellData(both, cells[k].pred, cells[k].ref) for k in (a, b)]
         first, second = ((point_metrics(c), cell_metrics(c, draws)) for c in pair)
@@ -199,9 +206,29 @@ def load_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
                 f"expected the files hashed in {run_info} to be unchanged, "
                 f"{', '.join(changed)} changed since the run"
             )
+    return read_cells(ids, [(model, prompt_id) for _, model, prompt_id in config.CELLS])
+
+
+def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
+    """The raw records of the cells of amendment 1, refused like those of the protocol."""
+    run_info = config.RAW_DIR / config.LOCAL_RUN_FILE_NAME
+    if run_info.exists():
+        recorded = json.loads(run_info.read_text())["sha256"]
+        changed = [n for n, d in local.experiment_hashes().items() if recorded.get(n) != d]
+        if changed:
+            raise ValueError(
+                f"expected the files hashed in {run_info} to be unchanged, "
+                f"{', '.join(changed)} changed since the run"
+            )
+    return read_cells(ids, [(cell_id, config.LOCAL_PROMPT) for cell_id in config.LOCAL_IDS])
+
+
+def read_cells(ids: list[str], cells: list[Cell]) -> dict[tuple[str, str, str], dict]:
+    """The records of the cells that exist, by (model, prompt, dish). Refuses a record of another
+    cell."""
     prompt_sha256 = {p.id: p.sha256 for p in runner.load_prompts().values()}
     records = {}
-    for _, model, prompt_id in config.CELLS:
+    for model, prompt_id in cells:
         for dish_id in ids:
             path = runner.raw_path(model, prompt_id, dish_id)
             if not path.exists():
@@ -444,6 +471,199 @@ def difference_tsv(diffs: list[dict]) -> str:
     return tsv(rows)
 
 
+def cell_table(
+    counts: dict[Cell, dict],
+    point: dict[Cell, dict[str, float]],
+    samples: dict[Cell, dict[str, np.ndarray]],
+) -> list[list]:
+    """cells.tsv: counts, then every metric with its interval, then undefined resamples."""
+    metric_columns = [f"{m}{suffix}" for m in METRICS for suffix in ("", "_low", "_high")]
+    cell_rows = [
+        ["model", "prompt", *next(iter(counts.values())), *metric_columns, "undefined_resamples"]
+    ]
+    for (model, prompt_id), c in counts.items():
+        metric_values = []
+        for m in METRICS:
+            low, high = interval(samples[model, prompt_id][m])
+            metric_values += [point[model, prompt_id][m], low, high]
+        undefined = undefined_text(undefined_counts(samples[model, prompt_id]))
+        cell_rows.append([model, prompt_id, *c.values(), *metric_values, undefined])
+    return cell_rows
+
+
+def bar_verdict(n_records: int, n_not_ok: int, low: float, high: float) -> str:
+    """Amendment 1, The bar. low and high are the interval of the MAE minus Sonnet P2's. A
+    partial cell is undecided until the run ends (the owner's decision is not in the records)."""
+    if n_not_ok > config.BAR_MAX_NOT_OK:
+        return "not met"
+    if n_records < config.SAMPLE_SIZE:
+        return "undecided"
+    if high <= config.BAR_MARGIN_KCAL:
+        return "met"
+    if low > config.BAR_MARGIN_KCAL:
+        return "not met"
+    return "undecided"
+
+
+def time_and_memory(cell_id: str, ids: list[str], records: dict) -> dict:
+    """Seconds per call over the records that made a request, and the server's peak memory."""
+    made = [records.get((cell_id, config.LOCAL_PROMPT, d)) for d in ids]
+    seconds = [r["elapsed_s"] for r in made if r is not None and r["request"] is not None]
+    peaks = [s["peak_rss_bytes"] for s in local.sessions(config.RAW_DIR, cell_id)]
+    stats = {"seconds_mean": "n/a", "seconds_median": "n/a", "seconds_p90": "n/a"}
+    if seconds:
+        stats = {
+            "seconds_mean": float(np.mean(seconds)),
+            "seconds_median": float(np.median(seconds)),
+            "seconds_p90": float(np.percentile(seconds, 90)),  # linear interpolation
+        }
+    return stats | {"peak_rss_bytes": max(peaks) if peaks else "n/a"}
+
+
+def local_markdown(
+    counts: dict[Cell, dict],
+    point: dict[Cell, dict[str, float]],
+    samples: dict[Cell, dict[str, np.ndarray]],
+    diffs: list[dict],
+    common: list[dict],
+    n: int,
+) -> str:
+    sonnet = f"{config.SONNET_P2[0]} {config.SONNET_P2[1]}"
+    out = [
+        "",
+        "## Amendment 1: two open-weight models",
+        "",
+        "The cells of [amendment 1](evaluation-amendments.md), each model with "
+        f"{config.LOCAL_PROMPT} on the same {n} dishes and bootstrap draws, run with llama.cpp "
+        f"{config.LLAMA_CPP_RELEASE} on a PC. The bar: at most {config.BAR_MAX_NOT_OK} records "
+        f"not valid, and the upper end of the 95% interval of the MAE minus that of {sonnet} at "
+        f"most {config.BAR_MARGIN_KCAL:.1f} kcal; the amendment defines met, not met and "
+        "undecided.",
+        "",
+        f"| Model | Records | Not valid | MAE (kcal) | MAE minus {sonnet} (kcal) | Bar |",
+        "|---|---|---|---|---|---|",
+    ]
+    for key, c in counts.items():
+        low, high = interval(samples[key]["mae"])
+        mae = with_interval(point[key]["mae"], low, high, "mae")
+        diff = with_interval(
+            c["mae_difference"], c["mae_difference_low"], c["mae_difference_high"], "mae"
+        )
+        out.append(
+            f"| {label(key[0], c['partial'])} | {c['n_recorded']} "
+            f"| {c['n_recorded'] - c['n_valid']} | {mae} | {diff} | {c['bar']} |"
+        )
+    out += [
+        "",
+        "### Calls, time and memory",
+        "",
+        "Seconds per call over the calls made (mean, median, 90th percentile) and the peak "
+        "resident memory of the server, on the PC that ran the cells.",
+        "",
+        "| Model | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted "
+        "| Failure share | Input tokens | Output tokens | Seconds per call | Peak memory (MiB) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for (model, _), c in counts.items():
+        share, seconds, peak = c["failure_share"], c["seconds_mean"], c["peak_rss_bytes"]
+        if not isinstance(share, str):  # n/a for a partial cell
+            share = percent(share)
+        if not isinstance(seconds, str):  # n/a without a call
+            seconds = f"{seconds:.1f}, {c['seconds_median']:.1f}, {c['seconds_p90']:.1f}"
+        if not isinstance(peak, str):  # n/a without a server session
+            peak = f"{peak / 2**20:.0f}"
+        out.append(
+            f"| {label(model, c['partial'])} | {c['n_sampled']} | {c['n_recorded']} "
+            f"| {c['n_valid']} | {c['n_invalid']} | {c['n_error']} | {c['n_refusal']} "
+            f"| {c['n_substituted']} | {share} | {c['input_tokens']} | {c['output_tokens']} "
+            f"| {seconds} | {peak} |"
+        )
+    out += [
+        "",
+        "### Metrics",
+        "",
+        "| Model | Prompt | " + " | ".join(TITLES[m] for m in METRICS) + " |",
+        "|---|---|" + "---|" * len(METRICS),
+    ]
+    undefined = []
+    for (model, prompt_id), values in point.items():
+        cols = []
+        for m in METRICS:
+            low, high = interval(samples[model, prompt_id][m])
+            cols.append(with_interval(values[m], low, high, m))
+        name = label(model, counts[model, prompt_id]["partial"])
+        out.append(f"| {name} | {prompt_id} | " + " | ".join(cols) + " |")
+        for m, k in undefined_counts(samples[model, prompt_id]).items():
+            undefined.append((f"{model} {prompt_id} {m}", k))
+    out += footnote(undefined)
+    out += [
+        "",
+        f"### Differences from {sonnet}",
+        "",
+        "Each cell uses its own valid dishes, on the same dish draws.",
+        "",
+        *difference_table(diffs),
+        "",
+        "On the dishes valid in both cells. Not part of the bar.",
+        "",
+        *difference_table(common),
+        "",
+    ]
+    return "\n".join(out)
+
+
+def score_local(
+    ids: list[str],
+    ref: np.ndarray,
+    records: dict,
+    cells: dict[Cell, CellData],
+    point: dict[Cell, dict[str, float]],
+    samples: dict[Cell, dict[str, np.ndarray]],
+    draws: np.ndarray,
+) -> str:
+    """Amendment 1: the local cells, their differences from Sonnet P2 and the bar. Writes the
+    *_local.tsv tables and returns the section for the markdown."""
+    call_rows = [CALL_COLUMNS]
+    local_cells: dict[Cell, CellData] = {}
+    counts: dict[Cell, dict] = {}
+    for cell_id in config.LOCAL_IDS:
+        key = (cell_id, config.LOCAL_PROMPT)
+        rows, local_cells[key], counts[key] = summarise_cell(
+            cell_id, config.LOCAL_PROMPT, ids, ref, records
+        )
+        call_rows += rows
+    local_point, local_samples = bootstrap(local_cells, draws)
+    partial = frozenset(k for k, c in counts.items() if c["partial"])
+    sonnet = config.SONNET_P2
+    names = {k: f"{k[0]} minus {sonnet[0]} ({k[1]})" for k in local_cells}
+    pairs = [(k, sonnet, names[k]) for k in local_cells]
+    diffs = differences(point | local_point, samples | local_samples, partial, pairs)
+    common = common_differences(cells | local_cells, draws, partial, pairs)
+    by_name = {(d["comparison"], d["metric"]): d for d in diffs}
+    for key, c in counts.items():
+        mae = by_name[names[key], "mae"]
+        c |= time_and_memory(key[0], ids, records)
+        c |= {
+            "mae_difference": mae["difference"],
+            "mae_difference_low": mae["low"],
+            "mae_difference_high": mae["high"],
+            "bar": bar_verdict(
+                c["n_recorded"], c["n_recorded"] - c["n_valid"], mae["low"], mae["high"]
+            ),
+        }
+    (config.RESULTS_DIR / "per_call_local.tsv").write_text(tsv(call_rows))
+    cell_rows = cell_table(counts, local_point, local_samples)
+    (config.RESULTS_DIR / "cells_local.tsv").write_text(tsv(cell_rows))
+    (config.RESULTS_DIR / "differences_local.tsv").write_text(difference_tsv(diffs))
+    (config.RESULTS_DIR / "differences_local_common.tsv").write_text(difference_tsv(common))
+    for (model, prompt_id), c in counts.items():
+        print(
+            f"{model} {prompt_id}: valid {c['n_valid']}/{c['n_sampled']}, "
+            f"records {c['n_recorded']}, reasons {c['reasons'] or 'none'}, bar {c['bar']}"
+        )
+    return local_markdown(counts, local_point, local_samples, diffs, common, len(ids))
+
+
 def score() -> int:
     ids = sampler.read_ids(config.SAMPLE_FILE)
     reference = data.load_reference()
@@ -451,6 +671,7 @@ def score() -> int:
     if no_reference:
         raise ValueError(f"expected a reference energy for every dish, missing {no_reference}")
     records = load_records(ids)
+    local_records = load_local_records(ids)
     ref = np.array([reference[i] for i in ids])
 
     call_rows = [CALL_COLUMNS]
@@ -468,27 +689,13 @@ def score() -> int:
     diffs = differences(point, samples, partial)
     common = common_differences(cells, draws, partial)
 
-    metric_columns = [f"{m}{suffix}" for m in METRICS for suffix in ("", "_low", "_high")]
-    cell_rows = [
-        ["model", "prompt", *next(iter(counts.values())), *metric_columns, "undefined_resamples"]
-    ]
-    for (model, prompt_id), c in counts.items():
-        metric_values = []
-        for m in METRICS:
-            low, high = interval(samples[model, prompt_id][m])
-            metric_values += [point[model, prompt_id][m], low, high]
-        undefined = undefined_text(undefined_counts(samples[model, prompt_id]))
-        cell_rows.append([model, prompt_id, *c.values(), *metric_values, undefined])
-
     run_date = json.loads((config.RAW_DIR / "run.json").read_text())["utc"][:10]
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (config.RESULTS_DIR / "per_call.tsv").write_text(tsv(call_rows))
-    (config.RESULTS_DIR / "cells.tsv").write_text(tsv(cell_rows))
+    (config.RESULTS_DIR / "cells.tsv").write_text(tsv(cell_table(counts, point, samples)))
     (config.RESULTS_DIR / "differences.tsv").write_text(difference_tsv(diffs))
     (config.RESULTS_DIR / "differences_common.tsv").write_text(difference_tsv(common))
-    config.RESULTS_MD.write_text(
-        render_markdown(counts, point, samples, diffs, common, run_date, len(ids))
-    )
+    markdown = render_markdown(counts, point, samples, diffs, common, run_date, len(ids))
     for (model, prompt_id), c in counts.items():
         note = f", partial ({c['n_recorded']}/{c['n_sampled']} records)" if c["partial"] else ""
         print(
@@ -497,4 +704,7 @@ def score() -> int:
             f"substituted {c['n_substituted']}, "
             f"cost {c['cost_usd']:.4f} USD, reasons {c['reasons'] or 'none'}{note}"
         )
+    if local_records:  # the registered part of the markdown stays as it was
+        markdown += score_local(ids, ref, local_records, cells, point, samples, draws)
+    config.RESULTS_MD.write_text(markdown)
     return 0

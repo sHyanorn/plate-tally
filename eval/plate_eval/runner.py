@@ -116,6 +116,14 @@ def new_record(model: str, prompt: Prompt, dish_id: str) -> dict:
     }
 
 
+def model_params(model: str) -> dict:
+    """Request parameters that differ by model: thinking for the hosted models (protocol),
+    greedy decoding for the local cells (amendment 1)."""
+    if model in config.LOCAL_IDS:
+        return {"extra_body": dict(config.LOCAL_SAMPLING)}
+    return {"thinking": config.THINKING[model]}
+
+
 def make_record(
     client: anthropic.Anthropic,
     model: str,
@@ -129,7 +137,7 @@ def make_record(
     request = {
         "model": model,
         "max_tokens": config.MAX_TOKENS,
-        "thinking": config.THINKING[model],
+        **model_params(model),
         "messages": [
             {
                 "role": "user",
@@ -253,6 +261,7 @@ class CellState:
 
     status: dict[str, str] = field(default_factory=dict)
     tokens: dict[str, int] = field(default_factory=dict)  # input + output, records with a response
+    elapsed: dict[str, float] = field(default_factory=dict)  # seconds, every record
 
 
 @dataclass(frozen=True)
@@ -286,6 +295,7 @@ class Guard:
             self.cost += config.cost_usd(model, tokens_in, tokens_out)
             cell = self.cells[label]
             cell.status[dish_id] = classify(record).status
+            cell.elapsed[dish_id] = record["elapsed_s"]
             if record["response"] is not None:
                 cell.tokens[dish_id] = tokens_in + tokens_out
             if live:
@@ -319,6 +329,9 @@ class Guard:
         return None
 
     def check_cell(self, label: str, cell: CellState, dish_id: str) -> Stop | None:
+        return self.check_first_dishes(label, cell, dish_id) or self.check_error_share(label, cell)
+
+    def check_first_dishes(self, label: str, cell: CellState, dish_id: str) -> Stop | None:
         # Rule 2 fires once, when the record that completes the first dishes arrives, whatever
         # the order of completion. Later invocations do not repeat it.
         if dish_id in self.first and all(d in cell.status for d in self.first):
@@ -331,6 +344,9 @@ class Guard:
                     f"({config.PAUSE_FACTOR} x the {self.estimates[label]} expected)"
                 )
                 return Stop(config.EXIT_PAUSE, "token_overrun", detail)
+        return None
+
+    def check_error_share(self, label: str, cell: CellState) -> Stop | None:
         completed = len(cell.status)
         counts = Counter(cell.status.values())
         bad = counts["error"] + counts["refusal"] + counts["substituted"]
@@ -391,6 +407,18 @@ def prefetch_images(ids: list[str], sleep: Callable[[float], None]) -> dict[str,
     return decided | {i: p for i, p in zip(todo, problems, strict=True) if p is not None}
 
 
+def checked_sample() -> list[str]:
+    """The sample ids, refused unless they equal the registered draw from the pool."""
+    ids = sampler.read_ids(config.SAMPLE_FILE)
+    drawn = sampler.draw_sample(sampler.read_ids(config.POOL_FILE))
+    if ids != drawn:
+        raise Refused(
+            f"{config.SAMPLE_FILE.name} differs from the draw of {config.POOL_FILE.name}: "
+            f"{len(set(ids) ^ set(drawn))} ids differ, {len(ids)} in the file, {len(drawn)} drawn"
+        )
+    return ids
+
+
 def preflight(
     ack_halt: bool, sleep: Callable[[float], None]
 ) -> tuple[list[str], dict[str, Prompt], dict[str, ImageProblem]]:
@@ -409,13 +437,7 @@ def preflight(
                 f"{', '.join(changed)} changed since {info} was written; "
                 "a restart must continue the same experiment"
             )
-    ids = sampler.read_ids(config.SAMPLE_FILE)
-    drawn = sampler.draw_sample(sampler.read_ids(config.POOL_FILE))
-    if ids != drawn:
-        raise Refused(
-            f"{config.SAMPLE_FILE.name} differs from the draw of {config.POOL_FILE.name}: "
-            f"{len(set(ids) ^ set(drawn))} ids differ, {len(ids)} in the file, {len(drawn)} drawn"
-        )
+    ids = checked_sample()
     unavailable = prefetch_images(ids, sleep)
     if halt.exists():  # only now: a refused start keeps the reason of the halt
         halt.unlink()

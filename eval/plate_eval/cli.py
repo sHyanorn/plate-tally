@@ -2,10 +2,11 @@
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, runner, sampler, scorer
+from plate_eval import config, local, runner, sampler, scorer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -17,6 +18,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     run = commands.add_parser("run", help="call the models on the sample")
     run.add_argument("--dry-run", action="store_true", help="print the plan and cost, call nothing")
     run.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
+    run_local = commands.add_parser(
+        "run-local", help="call the two local cells of amendment 1 on llama-server"
+    )
+    run_local.add_argument("--server", type=Path, help="the llama-server binary")
+    run_local.add_argument("--models", type=Path, help="the directory of the four model files")
+    run_local.add_argument("--trial", action="store_true", help="the trial outside the sample")
+    run_local.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
+    run_local.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
     commands.add_parser("score", help="score the raw records")
     args = parser.parse_args(argv)
 
@@ -26,6 +35,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         return sampler.cmd_sample(args.check)
     if args.command == "score":
         return scorer.score()
+    if args.command == "run-local":
+        if args.dry_run:
+            print(local.dry_run_report())
+            return 0
+        if args.server is None or args.models is None:
+            parser.error("run-local needs --server and --models")
+        client = anthropic.Anthropic(
+            base_url=config.LOCAL_BASE_URL,
+            api_key=config.LOCAL_API_KEY,
+            max_retries=0,
+            timeout=config.LOCAL_TIMEOUT_S,
+        )
+        return local.run_local(
+            client,
+            local.server_for(args.server, args.models),
+            args.models,
+            trial=args.trial,
+            ack_halt=args.ack_halt,
+            version=local.llama_version(args.server),
+        )
     if args.dry_run:
         print(runner.dry_run_report())
         return 0
