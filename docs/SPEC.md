@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D022).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D024).
 
 ## Purpose
 

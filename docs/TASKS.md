@@ -23,7 +23,7 @@ Run and decide:
 - [x] M0.4 Run the evaluation. The evaluation's cost is capped at 3.50 USD by its stop rule; the key's workspace has a monthly spend limit of 5 USD.
 - [x] M0.5 Score the raw records and publish the results.
 - [x] M0.6 Decide the model and go or no-go. Record it in DECISIONS.md with its date, stating that the results had been seen.
-- [x] M0.7 Measure two open-weight models chosen to fit a phone under amendments 1 and 2 (D020, D021) and record the outcome (D022).
+- [x] M0.7 Measure two open-weight models chosen to fit a phone under amendments 1 to 3 (D020, D021, D023) and record the outcome (D022, D024).
 
 ## Gate
 
@@ -73,6 +73,11 @@ Not commitments.
 - Chinese food composition data. Check the licence first.
 - A reference object in the photo for scale.
 - Compare the model's list with weighed meals.
-- An on-device model, once one meets the accuracy bar of D020. Gemma 4 E2B and Qwen3.5-4B did not (D022).
 - Export of daily totals.
 - A food table from USDA FoodData Central (Foundation Foods and SR Legacy, public domain) with name matching that returns no weak match, as postponed in D011. Checked on 2026-11-23 in the downloads of 2026-10-29 and 2018-04: SR Legacy has kcal in nutrient id 1008 for all 7,793 foods. Foundation Foods has it in id 2048 (Atwater specific factors) for 313 of 498 foods, in id 2047 (Atwater general factors) for 399, and in id 1008 for 135, of which 31 have only that one; 68 have none. Take 2048, else 2047, else 1008.
+
+## M5 On-device model
+
+Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on the author's phone. The app keeps the hosted model until a measurement on that phone shows it does.
+
+- [ ] M5.1 Plan of the milestone, ending in a measurement on that phone.
