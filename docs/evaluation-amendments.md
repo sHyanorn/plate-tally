@@ -229,3 +229,156 @@ The protocol and amendments 1 and 2, except the response handling as stated abov
 - A reply with text inside the block, or with any character before it, whitespace included, fails as registered.
 - This is a second measurement of Qwen3.5-4B against the same bar, at 95% and with no correction for the added comparison.
 - The limits of amendment 1 hold.
+
+## Amendment 4: Qwen3.5-4B on the author's phone
+
+Registered: 2026-12-03 (UTC). Approved by the owner: 2026-12-03 (UTC).
+
+### What had been seen
+
+The results of the four registered cells and of the cells of amendments 1 and 3, and the reports of the trials of amendments 1 and 3, had been seen. `qwen3.5-4b-q4_k_m-a3` met the bar of amendment 1 on the PC: 300 records, 1 not `ok`, D = 16.8 kcal with [L, U] = [6.0, 28.4] (D024). Its records and per-call rows (`eval/raw/`, `eval/trial/`, `eval/results/per_call_local.tsv`) are public, with the text and the predicted total of each reply.
+
+The calls that the b12927 server made were then written as a C client in `App/LocalModel/`. On the PC, linked with the release's Linux libraries, the client at commit `1cfd40e` gave the 11 trial replies and the first 20 sample replies of `qwen3.5-4b-q4_k_m-a3` byte for byte, with the same prompt token ids, prompt batches, stop reasons and token counts, on 2026-12-03 (UTC). The same check showed where the empty thinking block of amendment 3 comes from (Response handling, below). The client was changed at commit `55767a0` (error reporting, three more checked returns, a switch to keep the model on the CPU); after the runner's calls below, at commit `2f9cbfd` on 2026-12-03 (UTC), the same check on the PC gave the same 31 replies byte for byte.
+
+The client then ran on a hosted macOS runner, an M1 virtual machine with 3 cores and 7.0 GiB, in GitHub Actions runs 47171945888 and 47185098609 of `local-model-smoke.yml`, on trial dishes only. On the runner's CPU it answered 8 of the 13 calls asked; run 47171945888 was cancelled at its 60-minute limit during its 7th call. Of the 8 replies, 3 equal the PC records byte for byte and 5 differ, each first at one token (a capital letter or one number), with the same prompt token ids and batches as on the PC; the differing tokens were read. The two calls made in both runs gave the same reply in both, and both records of run 47185098609 are `ok`. These calls took 399.4 to 691.4 seconds each. The runner's GPU, a paravirtual Metal device, could not run the model: the client stopped while loading the image encoder (exit code 134) and answered none of its 11 calls.
+
+The owner set the usability condition's limit of 60 seconds on 2026-12-03 (UTC), after the seconds per call of `qwen3.5-4b-q4_k_m-a3` on the PC (mean 21.6 s, median 21.1 s, 90th percentile 26.1 s) had been seen and before the runner's calls.
+
+No call has been made on a phone, and no phone reply to any dish exists.
+
+### Question
+
+With the two model files of amendment 1 and the iOS build of llama.cpp b12927, every layer of the model on the phone's GPU, does Qwen3.5-4B meet the bar of amendment 1 on the author's iPhone 18 Pro, and does it meet the usability condition below? One cell is added: `qwen3.5-4b-q4_k_m-phone`.
+
+### The cell
+
+Model files: those of `qwen3.5-4b-q4_k_m` in amendment 1, from `ggml-org/Qwen3.5-4B-GGUF` at revision `8d43d974efc48399cb58957ad49c8b26bf5a109c`: `Qwen3.5-4B-Q4_K_M.gguf`, 3,032,091,584 bytes, SHA-256 `217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14`; `mmproj-Qwen3.5-4B-BF16.gguf`, 675,569,120 bytes, SHA-256 `aebc8a348f0be53d0eb7efc28fd2a42aa224c800a6c83fc9d42d5b96c7fa47c0`. The measurement build downloads them from that revision on Hugging Face over Wi-Fi only. It checks the SHA-256 of both files after the download and before the first call after each load, and refuses other bytes.
+
+Runtime: llama.cpp release b12927 (commit `76500211950d5337bc5750df4dd98e8584ed1384`), the device slice `ios-arm64` of the release asset `llama-b12927-xcframework.zip` (the zip: 75,578,562 bytes, SHA-256 `e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d`, the release's digest). The slice's binary `llama.framework/llama` is 14,012,024 bytes with SHA-256 `163c8b71e01b414047ae436cc44e5fff7d11eb9f8b513893556e0c94eafe71b5`, as attempt 2 of run 47142877463 of `ios-build.yml` logged it on 2026-12-03 (UTC) for the release's slice and for the binary in its unsigned archive. The release builds Metal into this slice, with its shader source embedded and compiled on the device at run time. The app's iOS build (`.github/workflows/ios-build.yml`) checks the zip against its SHA-256 and fails when the llama binary in its unsigned archive differs from the release's device binary. Signing for the phone may add a code signature to that binary, so the identity rests on the unsigned archive: the workflow run that uploads the measurement build to TestFlight must pass this check, and the run file records that run's number and the SHA-256 of the llama binary in its unsigned archive, which must be the SHA-256 above.
+
+Client: `App/LocalModel/Sources/LocalModel/local_model.c` and `App/LocalModel/Sources/LocalModel/include/local_model.h`, at commit `cb618dc` SHA-256 `ea7972b6af3c09afc324554d82ade2f4abb54c998335ba0e0d1927615b4abac0` and `fef2cf019d5d43932f61fb9b6432602fe857138dcab9c6e41f96e37d9f884ce1`. It makes the calls of the b12927 server under the flags of amendment 1, in the same order. Before the first call on the phone, the client files of the measurement build, compiled on the PC against the release's Linux libraries, must give the 11 trial replies and the first 20 sample replies of `qwen3.5-4b-q4_k_m-a3` byte for byte, with the same prompt token ids, prompt batches, stop reasons and token counts. Until they do, no call is made on the phone. The run file records the SHA-256 of the client files in the build.
+
+Settings, as the client sets them. Each is the value the server ran with under amendment 1. The placement setting is the server's too; its effect differs, since the PC build had no GPU.
+
+| Setting | Value |
+| --- | --- |
+| Context | 4,096 tokens, one sequence |
+| Batches | `n_batch` 2,048, `n_ubatch` 512, one output per batch (`n_outputs_max` 1) |
+| CPU threads | 4, for the work that runs on the CPU |
+| Placement | every layer of the model (`n_gpu_layers` -1) and the image encoder on the GPU the build has: on the phone, its GPU through Metal. The PC build had no GPU, so the PC cells ran on the CPU. |
+| Flash attention | auto; the value it resolves to is recorded |
+| K and V cache | F16 |
+| Model file | memory-mapped |
+| Warmup | BOS and EOS decoded once at load, then the memory cleared |
+| Prompt batches | as the server split them (`batch_pos_max` [-1, 4, 132] in `App/LocalModel/Fixtures/fixture.json`) |
+| Decoding | the server's sampler chain for `temperature` 0 and `top_k` 1: greedy |
+| Output | at most 600 tokens. An end token stops the reply with `end_turn`, also as the 600th token; 600 tokens without one stop it with `max_tokens`. |
+| Each call | starts from an empty context |
+
+After each load the build reads the client's log: 33 of 33 layers offloaded to the GPU and the image encoder on the Metal backend. If a load before the first call on a sample dish shows another placement, the build makes no further call and the cell stops as not run: its bar and its usability condition are not applied, and its trial records, its run file and the reason are published. If a later load shows another placement, the run goes on; the placement of every load is reported.
+
+Chat prompt: P2 (`eval/prompts/p2.txt`, its text as the protocol sends it) in the chat template stored in the text model file, which the b12927 server applies when no template flag is set, rendered with thinking off and with mtmd's media marker `<__media__>` in place of the image. These are the bytes of `App/LocalModel/Fixtures/prompt.txt`, 476 bytes, SHA-256 `0c5745e41ad03e3923441624a3386099fb1c38ff5e5d6012fe33e089522eae81`, taken from the b12927 server. The build passes these bytes to the client and renders no template itself.
+
+Image: the 640 x 480 PNG of each dish from the protocol's public bucket, as downloaded, not resized, decoded by mtmd on the phone as by the server. Qwen3.5-4B's 32-pixel grid gives 300 image tokens, and each call of `qwen3.5-4b-q4_k_m-a3` had 417 input tokens.
+
+Device and build: the author's iPhone 18 Pro, with the measurement build of the app, built by `ios-build.yml` from a commit of main that holds this amendment, with the increased memory limit entitlement, installed through TestFlight. Each record holds the phone's model identifier and iOS version.
+
+### Response handling
+
+The reply text of a record is what the b12927 server would have returned for the same generated tokens: the end of the chat prompt from `<think>` on, which is `<think>`, two line feeds, `</think>` and two line feeds, followed by the generated text without the end token. The template ends the prompt with this block when thinking is off, and the server put that part of the prompt in front of the generated text. The model generated none of it: the server's log lists the block among the tokens fed before generation, the first generated token is three backticks, and each of the client's 31 replies, which hold only generated text, equals its record once the block is put in front.
+
+The response handling of this cell is that of the protocol for P2 with one more step, the step of amendment 3, stated here in full with three changes of wording for this cell: "an error" for "an API error", since the cell makes no API call; "the rules of P2" for "the rules of its prompt"; and "the cell's" for "a cell's". It comes after the checks for an error, another model, a refusal and the stop reason `max_tokens`, and before the text is stripped. The text blocks of the response are joined with no separator, as the protocol says. If the joined text begins, at its first character, with `<think>`, then zero or more whitespace characters, then `</think>`, that block and any of these whitespace characters directly after it are removed. Whitespace here means four characters: space (U+0020), tab (U+0009), line feed (U+000A) and carriage return (U+000D). The tags match only as written, in lower case. At most one block is removed. A text that does not begin this way, including one with any other character between the two tags, is left as it is. The rest then goes through the registered handling: it is stripped as the protocol says (the four characters above define only the step), one surrounding fence is accepted, and it must be one JSON object that passes the rules of P2. Nothing else in the reply is removed or repaired. A reply that holds only the block is `invalid` with reason `empty_text`. R is the number of the cell's records whose status was derived from their text and from which a block was removed.
+
+A call that the client reports as failed is recorded as `error` with the client's message and is not repeated, as the protocol says for an API error. The build writes the cell id as the `model` of every reply, so `substituted` cannot occur, and the client never reports `refusal`.
+
+The scorer derives each status. During the run the build derives the status and reason of each record with the app's own reply handling, writes them into the record, and acts on them for amendment 2's early end and rule 3. The two must agree, and this is checked twice. Before the first call on the phone, the app's handling must give the scorer's status and reason for each of the 1,200 recorded P2 replies of `claude-haiku-5-5`, `claude-sonnet-5-5`, `gemma-4-e2b-it-q4_0` and `qwen3.5-4b-q4_k_m-a3`; until it does, no call is made on the phone. At the import, the status and reason in each record of the cell must equal those the scorer derives from the record; one difference is a failed check of the import (Records and scoring).
+
+### Order, trial and interrupted calls
+
+One call at a time. The model is loaded when Start is pressed and stays loaded while the app is in the foreground; each load time, shader compilation included, is recorded. Before the first trial call, the build downloads the 10 trial images and the 300 sample images and checks that the SHA-256 of each equals the `image_sha256` of the same dish in `eval/trial/qwen3.5-4b-q4_k_m-a3/p2/` (trial dishes) or in `eval/raw/claude-sonnet-5-5/p2/` (sample dishes). One mismatch or failed download refuses the start: no call is made and the owner decides.
+
+Trial: the 10 trial dishes of amendment 1 in its order, then `dish_1556575327` a second time: 11 calls, recorded in `eval/trial/qwen3.5-4b-q4_k_m-phone/p2/` and not scored. After the 11th call the build writes the trial report into its run file, without showing it, and starts the run at once, unless the trial's stop under Stop rules fires. The trial changes no setting of this amendment; its statuses, its seconds, the number of replies equal to those of `qwen3.5-4b-q4_k_m-a3` and a difference between the two replies to `dish_1556575327` are reported and do not stop the run.
+
+Run: the 300 dishes of `eval/sample_ids.txt`, in its order (the file is sorted), recorded in `eval/raw/qwen3.5-4b-q4_k_m-phone/p2/`. A dish with a record is never called again, and a dish without one is called when the run resumes, as the protocol says. No record of another cell is reused.
+
+The cell has one trial and one run, on one installation of the measurement build on the author's phone. The build never deletes or replaces a record or its run file. Export is offered only after the run has ended, or after the cell has stopped as not run; that export holds every record of the trial and the run and the run file, and it is the only one imported, scored and published. If the build's records or run file are lost before that export, no further call is made, the cell has no scored result and the reason is published; a new run of this cell is a new amendment.
+
+Interrupted calls: a call during which the app leaves the foreground, or during which the app's process ends, writes no record, whatever the client returned. Its dish then has no record, so the resumed run calls it again. The build keeps a marker for the call in flight: written afresh before each call, a repeated call included, with the dish, whether it is a trial or a run call, and the time; marked when the app leaves the foreground; and removed after the record is written. A call is counted once, when it is interrupted: when the app leaves the foreground during it, or, for a marker found at launch without that mark and without a record of its dish, as a process end in the foreground. A marker found at launch whose dish has a record, or whose call was already counted, is removed and not counted again. A process end in the foreground counts as a memory kill for the usability condition: the build does not separate the system's termination for memory from other ends of its process, so every such end counts. The run file lists each interrupted call with its kind (left the foreground, process end in the foreground), its dish, trial or run, and its time.
+
+Changes from the protocol and amendment 1 for this cell: no server, no HTTP and no SDK, since the client runs inside the app; no retries and no request timeout, since a call uses no network; the trial images are checked against records; rules 4 and 5 are replaced (Stop rules); the records reach the PC in one export after the run has ended.
+
+### The bar
+
+The bar of amendment 1, unchanged, with N and K counted over this cell's records on sample dishes. D is the MAE of this cell minus the MAE of `claude-sonnet-5-5` with P2, each on its own `ok` dishes, and [L, U] is the 95% interval of D from the paired resamples of amendment 1 (`numpy.random.default_rng(20261123)`, 10,000 resamples of the 300 dishes in the order of `eval/sample_ids.txt`). M is 30 kcal. D, L and U are compared with M as computed, in 64-bit floats without rounding; the bounds are inclusive.
+
+- Met: N is 300, K is at most 15, and U is at most M.
+- Not met: K is above 15, whatever N is; or N is 300 and L is above M.
+- Undecided: N is 300, K is at most 15, L is at most M and U is above M; or N is below 300 and K is at most 15 when the run ends.
+
+The early end of amendment 2 applies to this cell: when a record makes K greater than 15, the cell ends at once and makes no further call, in this session or after a resumption. No cell follows it, so rule 6 does not apply. The run ends when the cell has 300 records or has ended under amendment 2, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The bar is applied once the run has ended.
+
+### Usability condition
+
+Beside the bar and not part of it, applied once the run has ended, over the run's records; trial records do not count. `elapsed_s` is the wall time of one call of the client (`lm_run`), measured by the build from the moment it passes the PNG bytes in memory to the moment the reply text returns, in seconds to three decimals; it is not the sum of the client's timings that `smoke.py` writes for the runner. Loading the model is not part of a call. The bounds are inclusive.
+
+- Met: N is 300, at least 270 of the 300 records have `elapsed_s` at most 60.0 seconds, and no process end in the foreground happened during a call of the run.
+- Not met: more than 30 records have `elapsed_s` above 60.0 seconds; or a process end in the foreground happened during a call of the run; or the run ended with N below 300 after a pause under rule 7 or after the trial's time check fired.
+- Undecided: neither, with N below 300.
+
+The app offers the model only if the cell meets both the bar and this condition. Whether it does is decided in `docs/DECISIONS.md` after the results have been seen.
+
+### Stop rules
+
+Rules 1 and 3 apply as amendments 1 and 2 state them, and this cell adds 0 USD. Rule 2 does not apply. Rules 4 and 5 are replaced for this cell by rules 7 and 8: rule 5 reads `/proc/meminfo`, which the phone does not have, and rule 4's limit was set for the PC. Rule 6 does not apply.
+
+7. Time: once the first 20 sample dishes all have records, the mean `elapsed_s` of those 20 calls times 300 is compared with 18,000 seconds (300 calls of 60 seconds); above it, the run pauses. The rule is checked once, when the record that completes the 20 arrives; a resumed run does not check it again.
+8. Memory: before each call the build reads `os_proc_available_memory`; below 1 GiB (1,073,741,824 bytes), the run stops without making that call.
+9. Interruptions: the run pauses at the 4th interrupted call of the cell, trial and run together, and at each one after it, and at once after a process end in the foreground during a call.
+10. Heat: before each call the build reads the thermal state. While it is critical, the build makes no call and reads it again every 60 seconds. Each wait is recorded with its length; a wait is not a stop or a pause.
+11. Battery: before each call, if the phone is not charging and its battery is below 30%, the build makes no call until Start is pressed with the phone charging or at 30% or above. This is not a stop or a pause.
+
+The first rule that fires decides. A stop or a pause writes a marker, as the protocol says; the build refuses Start while the marker exists, until the owner confirms on the screen that the run goes on, and the run file records each stop, pause, wait and confirmation with its time, its rule and the reading that fired it. The owner can end the run only after a stop or a pause under these rules. Until the run has ended, the screen shows only the progress count and, while a rule holds or stops the calls, that rule and the reading that fired it: no status, no count per status, no K and nothing from the replies. The counts per status and tokens at each stop or pause are reported on the PC after the run has ended. The screen's Pause button takes effect after the call in flight has written its record; it writes no marker, is not a pause under these rules and cannot end the run, and the calls go on when Start is pressed.
+
+Trial: if the mean `elapsed_s` of the 11 trial calls times 300 is above 18,000 seconds, or rule 8 or 9 stops or pauses the trial, no sample dish is called and the owner decides.
+
+### What is reported
+
+For the cell, what the protocol and amendment 1 list, and R. Beside them, outside the bar: seconds per call over every record of the cell (mean, median and 90th percentile of `elapsed_s`, as amendment 1 computes them, and the number of records at most 60.0 seconds); the usability condition; the lowest `os_proc_available_memory` before a call and the highest `phys_footprint` after a call; the thermal states and the waits; the battery levels and whether the phone was charging; each load time; the interrupted calls by kind; the placement of every load and the flash attention and graph split lines of the client's log; the iOS versions; and the number of this cell's replies equal byte for byte, with the same stop reason and token counts, to the record of the same dish in `qwen3.5-4b-q4_k_m-a3`, which is not part of the bar. For a cell with N below 300, amendment 2's rules for what is reported apply.
+
+The trial report, written by the build into its run file and completed on the PC after the import, holds counts per status, seconds per call (mean and largest), input and output tokens (mean and largest), memory, thermal states, battery, the load time, the placement lines, whether the two replies to `dish_1556575327` are equal byte for byte, and how many of the 11 replies equal the trial record of the same call in `qwen3.5-4b-q4_k_m-a3`. Nothing from the replies is read or shown.
+
+### Records and scoring
+
+Each call writes one JSON record in the form that `eval/plate_eval/smoke.py` writes for the client's calls on the runner. It holds the fields that `classify` and the scorer read in the records of `qwen3.5-4b-q4_k_m-a3`: `dish_id`, `model` (the cell id), `prompt_id` (`p2`), `prompt_sha256` (of `eval/prompts/p2.txt`), `error`, and `response` with `model`, `content` (one text block), `stop_reason` and `usage` (`input_tokens`, `output_tokens`). It also holds `image_sha256`, `image_width`, `image_height`, `started_utc`, `elapsed_s` as the usability condition defines it, the client's timings, and `request` empty, since the client takes the chat prompt and no API request exists. It adds the status and reason the build derived, the phone's model identifier and iOS version, the memory readings before and after the call, the thermal state, the battery level and whether the phone was charging.
+
+The build exports the records, its run file and a manifest with the SHA-256 of every file as one zip, through the phone's share sheet. On the PC, an import command added with the code of this amendment checks every SHA-256 of the manifest; each record's `dish_id`, `model`, `prompt_id`, `prompt_sha256` and `image_sha256` against this amendment, and its status and reason against the scorer's; and, in the build's run file, the SHA-256 of both model files, of the release zip, of the llama binary in the unsigned archive of the workflow run that uploaded the build, and of the chat prompt bytes against this amendment, the SHA-256 of the client files against those that passed the check on the PC, and that the build carries the entitlement. It places the records unchanged in `eval/trial/qwen3.5-4b-q4_k_m-phone/p2/` and `eval/raw/qwen3.5-4b-q4_k_m-phone/p2/`, and writes `eval/trial/run-local-amendment-4.json` and `eval/raw/run-local-amendment-4.json`: the build's commit and run number, the SHA-256 of the release zip, of the llama binary in the unsigned archive, of `App/LocalModel/Fixtures/prompt.txt` and of the client files, whether the build carries the entitlement, the model files' SHA-256, the settings, the device fields, the stops, pauses and interrupted calls, and the SHA-256 of the protocol, `p2.txt`, `pool_ids.txt`, `sample_ids.txt` and the texts of amendments 1 to 4. A failed check refuses the import; no further call is made, and the export and the reason are published. The cell is registered in `eval/plate_eval/config.py` with price 0 per token and the step above, and `uv run --project eval python -m plate_eval score` scores it with the other cells.
+
+### What is published
+
+The records of the cell and of its trial, the per-call rows and result tables (`eval/results/`, `docs/evaluation-results.md`), the two run files and the manifest of the export, whatever the result is.
+
+### What this amendment does not change
+
+The protocol and amendments 1 to 3 for their cells: their records, scores and outcomes, the prompts, the images, the statuses, the metrics and the bootstrap draws, the bar with M = 30 kcal and its limit of 15 records not `ok`, and stop rules 1 to 6 as they apply to those cells.
+
+### Limits
+
+- One phone, one build, one run. Seconds, memory and heat depend on the phone's state, its iOS version, other apps and whether it is charging; they describe this run.
+- The PC's CPU, the runner's CPU and the phone's GPU add numbers in different orders. On the runner's CPU, 5 of 8 replies differed from the PC's, each first at one token with the same input, and then went their own way; the logits were not recorded, so how close the two tokens were is not known. A reply that differs from the PC's can change its kcal. `qwen3.5-4b-q4_k_m-a3` had U = 28.4 kcal, 1.6 kcal below M, so differing replies can move this cell across the bar in either direction. Only this cell's records decide.
+- The runner's GPU could not run the model, so the trial is the first time this study runs the model on a GPU. Whether each operation runs on the phone's GPU shows only in the client's log.
+- The empty thinking block comes from the chat prompt, as Response handling states; this answers the statement of amendment 3 that its origin is not determined. The step removes that fixed part of the prompt from each reply.
+- The client renders each generated token as plain text; the server rendered the template's own tags in their special form. None of the 311 replies of `qwen3.5-4b-q4_k_m-a3` has such a token after the block.
+- The build does not separate the system's termination for memory from a crash; both count against the usability condition.
+- The images are the dataset's PNGs, 640 x 480 with 300 image tokens. The app's own photos and image path are not measured here.
+- This is the third measurement of Qwen3.5-4B against the same bar (`qwen3.5-4b-q4_k_m`, `qwen3.5-4b-q4_k_m-a3`, this cell), at 95% and with no correction for the added comparisons.
+- None of the 31 calls checked on the PC reached 600 output tokens, so the client's handling of `max_tokens` rests on reading its code; the one `max_tokens` record of `qwen3.5-4b-q4_k_m-a3` is on a sample dish.
+- The status and kcal error of every reply of `qwen3.5-4b-q4_k_m-a3` are public, so for each phone reply equal to the PC's they were known before the run; only the replies that differ bring new information to the bar.
+- The limits of amendments 1 to 3 hold.
+
+### Reproduction
+
+On the phone: the measurement build, Start (the trial, then the run), and Export once the run has ended. On the PC, the import command added with the code of this amendment, then:
+
+```
+uv run --project eval python -m plate_eval score
+```

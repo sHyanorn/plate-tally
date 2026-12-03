@@ -86,7 +86,7 @@ Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on
 - [ ] M5.4 Link llama.cpp b12927 in the app (the release XCFramework for the device, a simulator slice built from the same commit by its build script) and build it on the hosted macOS runner; record the size it adds and the SHA-256 of each slice.
 - [x] M5.5 Smoke run on the hosted macOS runner: the CPU path on trial dishes, compared with the PC records (the runner's paravirtual GPU cannot run the model).
 - [ ] M5.6 Measurement build: model and image download with SHA-256 checks, the run with its stop rules and resumption, records in the format of eval/raw, export as one file.
-- [ ] M5.7 Amendment 4: the phone cell, its trial, bar, usability condition and stop rules, approved by the owner before the run.
+- [x] M5.7 Amendment 4: the phone cell, its trial, bar, usability condition and stop rules, approved by the owner before the run.
 - [ ] M5.8 Increased memory limit capability in the App ID and the signing profiles (needs G1).
 - [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8).
 - [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS).
