@@ -8,11 +8,14 @@
 images: one "dish id<TAB>URL" line per trial dish, for the job to download. calls: the client's call
 list in the order of the trial session, each image refused unless its SHA-256 is the one in its PC
 record. records: the client's answers as records in the format of eval/trial, one file per call,
-and counts against the PC records; no reply text is printed. Only the standard library and the
-modules that need nothing else are imported: the runner has Python but no uv and no SDK."""
+and counts against the PC records; no reply text is printed. placement: exit 1 unless the client's
+log shows every layer and the image encoder on the device the run is named for. Only the standard
+library and the modules that need nothing else are imported: the runner has Python but no uv and
+no SDK."""
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from collections.abc import Sequence
@@ -22,6 +25,14 @@ from plate_eval import config, data, parse, sampler
 
 CELL = config.QWEN_A3_CELL
 Call = tuple[str, str, Path]  # (record key, dish id, PC trial record)
+
+# llama.cpp b12927 log lines: llama-model.cpp 1931, 1936 and 2125, mtmd-subcontext.cpp 91 and 96.
+# "offloaded N/M" alone proves nothing: it prints n_gpu_layers capped at M, also when the layers
+# went to the CPU (the PC's CPU-only runs logged 33/33).
+LAYER = re.compile(r"^load_tensors: layer +\d+ assigned to device (\S+), is_swa = \d+$", re.M)
+OFFLOADED = re.compile(r"^load_tensors: offloaded (\d+)/(\d+) layers to GPU$", re.M)
+ENCODER = re.compile(r"^mtmd_backends: using (\S+) backend$", re.M)
+METAL = re.compile(r"MTL\d+")  # ggml-metal-device.m 1316
 
 
 def trial_calls() -> list[Call]:
@@ -100,6 +111,34 @@ def make_record(answer: dict, pc: dict, image: bytes, reply_prefix: str, device:
     }
 
 
+def placement_problems(device: str, log: str) -> list[str]:
+    """How the client's log differs from all layers and the image encoder on Metal (gpu) or on
+    the CPU (cpu); empty when it does not."""
+    offloaded, layers, encoders = OFFLOADED.findall(log), LAYER.findall(log), ENCODER.findall(log)
+    if len(offloaded) != 1 or not layers or not encoders:
+        return [
+            "expected one offloaded line, layer lines and an mtmd_backends line in the log, found "
+            f"{len(offloaded)}, {len(layers)} and {len(encoders)}"
+        ]
+    n, total = (int(x) for x in offloaded[0])
+    if device == "gpu":
+        want_n, want_name, expected = total, "Metal (MTL<n>)", METAL.fullmatch
+    else:
+        want_n, want_name, expected = 0, "the CPU", "CPU".__eq__
+    problems = []
+    if n != want_n:
+        problems.append(f"expected {want_n}/{total} layers offloaded, the log says {n}/{total}")
+    if len(layers) != total:
+        problems.append(f"expected {total} layer lines, found {len(layers)}")
+    for what, found in (("layers", layers), ("image encoder", encoders)):
+        if wrong := Counter(d for d in found if not expected(d)):
+            problems.append(
+                f"expected the {what} on {want_name}, found on "
+                + ", ".join(f"{d} ({c})" for d, c in sorted(wrong.items()))
+            )
+    return problems
+
+
 def same_reply(a: dict, b: dict) -> bool:
     """Equal in what the PC reproduction compared: text bytes, stop reason and token counts."""
     ra, rb = a["response"], b["response"]
@@ -159,6 +198,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     r.add_argument("--fixture", type=Path, required=True)
     r.add_argument("--answers", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
+    p = commands.add_parser("placement", help="exit 1 unless the run used the device it names")
+    p.add_argument("--device", choices=("cpu", "gpu"), required=True)
+    p.add_argument("--log", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "images":
         print("".join(f"{dish_id}\t{url}\n" for dish_id, url in image_urls()), end="")
@@ -166,6 +208,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "calls":
         print(f"{write_calls(args.images, args.out)} calls written to {args.out}")
         return 0
+    if args.command == "placement":
+        problems = placement_problems(args.device, args.log.read_text(errors="replace"))
+        for problem in problems:
+            print(f"error: {args.device} run: {problem}", file=sys.stderr)
+        if not problems:
+            print(f"{args.device}: every layer and the image encoder where expected")
+        return 1 if problems else 0
     answers = [json.loads(x) for x in args.answers.read_text().splitlines() if x.strip()]
     fixture = json.loads(args.fixture.read_text())
     print("\n".join(write_records(args.device, args.images, fixture, answers, args.out)))

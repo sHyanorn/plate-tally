@@ -4,6 +4,8 @@ name: Local model smoke run
 # answers the trial of qwen3.5-4b-q4_k_m-a3 (10 dishes, then the first again) on the CPU and then
 # on the GPU, with the files of amendment 1. The records and counts against the PC records are the
 # job's artifacts; nothing is committed and nothing is uploaded elsewhere. Started by hand only.
+# The job fails when a run fails or its log shows the layers or the image encoder on another
+# device than the one the run is named for.
 # The runner's CPU and GPU are not the phone's: the run shows whether the calls work there and how
 # far the replies move from the PC's.
 
@@ -123,6 +125,9 @@ jobs:
               echo "check exited $(cat "$out/$device.exit"): $(grep -v '^ ' "$out/$device.stderr" | tail -n 1)"
               continue
             fi
+            # A "gpu" run that fell back to the CPU, or a "cpu" run on Metal, fails the job.
+            python3 -m plate_eval.smoke placement --device "$device" --log "$out/$device.log" 2>&1 \
+              || echo "$device" >> "$out/wrong-device"
             python3 -m plate_eval.smoke records --device "$device" --images "$RUNNER_TEMP/images" \
               --fixture App/LocalModel/Fixtures/fixture.json --answers "$out/$device.jsonl" \
               --out "$out/records/$device"
@@ -150,3 +155,7 @@ jobs:
               exit 1
             fi
           done
+          if [ -e "$RUNNER_TEMP/smoke/wrong-device" ]; then
+            echo "error: expected each run on the device it names; the log shows otherwise for: $(tr '\n' ' ' < "$RUNNER_TEMP/smoke/wrong-device")" >&2
+            exit 1
+          fi

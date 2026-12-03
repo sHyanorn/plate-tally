@@ -136,3 +136,49 @@ def test_the_call_list_names_each_image(tmp_path: Path, two_calls: tuple[Path, l
     assert (tmp_path / "calls.tsv").read_text() == (
         f"dish_a\t{images / 'dish_a.png'}\ndish_a-2\t{images / 'dish_a.png'}\n"
     )
+
+
+def client_log(offloaded: int, layers: str, encoder: str, total: int = 33) -> str:
+    """The lines of a b12927 client log that say where the model ran."""
+    lines = [
+        f"load_tensors: layer {i:3d} assigned to device {layers}, is_swa = 0" for i in range(total)
+    ]
+    lines.append(f"load_tensors: offloaded {offloaded}/{total} layers to GPU")
+    lines.append(f"mtmd_backends: using {encoder} backend")
+    return "llama_model_loader: loaded meta data\n" + "\n".join(lines) + "\n"
+
+
+def test_a_run_on_its_device_passes() -> None:
+    assert smoke.placement_problems("gpu", client_log(33, "MTL0", "MTL0")) == []
+    assert smoke.placement_problems("cpu", client_log(0, "CPU", "CPU")) == []
+
+
+def test_a_gpu_run_that_ran_on_the_cpu_fails() -> None:
+    # What the PC's CPU-only runs logged: 33/33 "offloaded", yet every layer on the CPU.
+    assert smoke.placement_problems("gpu", client_log(33, "CPU", "CPU")) == [
+        "expected the layers on Metal (MTL<n>), found on CPU (33)",
+        "expected the image encoder on Metal (MTL<n>), found on CPU (1)",
+    ]
+
+
+def test_a_partial_offload_fails() -> None:
+    log = client_log(20, "MTL0", "MTL0").replace(
+        "layer   0 assigned to device MTL0", "layer   0 assigned to device CPU"
+    )
+    assert smoke.placement_problems("gpu", log) == [
+        "expected 33/33 layers offloaded, the log says 20/33",
+        "expected the layers on Metal (MTL<n>), found on CPU (1)",
+    ]
+
+
+def test_a_cpu_run_with_layers_offloaded_fails() -> None:
+    assert smoke.placement_problems("cpu", client_log(33, "MTL0", "CPU")) == [
+        "expected 0/33 layers offloaded, the log says 33/33",
+        "expected the layers on the CPU, found on MTL0 (33)",
+    ]
+
+
+def test_a_log_without_the_lines_fails(tmp_path: Path) -> None:
+    log = tmp_path / "gpu.log"
+    log.write_text("gguf_init_from_file: failed to open GGUF file\n")
+    assert smoke.main(["placement", "--device", "gpu", "--log", str(log)]) == 1
