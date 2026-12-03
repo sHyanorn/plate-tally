@@ -213,18 +213,23 @@ def load_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
 
 
 def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
-    """The raw records of the cells of amendment 1, refused like those of the protocol."""
-    run_info = config.RAW_DIR / config.LOCAL_RUN_FILE_NAME
-    if run_info.exists():
+    """The raw records of the local cells whose amendment has a run file, refused like those of
+    the protocol. A record cannot exist without it: run-local writes it before the first call."""
+    cells = []
+    for amendment in local.amendments():
+        run_info = local.run_file(config.RAW_DIR, amendment)
+        if not run_info.exists():
+            continue
         recorded = json.loads(run_info.read_text())["sha256"]
-        hashes = local.experiment_hashes(trial=False)
+        hashes = local.experiment_hashes(amendment, trial=False)
         changed = [n for n, d in hashes.items() if recorded.get(n) != d]
         if changed:
             raise ValueError(
                 f"expected the files hashed in {run_info} to be unchanged, "
                 f"{', '.join(changed)} changed since the run"
             )
-    return read_cells(ids, [(cell_id, config.LOCAL_PROMPT) for cell_id in config.LOCAL_IDS])
+        cells += [(c.id, config.LOCAL_PROMPT) for c in local.amendment_cells(amendment)]
+    return read_cells(ids, cells)
 
 
 def read_cells(ids: list[str], cells: list[Cell]) -> dict[tuple[str, str, str], dict]:
@@ -540,22 +545,37 @@ def local_markdown(
     samples: dict[Cell, dict[str, np.ndarray]],
     diffs: list[dict],
     common: list[dict],
-    run_date: str,
+    dates: dict[str, str],
     n: int,
+    step: dict[str, int] | None,
 ) -> str:
+    """The section of the local cells. step: R, N, S and T of amendment 3 once its run file
+    exists; without it the section reads as before amendment 3."""
     sonnet = f"{config.SONNET_P2[0]} {config.SONNET_P2[1]}"
+    cells_of = "[amendment 1](evaluation-amendments.md)"
+    bar_rule = (
+        "The amendment defines met, not met and undecided and applies the bar once the run has "
+        "ended; before that the bar is pending."
+    )
+    run = "the run"
+    if step is not None:
+        cells_of += " and [amendment 3](evaluation-amendments.md)"
+        bar_rule = (
+            "Amendment 1 defines met, not met and undecided; the bar of a cell is applied once "
+            "the run of its amendment has ended, and before that it is pending."
+        )
+        run = "the run of its amendment"
     out = [
         "",
         "## Amendment 1: two open-weight models",
         "",
-        "The cells of [amendment 1](evaluation-amendments.md), each model with "
+        f"The cells of {cells_of}, each model with "
         f"{config.LOCAL_PROMPT} on the same {n} dishes and bootstrap draws, run with llama.cpp "
         f"{config.LLAMA_CPP_RELEASE} on a PC. The bar: at most {config.BAR_MAX_NOT_OK} records "
         f"not valid, and the upper end of the 95% interval of the MAE minus that of {sonnet} at "
-        f"most {config.BAR_MARGIN_KCAL:.1f} kcal. The amendment defines met, not met and "
-        "undecided and applies the bar once the run has ended; before that the bar is pending. "
+        f"most {config.BAR_MARGIN_KCAL:.1f} kcal. {bar_rule} "
         "Under [amendment 2](evaluation-amendments.md) a cell ends once more than "
-        f"{config.BAR_MAX_NOT_OK} of its records are not valid; once the run has ended, its bar "
+        f"{config.BAR_MAX_NOT_OK} of its records are not valid; once {run} has ended, its bar "
         "is not met.",
         "",
         f"| Model | Records | Not valid | MAE (kcal) | MAE minus {sonnet} (kcal) | Bar |",
@@ -583,6 +603,23 @@ def local_markdown(
                 f"`{model}` ended under amendment 2 after {c['n_recorded']} records, "
                 f"{not_valid} not valid.",
             ]
+    if step is not None:
+        r = step["r"]
+        out += [
+            "",
+            f"`{config.QWEN_A3_CELL.id}` is Qwen3.5-4B under "
+            "[amendment 3](evaluation-amendments.md): the model files, the other server flags "
+            f"and the request settings of `{config.QWEN_CELL.id}`, with an empty thinking block "
+            "at the start of a reply "
+            f"removed before the text is stripped. A block was removed from {r} of its "
+            f"{step['n']} records; under the registered handling each of these {r} records "
+            "would not be valid.",
+            "",
+            "The same step applies to the four registered cells and to "
+            f"`{config.GEMMA_CELL.id}`, as the protocol requires for a change of response "
+            f"handling. It removed a block from {step['s']} of their {step['t']:,} records, so "
+            "their scores under it equal those under the registered handling.",
+        ]
     out += [
         "",
         "### Calls, time and memory",
@@ -640,9 +677,15 @@ def local_markdown(
         "",
         *difference_table(common, NOT_COMPUTED),
         "",
-        f"Run date {run_date}, sample size {n}.",
-        "",
     ]
+    first = dates["amendment-1"]
+    span = ""
+    if step is not None:
+        third = dates["amendment-3"]
+        span = " for amendments 1, 2 and 3"
+        if third != first:
+            span = f" for amendments 1 and 2 and {third} for amendment 3"
+    out += [f"Run date {first}{span}, sample size {n}.", ""]
     return "\n".join(out)
 
 
@@ -654,14 +697,18 @@ def score_local(
     point: dict[Cell, dict[str, float]],
     samples: dict[Cell, dict[str, np.ndarray]],
     draws: np.ndarray,
+    stepped: tuple[int, int],
 ) -> str:
-    """Amendment 1: the local cells, their differences from Sonnet P2 and the bar. Writes the
-    *_local.tsv tables and returns the section for the markdown."""
-    run_date = json.loads((config.RAW_DIR / config.LOCAL_RUN_FILE_NAME).read_text())["utc"][:10]
+    """Amendments 1 and 3: the local cells whose amendment has a run file, their differences
+    from Sonnet P2 and the bar. stepped: S and T of amendment 3. Writes the *_local.tsv tables
+    and returns the section for the markdown."""
+    files = {a: local.run_file(config.RAW_DIR, a) for a in local.amendments()}
+    dates = {a: json.loads(p.read_text())["utc"][:10] for a, p in files.items() if p.exists()}
+    amendment_of = {c.id: c.amendment for c in config.LOCAL_CELLS}
     call_rows = [CALL_COLUMNS]
     local_cells: dict[Cell, CellData] = {}
     counts: dict[Cell, dict] = {}
-    for cell_id in config.LOCAL_IDS:
+    for cell_id in (c.id for c in config.LOCAL_CELLS if c.amendment in dates):
         key = (cell_id, config.LOCAL_PROMPT)
         rows, local_cells[key], counts[key] = summarise_cell(
             cell_id, config.LOCAL_PROMPT, ids, ref, records
@@ -669,10 +716,14 @@ def score_local(
         call_rows += rows
     local_point, local_samples = bootstrap(local_cells, draws)
     partial = frozenset(k for k, c in counts.items() if c["partial"])
-    # The run ends when each cell has every record or has ended under amendment 2. The owner's
-    # decision to end the run after a stop is not in the records, so a cell short of every
-    # record with at most 15 not valid keeps the bar pending.
-    run_ended = all(not c["partial"] or ended_early(c) for c in counts.values())
+    # The run of an amendment ends when each of its cells has every record or has ended under
+    # amendment 2, and a cell's bar waits for the run of its own amendment. The owner's decision
+    # to end a run after a stop is not in the records, so a cell short of every record with at
+    # most 15 not valid keeps the bar pending.
+    run_ended = {}
+    for a in dates:
+        own = [c for (m, _), c in counts.items() if amendment_of[m] == a]
+        run_ended[a] = all(not c["partial"] or ended_early(c) for c in own)
     sonnet = config.SONNET_P2
     names = {k: f"{k[0]} minus {sonnet[0]} ({k[1]})" for k in local_cells}
     pairs = [(k, sonnet, names[k]) for k in local_cells]
@@ -687,7 +738,11 @@ def score_local(
             "mae_difference_low": mae["low"],
             "mae_difference_high": mae["high"],
             "bar": bar_verdict(
-                run_ended, c["n_recorded"], c["n_recorded"] - c["n_valid"], mae["low"], mae["high"]
+                run_ended[amendment_of[key[0]]],
+                c["n_recorded"],
+                c["n_recorded"] - c["n_valid"],
+                mae["low"],
+                mae["high"],
             ),
         }
     (config.RESULTS_DIR / "per_call_local.tsv").write_text(tsv(call_rows))
@@ -701,7 +756,13 @@ def score_local(
             f"{model} {prompt_id}: valid {c['n_valid']}/{c['n_sampled']}, "
             f"records {c['n_recorded']}, reasons {c['reasons'] or 'none'}, bar {c['bar']}{note}"
         )
-    return local_markdown(counts, local_point, local_samples, diffs, common, run_date, len(ids))
+    step = None
+    if "amendment-3" in dates:
+        a3 = config.QWEN_A3_CELL.id
+        removed = sum(classify(r).block_removed for (m, _, _), r in records.items() if m == a3)
+        n_a3 = counts[a3, config.LOCAL_PROMPT]["n_recorded"]
+        step = {"r": removed, "n": n_a3, "s": stepped[0], "t": stepped[1]}
+    return local_markdown(counts, local_point, local_samples, diffs, common, dates, len(ids), step)
 
 
 def score() -> int:
@@ -712,6 +773,16 @@ def score() -> int:
         raise ValueError(f"expected a reference energy for every dish, missing {no_reference}")
     records = load_records(ids)
     local_records = load_local_records(ids)
+    # Amendment 3, string 3: the step removes no block from the registered cells and Gemma, so
+    # their scores stand; if it did, both handlings' scores would have to be published.
+    gemma = config.GEMMA_CELL.id
+    stepped = [*records.values(), *(r for (m, _, _), r in local_records.items() if m == gemma)]
+    removed = sum(classify(r).block_removed for r in stepped)
+    if removed:
+        raise ValueError(
+            f"expected no empty thinking block in the {len(stepped)} records of the registered "
+            f"cells and {gemma}, found {removed}"
+        )
     ref = np.array([reference[i] for i in ids])
 
     call_rows = [CALL_COLUMNS]
@@ -745,6 +816,7 @@ def score() -> int:
             f"cost {c['cost_usd']:.4f} USD, reasons {c['reasons'] or 'none'}{note}"
         )
     if local_records:  # the registered part of the markdown stays as it was
-        markdown += score_local(ids, ref, local_records, cells, point, samples, draws)
+        counts_s_t = (removed, len(stepped))
+        markdown += score_local(ids, ref, local_records, cells, point, samples, draws, counts_s_t)
     config.RESULTS_MD.write_text(markdown)
     return 0

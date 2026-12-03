@@ -22,7 +22,10 @@ from plate_eval.parse import classify
 
 AMENDMENTS = config.AMENDMENTS_FILE.read_text()  # read before a fixture repoints the paths
 SONNET = "claude-sonnet-5-5"
-GEMMA, QWEN = config.LOCAL_IDS
+GEMMA, QWEN, QWEN_A3 = config.LOCAL_IDS
+BLOCK = "<think>\n\n</think>\n\n"  # the leading empty thinking block of amendment 3
+ITEMS = '{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}'  # the fake's 130 kcal
+THINK_REPLY = f"{BLOCK}```json\n{ITEMS}\n```"  # the form of Qwen's replies (amendment 3)
 P2 = runner.load_prompts()["p2"]
 IMAGE = png(tag="x")
 GIB = 2**30
@@ -37,31 +40,47 @@ def plenty() -> int:
     return 8 * GIB
 
 
+def use_cells(monkeypatch: pytest.MonkeyPatch, cells: tuple[config.LocalCell, ...]) -> None:
+    monkeypatch.setattr(config, "LOCAL_CELLS", cells)
+    monkeypatch.setattr(config, "LOCAL_IDS", tuple(c.id for c in cells))
+
+
 def local_setup(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ids: list[str], sonnet_records: bool = True
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ids: list[str],
+    sonnet_records: bool = True,
+    amendment_3: bool = False,
 ) -> Path:
     """After the workspace fixture: small model files with matching hashes, the bucket serving
     every dish's PNG, and, unless a registered run made them, Sonnet P2 records that saw the
-    cached images. Returns the models directory."""
+    cached images. Without amendment_3 only the two cells of amendment 1 exist, so the calls and
+    servers a test counts are theirs alone. Returns the models directory."""
     monkeypatch.setattr(config, "TRIAL_DIR", tmp_path / "trial")
     amendments = tmp_path / "evaluation-amendments.md"
     amendments.write_text(
         "# Amendments\n\n## Amendment 1: the local cells\n\nText one.\n\n"
-        "## Amendment 2: the early end\n\nText two.\n"
+        "## Amendment 2: the early end\n\nText two.\n\n"
+        "## Amendment 3: the handling\n\nText three.\n"
     )
     monkeypatch.setattr(config, "AMENDMENTS_FILE", amendments)
     monkeypatch.setattr(data, "http_get", lambda url: png(tag=url.split("/")[-2]))
     models = tmp_path / "models"
     models.mkdir()
-    cells = []
+    hashes = {}  # the cell of amendment 3 shares Qwen's files
     for cell in config.LOCAL_CELLS:
-        text, image = cell.id.encode(), b"mmproj " + cell.id.encode()
-        (models / cell.model_file).write_bytes(text)
-        (models / cell.mmproj_file).write_bytes(image)
-        cells.append(
-            dataclasses.replace(cell, model_sha256=sha256(text), mmproj_sha256=sha256(image))
+        for name in (cell.model_file, cell.mmproj_file):
+            if name not in hashes:
+                (models / name).write_bytes(name.encode())
+                hashes[name] = sha256(name.encode())
+    cells = tuple(
+        dataclasses.replace(
+            cell, model_sha256=hashes[cell.model_file], mmproj_sha256=hashes[cell.mmproj_file]
         )
-    monkeypatch.setattr(config, "LOCAL_CELLS", tuple(cells))
+        for cell in config.LOCAL_CELLS
+        if amendment_3 or cell.amendment == "amendment-1"
+    )
+    use_cells(monkeypatch, cells)
     if sonnet_records:
         for dish_id in ids:
             record = runner.new_record(SONNET, P2, dish_id)
@@ -168,11 +187,21 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert "When a record makes K greater than 15, the cell ends at once" in text
     assert "6. Ended cell:" in text
     assert config.LOCAL_TIMEOUT_S == 600 and "a request timeout of 600 seconds" in text
+    # Amendment 3: the same model under a new id, and the four whitespace characters of its step.
+    qwen, a3 = config.QWEN_CELL, config.QWEN_A3_CELL
+    assert (a3.amendment, a3.extra_args) == ("amendment-3", ()) and qwen.amendment == "amendment-1"
+    for field in ("model_file", "model_sha256", "mmproj_file", "mmproj_sha256"):
+        assert getattr(a3, field) == getattr(qwen, field)
+    whitespace = "space (U+0020), tab (U+0009), line feed (U+000A) and carriage return (U+000D)"
+    assert whitespace in text
 
 
 def test_server_command_line_of_each_cell() -> None:
-    gemma, qwen = config.LOCAL_CELLS
+    gemma, qwen, qwen_a3 = config.LOCAL_CELLS
     models = Path("models")
+    renamed = [QWEN_A3 if arg == QWEN else arg for arg in local.server_args(qwen, models)]
+    assert local.server_args(qwen_a3, models) == renamed
+    assert "--image-min-tokens" not in renamed
     assert local.server_args(qwen, models) == [
         "--model",
         str(models / qwen.model_file),
@@ -299,7 +328,7 @@ def test_the_trial_comes_first_then_the_run(
     out = capsys.readouterr().out
     assert out.count("repeated dish replies equal: yes") == 2
     assert out.count(f"peak resident memory {PEAK} bytes") == 2
-    info = json.loads((config.TRIAL_DIR / config.LOCAL_RUN_FILE_NAME).read_text())
+    info = json.loads(local.run_file(config.TRIAL_DIR, "amendment-1").read_text())
     assert info["trial"] is True and info["request"] == {"max_tokens": 600, **config.LOCAL_SAMPLING}
 
     assert run(models, client) == 0
@@ -373,34 +402,38 @@ def test_a_sample_image_unlike_the_one_sonnet_saw_refuses_the_run(
 
 
 @pytest.mark.parametrize(
-    ("change", "code", "calls"),
+    ("change", "amendment_3", "code", "calls"),
     [
-        ("amendment 3 appended", 0, 22),
-        ("amendment 1 edited", config.EXIT_REFUSED, 5),
-        ("amendment 2 edited", 0, 22),  # the trial's run file holds amendment 1 only
-        ("sampling", config.EXIT_REFUSED, 5),
-        ("server flags", config.EXIT_REFUSED, 5),
+        ("amendment 4 appended", True, 0, 33),
+        ("amendment 1 edited", True, config.EXIT_REFUSED, 5),
+        # The trial's run file of amendment 1 holds amendment 1 only; that of amendment 3 holds
+        # amendments 1 to 3.
+        ("amendment 2 edited", False, 0, 22),
+        ("amendment 2 edited", True, config.EXIT_REFUSED, 5),
+        ("amendment 3 edited", True, config.EXIT_REFUSED, 5),
+        ("sampling", True, config.EXIT_REFUSED, 5),
+        ("server flags", True, config.EXIT_REFUSED, 5),
     ],
 )
 def test_a_restart_continues_only_the_same_experiment(
     change: str,
+    amendment_3: bool,
     code: int,
     calls: int,
     workspace: Callable[[int], list[str]],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    models = local_setup(tmp_path, monkeypatch, workspace(30), amendment_3=amendment_3)
     readings = iter([8 * GIB] * 5 + [GIB])  # the trial stops after 5 calls
     client = FakeClient()
     assert run(models, client, trial=True, mem=lambda: next(readings)) == config.EXIT_STOP
     amendments = config.AMENDMENTS_FILE.read_text()
-    if change == "amendment 3 appended":
-        config.AMENDMENTS_FILE.write_text(amendments + "\n## Amendment 3: later\n\nText three.\n")
-    elif change == "amendment 1 edited":
-        config.AMENDMENTS_FILE.write_text(amendments.replace("Text one.", "Other text."))
-    elif change == "amendment 2 edited":
-        config.AMENDMENTS_FILE.write_text(amendments.replace("Text two.", "Other text."))
+    if change == "amendment 4 appended":
+        config.AMENDMENTS_FILE.write_text(amendments + "\n## Amendment 4: later\n\nText four.\n")
+    elif change.endswith(" edited"):
+        number = {"1": "one", "2": "two", "3": "three"}[change.split()[1]]
+        config.AMENDMENTS_FILE.write_text(amendments.replace(f"Text {number}.", "Other text."))
     elif change == "sampling":
         monkeypatch.setattr(config, "LOCAL_SAMPLING", {"temperature": 0.7, "top_k": 20})
     else:
@@ -422,15 +455,21 @@ def test_a_restart_of_the_run_refuses_an_edited_amendment_2(
     assert len(client.calls) == 5
 
 
-@pytest.mark.parametrize("root", ["trial", "raw"])
-def test_the_committed_run_files_pass_the_restart_check(root: str) -> None:
-    # The second reader's reproduction: the trial's run file, written before amendment 2, holds
-    # the hash of amendment 1 only; the run's holds both. Model files and server version are
+AMENDMENT_OF_RUN_FILE = {name: a for a, name in config.LOCAL_RUN_FILES.items()}
+COMMITTED_RUN_FILES = sorted(  # read before a fixture repoints the paths
+    p for directory in (config.RAW_DIR, config.TRIAL_DIR) for p in directory.glob("run-local*.json")
+)
+
+
+@pytest.mark.parametrize("path", COMMITTED_RUN_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_the_committed_run_files_pass_the_restart_check(path: Path) -> None:
+    # Every committed run file, each with its amendment: the trial's of amendment 1, written
+    # before amendment 2, holds the hash of amendment 1 only. Model files and server version are
     # taken as recorded, everything else as the code and the repository give it now.
-    directory = config.TRIAL_DIR if root == "trial" else config.RAW_DIR
-    path = directory / config.LOCAL_RUN_FILE_NAME
     recorded = json.loads(path.read_text())
-    info = local.run_info(directory, recorded["model_files"], recorded["llama_server_version"])
+    amendment = AMENDMENT_OF_RUN_FILE[path.name]
+    version = recorded["llama_server_version"]
+    info = local.run_info(path.parent, recorded["model_files"], version, amendment)
     local.check_run_info(path, info)
 
 
@@ -567,7 +606,8 @@ def test_score_adds_the_local_section_and_keeps_the_registered_part(
 
 def scripted(plan: dict[str, list[str]]) -> FakeClient:
     """A client whose calls of each local cell follow the plan in order: "ok", "invalid" (a
-    reply that is not JSON) or "error" (a connection error). Calls beyond the plan are ok."""
+    reply that is not JSON), "error" (a connection error) or "think" (the fake's 130 kcal,
+    fenced, after an empty thinking block). Calls beyond the plan are ok."""
     made: Counter[str] = Counter()
 
     def answer(kwargs: dict) -> Message:
@@ -579,6 +619,8 @@ def scripted(plan: dict[str, list[str]]) -> FakeClient:
             raise connection_error()
         if outcome == "invalid":
             return message("not json", model=model)
+        if outcome == "think":
+            return message(THINK_REPLY, model=model)
         return reply_for(kwargs)
 
     return FakeClient(answer)
@@ -590,11 +632,10 @@ def calls_of(client: FakeClient, cell_id: str) -> int:
 
 def write_records(cell_id: str, dish_ids: list[str], outcome: str) -> None:
     """Records of a local cell as an earlier invocation would have left them: "ok" with the
-    fake's 130 kcal, or "invalid"."""
-    items = '{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}'
+    fake's 130 kcal, "think" (the same, fenced, after an empty thinking block) or "invalid"."""
+    text = {"ok": ITEMS, "think": THINK_REPLY, "invalid": "not json"}[outcome]
     for dish_id in dish_ids:
         record = runner.new_record(cell_id, P2, dish_id)
-        text = items if outcome == "ok" else "not json"
         record["response"] = message(text, model=cell_id).model_dump(mode="json")
         data.atomic_write(runner.raw_path(cell_id, "p2", dish_id), json.dumps(record).encode())
 
@@ -603,9 +644,11 @@ def files_of(cell_id: str) -> int:
     return len(list((config.RAW_DIR / cell_id / "p2").iterdir()))
 
 
-def ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ids: list[str]) -> Path:
+def ready(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ids: list[str], amendment_3: bool = False
+) -> Path:
     """The local setup with its trial done. Returns the models directory."""
-    models = local_setup(tmp_path, monkeypatch, ids)
+    models = local_setup(tmp_path, monkeypatch, ids, amendment_3=amendment_3)
     assert run(models, FakeClient(), trial=True) == 0
     return models
 
@@ -762,11 +805,13 @@ def test_the_run_file_holds_the_hash_of_each_amendment(
 ) -> None:
     models = ready(tmp_path, monkeypatch, workspace(30))
     assert run(models, FakeClient()) == 0
-    hashes = json.loads((config.RAW_DIR / config.LOCAL_RUN_FILE_NAME).read_text())["sha256"]
-    one, two = (local.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
+    hashes = json.loads(local.run_file(config.RAW_DIR, "amendment-1").read_text())["sha256"]
+    one, two, three = (local.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
     assert hashes["evaluation-amendments.md#amendment-1"] == sha256(one)
     assert hashes["evaluation-amendments.md#amendment-2"] == sha256(two)
+    assert "evaluation-amendments.md#amendment-3" not in hashes
     assert one.endswith(b"Text one.") and two.endswith(b"Text two.")
+    assert three.endswith(b"Text three.")
 
 
 def registered_scores(ids: list[str]) -> str:
@@ -779,11 +824,13 @@ def registered_scores(ids: list[str]) -> str:
     return config.RESULTS_MD.read_text()
 
 
-def write_local_run_file() -> None:
-    """What score reads of the run's file: its date, a day other than the registered run's, and
-    the hashes of what defines the cells."""
-    info = {"utc": "2026-01-02T03:04:05+00:00", "sha256": local.experiment_hashes(trial=False)}
-    data.atomic_write(config.RAW_DIR / config.LOCAL_RUN_FILE_NAME, json.dumps(info).encode())
+def write_local_run_file(
+    amendment: str = "amendment-1", utc: str = "2026-01-02T03:04:05+00:00"
+) -> None:
+    """What score reads of a run file: its date, by default a day other than the registered
+    run's, and the hashes of what defines the cells of its amendment."""
+    info = {"utc": utc, "sha256": local.experiment_hashes(amendment, trial=False)}
+    data.atomic_write(local.run_file(config.RAW_DIR, amendment), json.dumps(info).encode())
 
 
 def local_cells_table() -> dict[str, dict[str, str]]:
@@ -808,10 +855,15 @@ def test_the_bar_stays_pending_while_a_cell_is_neither_complete_nor_ended(
     assert (cells[GEMMA]["bar"], cells[QWEN]["bar"]) == ("pending", "pending")
 
 
-def test_amendment_2_left_the_hash_of_amendment_1_as_registered() -> None:
-    # The SHA-256 of amendment 1's section on main 5cd4789, before amendment 2 was appended.
-    registered = "d60e9531326c600f9a4283b7f14dddcc0b712eefbc61cec5d9cab17e50daa925"
-    assert sha256(local.amendment_text(config.AMENDMENT_HEADINGS["amendment-1"])) == registered
+def test_later_amendments_left_the_hashes_of_amendments_1_and_2_as_registered() -> None:
+    # Amendment 1's section on main 5cd4789, before amendment 2 was appended, and amendment 2's
+    # as eval/raw/run-local.json records it, before amendment 3 was appended.
+    registered = {
+        "amendment-1": "d60e9531326c600f9a4283b7f14dddcc0b712eefbc61cec5d9cab17e50daa925",
+        "amendment-2": "0d4406ee01f93b69f81f1a999eaf67d8adc822a312e7adaa014e630b8ef0d093",
+    }
+    for key, digest in registered.items():
+        assert sha256(local.amendment_text(config.AMENDMENT_HEADINGS[key])) == digest
 
 
 def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_computed(
@@ -886,6 +938,144 @@ def test_the_local_section_ends_with_the_date_of_the_run_and_the_sample_size(
     assert section.count("Run date") == 1
 
 
+# Amendment 3: the cell qwen3.5-4b-q4_k_m-a3, its own trial and run files, and the step.
+
+
+def test_the_cell_of_amendment_3_runs_its_own_trial_then_its_run(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    models = local_setup(tmp_path, monkeypatch, ids, amendment_3=True)
+    three = config.LOCAL_CELLS
+    use_cells(monkeypatch, three[:2])  # amendment 1's trial and run, done before amendment 3
+    assert run(models, FakeClient(), trial=True) == 0
+    assert run(models, FakeClient()) == 0
+    paths = [local.run_file(root, "amendment-1") for root in (config.TRIAL_DIR, config.RAW_DIR)]
+    amendment_1 = {p: p.read_bytes() for p in paths}
+    use_cells(monkeypatch, three)
+    client = scripted({QWEN_A3: ["think"] * 41})
+    assert run(models, client) == config.EXIT_REFUSED  # its trial comes first
+    assert client.calls == []
+
+    started: list[str] = []
+    assert run(models, client, trial=True, started=started) == 0
+    assert started == [QWEN_A3] and len(client.calls) == 11
+    first = local.trial_ids()[0]
+    files = {p.name for p in (config.TRIAL_DIR / QWEN_A3 / "p2").iterdir()}
+    assert files == {f"{d}.json" for d in local.trial_ids()} | {f"{first}-2.json"}
+    assert "empty thinking block removed from 11 of 11 records" in capsys.readouterr().out
+    info = json.loads(local.run_file(config.TRIAL_DIR, "amendment-3").read_text())
+    keys = {k for k in info["sha256"] if k.startswith("evaluation-amendments.md#")}
+    assert keys == {f"evaluation-amendments.md#amendment-{i}" for i in (1, 2, 3)}
+    assert info["trial"] is True and list(info["server_args"]) == [QWEN_A3]
+    assert set(info["model_files"]) == {config.QWEN_CELL.model_file, config.QWEN_CELL.mmproj_file}
+
+    started.clear()
+    assert run(models, client, started=started) == 0
+    assert started == [QWEN_A3] and calls_of(client, QWEN_A3) == 11 + 30
+    outcomes = [classify(json.loads(runner.raw_path(QWEN_A3, "p2", d).read_text())) for d in ids]
+    assert all(o.status == "ok" and o.block_removed for o in outcomes)
+    assert local.run_file(config.RAW_DIR, "amendment-3").exists()
+    assert {p: p.read_bytes() for p in paths} == amendment_1
+
+
+def test_the_cell_of_amendment_1_keeps_the_registered_handling_at_run_time(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30), amendment_3=True)
+    client = scripted({QWEN: ["think"] * 30})
+    started: list[str] = []
+    assert run(models, client, started=started) == 0
+    assert started == [GEMMA, QWEN, QWEN_A3]
+    assert [calls_of(client, c) for c in (GEMMA, QWEN, QWEN_A3)] == [30, 16, 30]
+    records = [json.loads(p.read_text()) for p in (config.RAW_DIR / QWEN / "p2").iterdir()]
+    outcomes = {(o.status, o.reason, o.block_removed) for o in map(classify, records)}
+    assert outcomes == {("invalid", "not_json", False)}
+
+
+def scored_outputs() -> dict[str, str]:
+    """The results document and every table score writes, by file name."""
+    paths = [config.RESULTS_MD, *sorted(config.RESULTS_DIR.iterdir())]
+    return {p.name: p.read_text() for p in paths}
+
+
+def test_score_adds_the_cell_of_amendment_3_once_its_run_file_exists(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = workspace(30)
+    registered = registered_scores(ids)
+    local_setup(tmp_path, monkeypatch, ids, sonnet_records=False, amendment_3=True)
+    write_records(GEMMA, ids, "ok")
+    write_records(QWEN, ids[:16], "think")
+    write_local_run_file()
+    assert scorer.score() == 0
+    before = scored_outputs()
+    assert "[amendment 3]" not in before[config.RESULTS_MD.name]
+    stepped = config.EMPTY_THINK_MODELS
+    monkeypatch.setattr(config, "EMPTY_THINK_MODELS", frozenset())  # the handling before it
+    assert scorer.score() == 0
+    assert scored_outputs() == before
+    monkeypatch.setattr(config, "EMPTY_THINK_MODELS", stepped)
+
+    write_local_run_file("amendment-3", "2026-01-05T06:07:08+00:00")
+    write_records(QWEN_A3, ids[:10], "think")
+    assert scorer.score() == 0
+    after = scored_outputs()
+    for name in ("per_call.tsv", "cells.tsv", "differences.tsv", "differences_common.tsv"):
+        assert after[name] == before[name]
+    markdown = after[config.RESULTS_MD.name]
+    assert markdown.startswith(registered)
+    old, new = (o["cells_local.tsv"].splitlines() for o in (before, after))
+    assert new[1:3] == old[1:3]  # the rows of Gemma and Qwen, in this order
+    assert new[1].startswith(f"{GEMMA}\t") and new[2].startswith(f"{QWEN}\t")
+    cells = local_cells_table()
+    assert [cells[c]["bar"] for c in (GEMMA, QWEN, QWEN_A3)] == ["met", "not met", "pending"]
+    assert (cells[QWEN]["reasons"], cells[QWEN_A3]["n_recorded"]) == ("not_json:16", "10")
+    section = markdown[len(registered) :]
+    approved = [
+        "The cells of [amendment 1](evaluation-amendments.md) and [amendment 3]"
+        "(evaluation-amendments.md), each model with p2 on the same 30 dishes and bootstrap "
+        "draws, run with llama.cpp b12927 on a PC. The bar: at most 15 records not valid, and "
+        "the upper end of the 95% interval of the MAE minus that of claude-sonnet-5-5 p2 at most "
+        "30.0 kcal. Amendment 1 defines met, not met and undecided; the bar of a cell is applied "
+        "once the run of its amendment has ended, and before that it is pending. Under "
+        "[amendment 2](evaluation-amendments.md) a cell ends once more than 15 of its records "
+        "are not valid; once the run of its amendment has ended, its bar is not met.",
+        "`qwen3.5-4b-q4_k_m-a3` is Qwen3.5-4B under [amendment 3](evaluation-amendments.md): "
+        "the model files, the other server flags and the request settings of "
+        "`qwen3.5-4b-q4_k_m`, with an empty thinking block at the start of a reply removed "
+        "before the text is stripped. A block was removed from 10 of its 10 records; under the "
+        "registered handling each of these 10 records would not be valid.",
+        "The same step applies to the four registered cells and to `gemma-4-e2b-it-q4_0`, as "
+        "the protocol requires for a change of response handling. It removed a block from 0 of "
+        "their 150 records, so their scores under it equal those under the registered handling.",
+    ]
+    assert all(f"\n\n{text}\n\n" in section for text in approved)
+    two_dates = "for amendments 1 and 2 and 2026-01-05 for amendment 3, sample size 30.\n"
+    assert section.endswith(f"\n\nRun date 2026-01-02 {two_dates}")
+    write_local_run_file("amendment-3")  # the same day as the run of amendment 1
+    assert scorer.score() == 0
+    one_date = "\n\nRun date 2026-01-02 for amendments 1, 2 and 3, sample size 30.\n"
+    assert config.RESULTS_MD.read_text().endswith(one_date)
+
+
+def test_score_stops_when_the_step_removes_a_block_from_a_registered_record(
+    workspace: Callable[[int], list[str]],
+) -> None:
+    ids = workspace(30)
+    registered_scores(ids)
+    path = runner.raw_path(SONNET, "p2", ids[0])
+    record = json.loads(path.read_text())
+    record["response"]["content"][0]["text"] = THINK_REPLY
+    path.write_text(json.dumps(record))
+    shown = "in the 120 records of the registered cells and gemma-4-e2b-it-q4_0, found 1"
+    with pytest.raises(ValueError, match=shown):
+        scorer.score()
+
+
 def test_run_local_dry_run_starts_nothing_and_uses_no_network(
     workspace: Callable[[int], list[str]],
     monkeypatch: pytest.MonkeyPatch,
@@ -903,9 +1093,12 @@ def test_run_local_dry_run_starts_nothing_and_uses_no_network(
     assert cli.main(["run-local", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "sample dishes: 30" in out
-    assert out.count("--reasoning-format none") == 2
+    assert out.count("--reasoning-format none") == 3
     assert out.count("--image-min-tokens 280") == 1
+    assert f"{QWEN_A3}: llama-server " in out
     assert "amendment 2: a cell ends when more than 15 of its records are not ok; rule 6:" in out
+    step = "amendment 3: an empty thinking block at the start of a reply is removed before the text"
+    assert f"{step} is stripped, for every cell but {QWEN}" in out
     with pytest.raises(SystemExit):  # a real run needs the server binary and the models
         cli.main(["run-local", "--trial"])
 

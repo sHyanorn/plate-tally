@@ -1,5 +1,6 @@
-"""Amendments 1 and 2: the two local cells on llama-server, their trial, stop rules 4 to 6 and
-the early end of a cell with more than 15 records not ok.
+"""Amendments 1 to 3: the local cells on llama-server, their trials, stop rules 4 to 6, the
+early end of a cell with more than 15 records not ok, and the cell of amendment 3 with its own
+run files.
 
 The server runs one cell at a time with the registered flags. Calls go one at a time through
 the SDK of the registered run to the server's Messages-compatible endpoint, so a record has the
@@ -61,7 +62,8 @@ def file_sha256(path: Path) -> str:
 
 
 def checked_model_files(models: Path) -> dict[str, str]:
-    """sha256 of the four model files by name. Raises Refused on a missing file or other bytes."""
+    """sha256 of the model files by name, each file read once: the cell of amendment 3 shares
+    Qwen's. Raises Refused on a missing file or other bytes."""
     found = {}
     for cell in config.LOCAL_CELLS:
         for name, expected in (
@@ -69,12 +71,12 @@ def checked_model_files(models: Path) -> dict[str, str]:
             (cell.mmproj_file, cell.mmproj_sha256),
         ):
             path = models / name
-            if not path.is_file():
-                raise runner.Refused(f"expected the model file {path}, it does not exist")
-            actual = file_sha256(path)
-            if actual != expected:
-                raise runner.Refused(f"{path}: expected sha256 {expected}, got {actual}")
-            found[name] = actual
+            if name not in found:
+                if not path.is_file():
+                    raise runner.Refused(f"expected the model file {path}, it does not exist")
+                found[name] = file_sha256(path)
+            if found[name] != expected:
+                raise runner.Refused(f"{path}: expected sha256 {expected}, got {found[name]}")
     return found
 
 
@@ -234,10 +236,10 @@ def amendment_text(heading: str) -> bytes:
     return text[start : None if end == -1 else end].rstrip().encode()
 
 
-def experiment_hashes(trial: bool) -> dict[str, str]:
-    """sha256 of what defines the local cells, under the names used in the run file. The trial
-    ran before amendment 2, so its run file holds amendment 1 only (amendment 2, What is
-    published)."""
+def experiment_hashes(amendment: str, trial: bool) -> dict[str, str]:
+    """sha256 of what defines the cells of an amendment, under the names used in its run file.
+    The trial of amendment 1 ran before amendment 2, so its run file holds amendment 1 only
+    (amendment 2, What is published)."""
     paths = {
         "evaluation-protocol.md": config.PROTOCOL_FILE,
         f"{config.LOCAL_PROMPT}.txt": config.PROMPTS_DIR / f"{config.LOCAL_PROMPT}.txt",
@@ -245,24 +247,39 @@ def experiment_hashes(trial: bool) -> dict[str, str]:
         "sample_ids.txt": config.SAMPLE_FILE,
     }
     hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
-    keys = ["amendment-1"] if trial else list(config.AMENDMENT_HEADINGS)
     return hashes | {
         f"evaluation-amendments.md#{key}": sha256(amendment_text(config.AMENDMENT_HEADINGS[key]))
-        for key in keys
+        for key in config.RUN_FILE_AMENDMENTS[amendment, trial]
     }
 
 
-def run_info(root: Path, model_files: dict[str, str], version: str) -> dict:
+def amendments() -> list[str]:
+    """The amendments that define local cells, in the order of their cells."""
+    return list(dict.fromkeys(c.amendment for c in config.LOCAL_CELLS))
+
+
+def amendment_cells(amendment: str) -> list[LocalCell]:
+    return [c for c in config.LOCAL_CELLS if c.amendment == amendment]
+
+
+def run_file(root: Path, amendment: str) -> Path:
+    return root / config.LOCAL_RUN_FILES[amendment]
+
+
+def run_info(root: Path, model_files: dict[str, str], version: str, amendment: str) -> dict:
+    """The run file of the cells of one amendment: only their server flags and model files."""
     trial = root == config.TRIAL_DIR
+    cells = amendment_cells(amendment)
+    names = {name for c in cells for name in (c.model_file, c.mmproj_file)}
     return {
         "utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "trial": trial,
         "sdk_version": anthropic.__version__,
         "llama_cpp_release": config.LLAMA_CPP_RELEASE,
         "llama_server_version": version,
-        "sha256": experiment_hashes(trial),
-        "model_files": model_files,
-        "server_args": {c.id: server_args(c, Path("<models>")) for c in config.LOCAL_CELLS},
+        "sha256": experiment_hashes(amendment, trial),
+        "model_files": {name: sha for name, sha in model_files.items() if name in names},
+        "server_args": {c.id: server_args(c, Path("<models>")) for c in cells},
         "request": {"max_tokens": config.MAX_TOKENS, **config.LOCAL_SAMPLING},
         "timeout_s": config.LOCAL_TIMEOUT_S,
         "mem_floor_bytes": config.MEM_FLOOR_BYTES,
@@ -342,10 +359,11 @@ def preflight(
             f"expected llama-server {config.LLAMA_CPP_RELEASE}, commit {config.LLAMA_CPP_COMMIT}; "
             f"its --version says: {version!r}"
         )
-    info = run_info(root, checked_model_files(models), version)
-    info_path = root / config.LOCAL_RUN_FILE_NAME
-    if info_path.exists():
-        check_run_info(info_path, info)
+    model_files = checked_model_files(models)
+    infos = {run_file(root, a): run_info(root, model_files, version, a) for a in amendments()}
+    for path, info in infos.items():  # each amendment's cells continue only their experiment
+        if path.exists():
+            check_run_info(path, info)
     unavailable: dict[str, runner.ImageProblem] = {}
     if trial:
         found = {d: runner.fetch_image(d, sleep) for d in trial_ids()}
@@ -355,8 +373,9 @@ def preflight(
     if halt.exists():  # only now: a refused start keeps the reason of the halt
         halt.unlink()
         print(f"removed {halt}")
-    if not info_path.exists():
-        data.atomic_write(info_path, (json.dumps(info, indent=2, sort_keys=True) + "\n").encode())
+    for path, info in infos.items():
+        if not path.exists():
+            data.atomic_write(path, (json.dumps(info, indent=2, sort_keys=True) + "\n").encode())
     return ids, unavailable
 
 
@@ -460,6 +479,7 @@ def report(root: Path, todos: dict[str, Todo]) -> str:
     """Per cell: counts per status, seconds per call, tokens per reply, memory, and for the trial
     whether the two replies to the repeated dish are equal. Nothing from the replies is shown."""
     lines = []
+    amendment = {c.id: c.amendment for c in config.LOCAL_CELLS}
     for cell_id, todo in todos.items():
         records = {key: json.loads(p.read_text()) for key, _, p in todo if p.exists()}
         statuses = Counter(classify(r).status for r in records.values())
@@ -490,6 +510,9 @@ def report(root: Path, todos: dict[str, Todo]) -> str:
         not_ok = len(records) - statuses["ok"]
         if not_ok > config.BAR_MAX_NOT_OK:
             parts.append(f"ended under amendment 2 after {len(records)} records, {not_ok} not ok")
+        if amendment[cell_id] == "amendment-3":  # R of the amendment: a count only
+            removed = sum(classify(r).block_removed for r in records.values())
+            parts.append(f"empty thinking block removed from {removed} of {len(records)} records")
         again = [key for key, _, _ in todo if key.endswith(config.TRIAL_REPEAT)]
         if again and again[0] in records:
             replies = [
@@ -597,5 +620,9 @@ def dry_run_report() -> str:
         f"amendment 2: a cell ends when more than {config.BAR_MAX_NOT_OK} of its records are not "
         "ok; rule 6: pause before the next cell when an ended cell has an error, refusal or "
         "substituted record"
+    )
+    lines.append(
+        "amendment 3: an empty thinking block at the start of a reply is removed before the text "
+        f"is stripped, for every cell but {config.QWEN_CELL.id}"
     )
     return "\n".join(lines)

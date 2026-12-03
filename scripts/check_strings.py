@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 ALLOWLIST = "scripts/string_allowlist.txt"
 # Recorded model replies are data and stay as received (protocol and amendment 1,
-# What is published): the runs' in eval/raw, the trial's of amendment 1 in eval/trial.
+# What is published): the runs' in eval/raw, the trials' of amendments 1 and 3 in eval/trial.
 EXEMPT_DIRS = ("eval/raw/", "eval/trial/")
 SKIPPED_DIRS = frozenset(
     {

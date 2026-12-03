@@ -4,9 +4,14 @@ import json
 import re
 from dataclasses import dataclass
 
+from plate_eval import config
+
 ITEM_KEYS = {"name", "grams", "kcal"}
 FENCE_OPEN = re.compile(r"```\w*")  # three backticks and an optional language word
 MAX_ITEMS = 20
+# Amendment 3: whitespace is exactly space, tab, line feed and carriage return; \s would also
+# take U+000B, U+000C, U+00A0 and others.
+EMPTY_THINK = re.compile(r"<think>[\t\n\r ]*</think>[\t\n\r ]*")
 
 
 class InvalidResponse(Exception):
@@ -15,8 +20,8 @@ class InvalidResponse(Exception):
         self.reason = reason
 
 
-def response_text(content: list[dict]) -> str:
-    return "".join(b["text"] for b in content if b["type"] == "text").strip()
+def joined_text(content: list[dict]) -> str:
+    return "".join(b["text"] for b in content if b["type"] == "text")
 
 
 def unfence(text: str) -> str:
@@ -94,6 +99,9 @@ class Outcome:
     status: str  # ok, invalid, error, refusal, substituted
     reason: str  # empty for ok
     pred_kcal: float | None
+    # Amendment 3: an empty thinking block was removed before the text was parsed. Set only
+    # when the status comes from the text; R of a cell is the sum of it.
+    block_removed: bool = False
 
 
 def classify(record: dict) -> Outcome:
@@ -109,11 +117,15 @@ def classify(record: dict) -> Outcome:
         return Outcome("refusal", "refusal", None)
     if response["stop_reason"] == "max_tokens":
         return Outcome("invalid", "max_tokens", None)
+    # Amendment 3: one empty thinking block at the first character, before the strip.
+    text, removed = joined_text(response["content"]), False
+    if record["model"] in config.EMPTY_THINK_MODELS and (block := EMPTY_THINK.match(text)):
+        text, removed = text[block.end() :], True
     try:
-        pred = parse_prediction(record["prompt_id"], response_text(response["content"]))
+        pred = parse_prediction(record["prompt_id"], text.strip())
     except InvalidResponse as e:
-        return Outcome("invalid", e.reason, None)
-    return Outcome("ok", "", pred)
+        return Outcome("invalid", e.reason, None, removed)
+    return Outcome("ok", "", pred, removed)
 
 
 def usage_tokens(record: dict) -> tuple[int, int]:

@@ -1,7 +1,7 @@
 """Constants of the evaluation. The protocol and its amendments quote these values."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 EVAL_DIR = Path(__file__).resolve().parent.parent
@@ -75,9 +75,20 @@ EXIT_PAUSE = 3
 # Amendment 1 (docs/evaluation-amendments.md): two open-weight models on a local llama-server.
 AMENDMENTS_FILE = REPO_DIR / "docs" / "evaluation-amendments.md"
 # The amendments that define the local cells, by the suffix of their run file entry.
-AMENDMENT_HEADINGS = {"amendment-1": "## Amendment 1:", "amendment-2": "## Amendment 2:"}
+AMENDMENT_HEADINGS = {
+    "amendment-1": "## Amendment 1:",
+    "amendment-2": "## Amendment 2:",
+    "amendment-3": "## Amendment 3:",
+}
 TRIAL_DIR = EVAL_DIR / "trial"
-LOCAL_RUN_FILE_NAME = "run-local.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
+# The run file of the cells of each amendment, in RAW_DIR, and in TRIAL_DIR for its trial.
+LOCAL_RUN_FILES = {"amendment-1": "run-local.json", "amendment-3": "run-local-amendment-3.json"}
+RUN_FILE_AMENDMENTS = {  # (amendment of the cells, trial): amendments hashed in its run file
+    ("amendment-1", True): ("amendment-1",),  # the trial ran before amendment 2
+    ("amendment-1", False): ("amendment-1", "amendment-2"),
+    ("amendment-3", True): ("amendment-1", "amendment-2", "amendment-3"),
+    ("amendment-3", False): ("amendment-1", "amendment-2", "amendment-3"),
+}
 SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
 LLAMA_CPP_RELEASE = "b12927"
 LLAMA_CPP_COMMIT = "76500211950d5337bc5750df4dd98e8584ed1384"
@@ -91,28 +102,35 @@ class LocalCell:
     mmproj_file: str
     mmproj_sha256: str
     extra_args: tuple[str, ...] = ()
+    amendment: str = "amendment-1"  # the amendment that defines the cell: its run file and hashes
 
 
-LOCAL_CELLS = (
-    LocalCell(
-        "gemma-4-e2b-it-q4_0",
-        "gemma-4-E2B-it-Q4_0.gguf",
-        "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
-        "mmproj-gemma-4-E2B-it-BF16.gguf",
-        "81a9cc75a12f1cd9fa91d69896794e1791489c423a59fbf0d50cf5ad633493c0",
-        # The runtime's default would give a 640 x 480 image 130 tokens; the model's own
-        # processor budget is 280.
-        ("--image-min-tokens", "280"),
-    ),
-    LocalCell(
-        "qwen3.5-4b-q4_k_m",
-        "Qwen3.5-4B-Q4_K_M.gguf",
-        "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
-        "mmproj-Qwen3.5-4B-BF16.gguf",
-        "aebc8a348f0be53d0eb7efc28fd2a42aa224c800a6c83fc9d42d5b96c7fa47c0",
-    ),
+GEMMA_CELL = LocalCell(
+    "gemma-4-e2b-it-q4_0",
+    "gemma-4-E2B-it-Q4_0.gguf",
+    "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+    "mmproj-gemma-4-E2B-it-BF16.gguf",
+    "81a9cc75a12f1cd9fa91d69896794e1791489c423a59fbf0d50cf5ad633493c0",
+    # The runtime's default would give a 640 x 480 image 130 tokens; the model's own processor
+    # budget is 280.
+    ("--image-min-tokens", "280"),
 )
+QWEN_CELL = LocalCell(
+    "qwen3.5-4b-q4_k_m",
+    "Qwen3.5-4B-Q4_K_M.gguf",
+    "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14",
+    "mmproj-Qwen3.5-4B-BF16.gguf",
+    "aebc8a348f0be53d0eb7efc28fd2a42aa224c800a6c83fc9d42d5b96c7fa47c0",
+)
+# Amendment 3: the same model, files and flags under a new cell id, with its own handling.
+QWEN_A3_CELL = replace(QWEN_CELL, id="qwen3.5-4b-q4_k_m-a3", amendment="amendment-3")
+LOCAL_CELLS = (GEMMA_CELL, QWEN_CELL, QWEN_A3_CELL)  # run in this order
 LOCAL_IDS = tuple(cell.id for cell in LOCAL_CELLS)
+# Amendment 3, Response handling: every model of the study but qwen3.5-4b-q4_k_m, which has
+# ended under amendment 2 and keeps the registered handling.
+EMPTY_THINK_MODELS = frozenset(
+    {"claude-haiku-5-5", "claude-sonnet-5-5", "gemma-4-e2b-it-q4_0", "qwen3.5-4b-q4_k_m-a3"}
+)
 LOCAL_PROMPT = "p2"
 LOCAL_BASE_URL = "http://127.0.0.1:8080"
 # fmt: off

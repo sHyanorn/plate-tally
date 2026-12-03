@@ -19,7 +19,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("--dry-run", action="store_true", help="print the plan and cost, call nothing")
     run.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
     run_local = commands.add_parser(
-        "run-local", help="call the two local cells of amendment 1 on llama-server"
+        "run-local", help="call the local cells of amendments 1 and 3 on llama-server"
     )
     run_local.add_argument("--server", type=Path, help="the llama-server binary")
     run_local.add_argument("--models", type=Path, help="the directory of the four model files")

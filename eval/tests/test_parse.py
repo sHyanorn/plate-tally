@@ -3,11 +3,13 @@ import json
 import pytest
 from fakes import message
 
-from plate_eval.parse import InvalidResponse, classify, parse_prediction, usage_tokens
+from plate_eval import config
+from plate_eval.parse import InvalidResponse, Outcome, classify, parse_prediction, usage_tokens
 
 ITEM = {"name": "rice", "grams": 100, "kcal": 130}
 HAIKU = "claude-haiku-5-5"
 SONNET = "claude-sonnet-5-5"
+GEMMA, QWEN, QWEN_A3 = config.LOCAL_IDS
 
 
 def p2(items: list) -> str:
@@ -247,3 +249,116 @@ def test_usage_tokens_without_usage_are_zero(usage: dict | None) -> None:
     expected = (7, 0) if usage == {"input_tokens": 7} else (0, 0)
     assert usage_tokens(record(response)) == expected
     assert usage_tokens(record(None)) == (0, 0)
+
+
+# Amendment 3: one leading empty thinking block is removed before the strip, for every model of
+# the study but qwen3.5-4b-q4_k_m.
+
+BLOCK = "<think>\n\n</think>\n\n"
+FENCED = f"```json\n{p2([ITEM])}\n```"
+
+
+@pytest.mark.parametrize(
+    ("model", "prompt_id"),
+    [
+        (HAIKU, "p1"),
+        (HAIKU, "p2"),
+        (SONNET, "p1"),
+        (SONNET, "p2"),
+        (GEMMA, "p2"),
+        (QWEN_A3, "p2"),
+        (QWEN, "p2"),
+    ],
+)
+def test_the_step_applies_to_every_model_but_the_qwen_cell_of_amendment_1(
+    model: str, prompt_id: str
+) -> None:
+    answer = '{"total_kcal": 100}' if prompt_id == "p1" else FENCED
+    out = classify(record(reply(BLOCK + answer, model=model), prompt_id=prompt_id, model=model))
+    expected = ("invalid", "not_json", False) if model == QWEN else ("ok", "", True)
+    assert (out.status, out.reason, out.block_removed) == expected
+
+
+def test_the_step_is_for_every_model_of_the_study_but_qwen3_5_4b_q4_k_m() -> None:
+    study = {model for _, model in config.MODELS} | set(config.LOCAL_IDS)
+    assert config.EMPTY_THINK_MODELS == study - {QWEN}
+
+
+def a3(text: str, **kwargs: object) -> Outcome:
+    return classify(record(reply(text, model=QWEN_A3, **kwargs), prompt_id="p2", model=QWEN_A3))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        BLOCK + FENCED,
+        "<think></think>" + FENCED,
+        "<think> \t\r\n</think>" + FENCED,  # the four whitespace characters
+        BLOCK + p2([ITEM]),
+    ],
+)
+def test_the_step_removes_one_empty_block_at_the_first_character(text: str) -> None:
+    out = a3(text)
+    assert (out.status, out.pred_kcal, out.block_removed) == ("ok", 130.0, True)
+
+
+def test_the_step_reads_the_joined_text_blocks() -> None:
+    response = reply(model=QWEN_A3)
+    response["content"] = [
+        {"type": "text", "text": "<think>\n\n"},
+        {"type": "text", "text": "</think>\n\n" + FENCED},
+    ]
+    out = classify(record(response, prompt_id="p2", model=QWEN_A3))
+    assert (out.status, out.block_removed) == ("ok", True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<think>x</think>" + FENCED,  # text inside the block
+        "<think>\xa0</think>" + FENCED,  # a no-break space is not one of the four characters
+        "<think>\x0b</think>" + FENCED,  # nor is a vertical tab
+        " " + BLOCK + FENCED,  # the block must begin at the first character
+        "\n" + BLOCK + FENCED,
+        BLOCK + BLOCK + FENCED,  # at most one block is removed
+        "<THINK>\n\n</THINK>\n\n" + FENCED,  # the tags only as written
+        f"```json\n{BLOCK}{p2([ITEM])}\n```",  # inside the fence
+        BLOCK + FENCED + " more",  # nothing else is removed or repaired
+    ],
+)
+def test_the_step_leaves_any_other_text_to_the_registered_handling(text: str) -> None:
+    out = a3(text)
+    assert (out.status, out.reason) == ("invalid", "not_json")
+
+
+def test_a_reply_that_holds_only_the_block_is_empty_text() -> None:
+    out = a3(BLOCK)
+    assert (out.status, out.reason, out.block_removed) == ("invalid", "empty_text", True)
+
+
+def test_the_step_comes_after_the_checks_that_do_not_read_the_text() -> None:
+    # R counts only records whose status comes from their text.
+    out = a3(BLOCK + FENCED, stop_reason="max_tokens")
+    assert (out.status, out.reason, out.block_removed) == ("invalid", "max_tokens", False)
+    out = a3(BLOCK + FENCED, stop_reason="refusal")
+    assert (out.status, out.reason, out.block_removed) == ("refusal", "refusal", False)
+    other = classify(record(reply(BLOCK + FENCED, model=QWEN), prompt_id="p2", model=QWEN_A3))
+    assert (other.status, other.block_removed) == ("substituted", False)
+
+
+def test_the_step_changes_no_committed_record_of_the_registered_cells_or_gemma(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The real records of the four registered cells and of Gemma's run and trial. Qwen's
+    # replies are never read here (amendment 3: no kcal error of them before the run's score).
+    dirs = [config.RAW_DIR / model / p for _, model in config.MODELS for p in config.PROMPTS]
+    dirs += [config.RAW_DIR / GEMMA / "p2", config.TRIAL_DIR / GEMMA / "p2"]
+    records = [json.loads(p.read_text()) for d in dirs for p in sorted(d.glob("*.json"))]
+    stepped = [classify(r) for r in records]
+    monkeypatch.setattr(config, "EMPTY_THINK_MODELS", frozenset())  # the registered handling
+    registered = [classify(r) for r in records]
+    assert len(records) == 1511
+    assert [(o.status, o.reason, o.pred_kcal) for o in stepped] == [
+        (o.status, o.reason, o.pred_kcal) for o in registered
+    ]
+    assert not any(o.block_removed for o in stepped)
