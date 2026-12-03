@@ -38,8 +38,11 @@ jobs:
     # The simulator slice of llama.cpp adds about 5 minutes to a build of about 20.
     timeout-minutes: 60
     steps:
+      # No step needs the token after the checkout, and third-party code runs in this job.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         run: |
