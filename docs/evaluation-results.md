@@ -159,6 +159,8 @@ Each cell uses its own valid dishes, on the same dish draws.
 
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
 
+### Differences from claude-sonnet-5-5 p2 on common dishes
+
 On the dishes valid in both cells. Not part of the bar.
 
 | Comparison | Metric | Difference | 95% interval | Verdict |
@@ -179,3 +181,5 @@ On the dishes valid in both cells. Not part of the bar.
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 30% | not computed | not computed | not computed |
 
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
+
+Run date 2026-12-03, sample size 300.
