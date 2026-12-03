@@ -234,8 +234,10 @@ def amendment_text(heading: str) -> bytes:
     return text[start : None if end == -1 else end].rstrip().encode()
 
 
-def experiment_hashes() -> dict[str, str]:
-    """sha256 of what defines the local cells, under the names used in the run file."""
+def experiment_hashes(trial: bool) -> dict[str, str]:
+    """sha256 of what defines the local cells, under the names used in the run file. The trial
+    ran before amendment 2, so its run file holds amendment 1 only (amendment 2, What is
+    published)."""
     paths = {
         "evaluation-protocol.md": config.PROTOCOL_FILE,
         f"{config.LOCAL_PROMPT}.txt": config.PROMPTS_DIR / f"{config.LOCAL_PROMPT}.txt",
@@ -243,20 +245,22 @@ def experiment_hashes() -> dict[str, str]:
         "sample_ids.txt": config.SAMPLE_FILE,
     }
     hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
+    keys = ["amendment-1"] if trial else list(config.AMENDMENT_HEADINGS)
     return hashes | {
-        f"evaluation-amendments.md#{key}": sha256(amendment_text(heading))
-        for key, heading in config.AMENDMENT_HEADINGS.items()
+        f"evaluation-amendments.md#{key}": sha256(amendment_text(config.AMENDMENT_HEADINGS[key]))
+        for key in keys
     }
 
 
 def run_info(root: Path, model_files: dict[str, str], version: str) -> dict:
+    trial = root == config.TRIAL_DIR
     return {
         "utc": datetime.now(UTC).isoformat(timespec="seconds"),
-        "trial": root == config.TRIAL_DIR,
+        "trial": trial,
         "sdk_version": anthropic.__version__,
         "llama_cpp_release": config.LLAMA_CPP_RELEASE,
         "llama_server_version": version,
-        "sha256": experiment_hashes(),
+        "sha256": experiment_hashes(trial),
         "model_files": model_files,
         "server_args": {c.id: server_args(c, Path("<models>")) for c in config.LOCAL_CELLS},
         "request": {"max_tokens": config.MAX_TOKENS, **config.LOCAL_SAMPLING},

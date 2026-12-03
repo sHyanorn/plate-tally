@@ -217,7 +217,8 @@ def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
     run_info = config.RAW_DIR / config.LOCAL_RUN_FILE_NAME
     if run_info.exists():
         recorded = json.loads(run_info.read_text())["sha256"]
-        changed = [n for n, d in local.experiment_hashes().items() if recorded.get(n) != d]
+        hashes = local.experiment_hashes(trial=False)
+        changed = [n for n, d in hashes.items() if recorded.get(n) != d]
         if changed:
             raise ValueError(
                 f"expected the files hashed in {run_info} to be unchanged, "

@@ -377,7 +377,7 @@ def test_a_sample_image_unlike_the_one_sonnet_saw_refuses_the_run(
     [
         ("amendment 3 appended", 0, 22),
         ("amendment 1 edited", config.EXIT_REFUSED, 5),
-        ("amendment 2 edited", config.EXIT_REFUSED, 5),
+        ("amendment 2 edited", 0, 22),  # the trial's run file holds amendment 1 only
         ("sampling", config.EXIT_REFUSED, 5),
         ("server flags", config.EXIT_REFUSED, 5),
     ],
@@ -407,6 +407,31 @@ def test_a_restart_continues_only_the_same_experiment(
         monkeypatch.setattr(config, "SERVER_ARGS", (*config.SERVER_ARGS, "--flash-attn", "on"))
     assert run(models, client, trial=True, ack_halt=True) == code
     assert len(client.calls) == calls
+
+
+def test_a_restart_of_the_run_refuses_an_edited_amendment_2(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    readings = iter([8 * GIB] * 5 + [GIB])  # the run stops after 5 calls
+    client = FakeClient()
+    assert run(models, client, mem=lambda: next(readings)) == config.EXIT_STOP
+    amendments = config.AMENDMENTS_FILE.read_text()
+    config.AMENDMENTS_FILE.write_text(amendments.replace("Text two.", "Other text."))
+    assert run(models, client, ack_halt=True) == config.EXIT_REFUSED
+    assert len(client.calls) == 5
+
+
+@pytest.mark.parametrize("root", ["trial", "raw"])
+def test_the_committed_run_files_pass_the_restart_check(root: str) -> None:
+    # The second reader's reproduction: the trial's run file, written before amendment 2, holds
+    # the hash of amendment 1 only; the run's holds both. Model files and server version are
+    # taken as recorded, everything else as the code and the repository give it now.
+    directory = config.TRIAL_DIR if root == "trial" else config.RAW_DIR
+    path = directory / config.LOCAL_RUN_FILE_NAME
+    recorded = json.loads(path.read_text())
+    info = local.run_info(directory, recorded["model_files"], recorded["llama_server_version"])
+    local.check_run_info(path, info)
 
 
 def test_rule_5_stops_before_the_call_when_memory_is_below_3_gib(
