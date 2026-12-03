@@ -5,6 +5,7 @@
 #include "local_model.h"
 
 #include <math.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -42,6 +43,40 @@ struct lm_model {
     struct llama_batch_ext *batch;
 };
 
+// llama.cpp, ggml and mtmd log through process-wide callbacks, also from worker threads, so the
+// log state is global and locked. A failed call logs its reason as an error line; the client's
+// own error only says which call failed.
+static pthread_mutex_t g_log_lock = PTHREAD_MUTEX_INITIALIZER;
+static FILE *g_log_file;   // NULL: stderr
+static char g_reason[512]; // the first error line logged since lm_open or lm_run began
+static bool g_reason_open; // the last line was that error, so a continuation extends it
+
+static void log_line(enum ggml_log_level level, const char *text, void *user_data) {
+    (void)user_data;
+    pthread_mutex_lock(&g_log_lock);
+    FILE *f = g_log_file != NULL ? g_log_file : stderr;
+    fputs(text, f);
+    fflush(f); // a phone run can end in a memory kill; the lines before it must be on disk
+    if (level == GGML_LOG_LEVEL_ERROR && g_reason[0] == '\0') {
+        snprintf(g_reason, sizeof(g_reason), "%s", text);
+        g_reason_open = true;
+    } else if (level == GGML_LOG_LEVEL_CONT && g_reason_open) {
+        const size_t n = strlen(g_reason);
+        snprintf(g_reason + n, sizeof(g_reason) - n, "%s", text);
+    } else if (level != GGML_LOG_LEVEL_CONT) {
+        g_reason_open = false;
+    }
+    pthread_mutex_unlock(&g_log_lock);
+}
+
+static void reset_reason(void) {
+    pthread_mutex_lock(&g_log_lock);
+    g_reason[0] = '\0';
+    g_reason_open = false;
+    pthread_mutex_unlock(&g_log_lock);
+}
+
+// Writes the message, then the library's reason if it logged one during this call.
 static void set_err(char *err, size_t err_len, const char *fmt, ...) {
     if (err == NULL || err_len == 0) {
         return;
@@ -50,16 +85,29 @@ static void set_err(char *err, size_t err_len, const char *fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(err, err_len, fmt, ap);
     va_end(ap);
+    pthread_mutex_lock(&g_log_lock);
+    if (g_reason[0] != '\0') {
+        const size_t n = strlen(err);
+        snprintf(err + n, err_len - n, "; llama.cpp logged: %s", g_reason);
+    }
+    pthread_mutex_unlock(&g_log_lock);
+    for (size_t n = strlen(err); n > 0 && (err[n - 1] == '\n' || err[n - 1] == ' '); n--) {
+        err[n - 1] = '\0';
+    }
 }
 
 static double ms_since(int64_t t0_us) { return (double)(ggml_time_us() - t0_us) / 1000.0; }
 
-// common_model_params_to_llama (common.cpp) with the server's common_params.
-static struct llama_model_params model_params(void) {
+// An empty list: no device for offloading, as `--device none` gives.
+static ggml_backend_dev_t NO_DEVICES[] = {NULL};
+
+// common_model_params_to_llama (common.cpp) with the server's common_params; cpu_only replaces
+// the server's device choice with none.
+static struct llama_model_params model_params(bool cpu_only) {
     struct llama_model_params p = llama_model_default_params();
-    p.devices = NULL;
+    p.devices = cpu_only ? NO_DEVICES : NULL; // NULL: every GPU the build has
     p.tensor_buft_overrides = NULL;
-    p.n_gpu_layers = -1; // common's default; all layers wherever a GPU backend exists
+    p.n_gpu_layers = cpu_only ? 0 : -1; // -1 is common's default: all layers on that GPU
     p.split_mode = LLAMA_SPLIT_MODE_LAYER;
     p.load_mode = LLAMA_LOAD_MODE_AUTO; // the file is memory-mapped
     p.lazy_mode = LLAMA_LAZY_MODE_AUTO;
@@ -119,9 +167,9 @@ static struct llama_context_params context_params(void) {
 }
 
 // The server's mtmd_context_params (server-context.cpp 1279 to 1294).
-static struct mtmd_context_params mtmd_params(void) {
+static struct mtmd_context_params mtmd_params(bool cpu_only) {
     struct mtmd_context_params p = mtmd_context_params_default();
-    p.use_gpu = true;
+    p.use_gpu = !cpu_only; // the server's true: a GPU when the build has one
     p.device = NULL;
     p.print_timings = false;
     p.n_threads = N_THREADS;
@@ -143,6 +191,24 @@ static int decode(lm_model *m, const char *what, char *err, size_t err_len) {
         return -1;
     }
     return 0;
+}
+
+// One token into the batch at pos, its logits wanted or not. Returns its index in the batch, or -1
+// and writes err. The setters fail only for an index the batch does not have.
+static int32_t add_token(lm_model *m, llama_token token, llama_pos pos, bool logits, char *err,
+                         size_t err_len) {
+    const int32_t idx = llama_batch_ext_add_token(m->batch, SEQ, token);
+    if (idx < 0) {
+        set_err(err, err_len,
+                "expected room in the batch for token %d, llama_batch_ext_add_token returned %d",
+                token, idx);
+        return -1;
+    }
+    llama_batch_ext_set_pos(m->batch, idx, &pos);
+    if (logits) {
+        llama_batch_ext_set_output_logits(m->batch, idx, true);
+    }
+    return idx;
 }
 
 // The warmup of common_init_from_params (common.cpp 1514 to 1555): BOS and EOS decoded once, then
@@ -167,18 +233,20 @@ static int warmup(lm_model *m, char *err, size_t err_len) {
         return -1;
     }
     llama_batch_ext_clear(m->batch);
+    int rc = 0;
     for (int32_t i = 0; i < n; i++) {
-        const int32_t idx = llama_batch_ext_add_token(m->batch, SEQ, tokens[i]);
-        const llama_pos pos = i;
-        llama_batch_ext_set_pos(m->batch, idx, &pos);
-        if (i == n - 1) {
-            llama_batch_ext_set_output_logits(m->batch, idx, true);
+        const int32_t idx = add_token(m, tokens[i], i, i == n - 1, err, err_len);
+        if (idx < 0) {
+            rc = -1;
+            break;
         }
         // common_batch_set_zero_state; a context without a state input ignores it
         const struct llama_embd state = {zeros, 1, (size_t)n_embd_out};
         llama_batch_ext_set_embd_state(m->batch, idx, state);
     }
-    const int rc = decode(m, "the warmup tokens", err, err_len);
+    if (rc == 0) {
+        rc = decode(m, "the warmup tokens", err, err_len);
+    }
     free(zeros);
     if (rc != 0) {
         return -1;
@@ -189,8 +257,32 @@ static int warmup(lm_model *m, char *err, size_t err_len) {
     return 0;
 }
 
+// Points the log at path, or at stderr for NULL, and closes the file it wrote before.
+static int set_log_file(const char *path, char *err, size_t err_len) {
+    FILE *f = NULL;
+    if (path != NULL && (f = fopen(path, "a")) == NULL) {
+        set_err(err, err_len, "could not open the log file: expected a writable path, got %s",
+                path);
+        return -1;
+    }
+    pthread_mutex_lock(&g_log_lock);
+    FILE *old = g_log_file;
+    g_log_file = f;
+    pthread_mutex_unlock(&g_log_lock);
+    if (old != NULL) {
+        fclose(old);
+    }
+    return 0;
+}
+
 lm_model *lm_open(const char *model_path, const char *mmproj_path, const char *backend_dir,
-                  char *err, size_t err_len) {
+                  bool cpu_only, const char *log_path, char *err, size_t err_len) {
+    reset_reason();
+    if (set_log_file(log_path, err, err_len) != 0) {
+        return NULL;
+    }
+    llama_log_set(log_line, NULL); // ggml's log too
+    mtmd_helper_log_set(log_line, NULL); // mtmd's log too
     if (backend_dir != NULL) {
         // Before llama_backend_init, which loads the backends next to the executable only when
         // none is registered: the server found them next to itself, the client is elsewhere.
@@ -203,11 +295,11 @@ lm_model *lm_open(const char *model_path, const char *mmproj_path, const char *b
         set_err(err, err_len, "out of memory for the model handle");
         return NULL;
     }
-    m->model = llama_model_load_from_file(model_path, model_params());
+    m->model = llama_model_load_from_file(model_path, model_params(cpu_only));
     if (m->model == NULL) {
         set_err(err, err_len,
                 "could not load the model: expected a GGUF file llama.cpp b12927 reads at %s, "
-                "loading it failed (the log says why)",
+                "loading it failed",
                 model_path);
         lm_close(m);
         return NULL;
@@ -234,7 +326,7 @@ lm_model *lm_open(const char *model_path, const char *mmproj_path, const char *b
         lm_close(m);
         return NULL;
     }
-    m->mctx = mtmd_init_from_file(mmproj_path, m->model, mtmd_params());
+    m->mctx = mtmd_init_from_file(mmproj_path, m->model, mtmd_params(cpu_only));
     if (m->mctx == NULL) {
         set_err(err, err_len,
                 "could not load the image encoder: expected a GGUF file mtmd reads at %s, "
@@ -263,6 +355,10 @@ void lm_close(lm_model *m) {
         llama_model_free(m->model);
     }
     free(m);
+    // The defaults write to stderr; nothing may write to the file after it is closed.
+    llama_log_set(NULL, NULL);
+    mtmd_helper_log_set(NULL, NULL);
+    set_log_file(NULL, NULL, 0);
 }
 
 void lm_result_free(lm_result *r) {
@@ -279,11 +375,26 @@ void lm_result_free(lm_result *r) {
 // The chain common_sampler_init builds (sampling.cpp 213 to 415) for the request of the records:
 // temperature 0 and top_k 1 from the request, every other value the server's default. The last
 // sampler is temperature at 0, so the chain ends in greedy.
+// llama.cpp returns NULL for a sampler it cannot create.
+static int chain_add(struct llama_sampler *chain, struct llama_sampler *s, const char *name,
+                     char *err, size_t err_len) {
+    if (s == NULL) {
+        set_err(err, err_len, "could not create the %s sampler: llama.cpp returned NULL", name);
+        return -1;
+    }
+    llama_sampler_chain_add(chain, s);
+    return 0;
+}
+
 static struct llama_sampler *sampler_chain(const struct llama_vocab *vocab, char *err,
                                            size_t err_len) {
     struct llama_sampler_chain_params cp = llama_sampler_chain_default_params();
     cp.no_perf = false;
     struct llama_sampler *chain = llama_sampler_chain_init(cp);
+    if (chain == NULL) {
+        set_err(err, err_len, "could not create the sampler chain: llama.cpp returned NULL");
+        return NULL;
+    }
     const int32_t n_vocab = llama_vocab_n_tokens(vocab);
 
     int32_t n_suppress = 0;
@@ -298,35 +409,55 @@ static struct llama_sampler *sampler_chain(const struct llama_vocab *vocab, char
         for (int32_t i = 0; i < n_suppress; i++) {
             bias[i] = (llama_logit_bias){suppress[i], -INFINITY};
         }
-        llama_sampler_chain_add(chain, llama_sampler_init_logit_bias(n_vocab, n_suppress, bias));
+        const int rc = chain_add(chain, llama_sampler_init_logit_bias(n_vocab, n_suppress, bias),
+                                 "logit bias", err, err_len);
         free(bias);
+        if (rc != 0) {
+            llama_sampler_free(chain);
+            return NULL;
+        }
     }
     const char *breakers[] = {"\n", ":", "\"", "*"};
-    llama_sampler_chain_add(chain, llama_sampler_init_penalties(n_vocab, 64, 1.0f, 0.0f, 0.0f));
-    llama_sampler_chain_add(chain, llama_sampler_init_dry(vocab, 0.0f, 1.75f, 2, 64, breakers, 4));
-    llama_sampler_chain_add(chain, llama_sampler_init_top_n_sigma(-1.0f));
-    llama_sampler_chain_add(chain, llama_sampler_init_top_k(1));
-    llama_sampler_chain_add(chain, llama_sampler_init_typical(1.0f, 0));
-    llama_sampler_chain_add(chain, llama_sampler_init_top_p(0.95f, 0));
-    llama_sampler_chain_add(chain, llama_sampler_init_min_p(0.05f, 0));
-    llama_sampler_chain_add(chain, llama_sampler_init_xtc(0.0f, 0.10f, 0, LLAMA_DEFAULT_SEED));
-    llama_sampler_chain_add(chain, llama_sampler_init_temp_ext(0.0f, 0.0f, 1.0f));
-    llama_sampler_chain_add(chain, llama_sampler_init_greedy());
+    // || stops at the first failure, so no sampler is created after it.
+    if (chain_add(chain, llama_sampler_init_penalties(n_vocab, 64, 1.0f, 0.0f, 0.0f), "penalties",
+                  err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_dry(vocab, 0.0f, 1.75f, 2, 64, breakers, 4), "dry",
+                  err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_top_n_sigma(-1.0f), "top_n_sigma", err, err_len) !=
+            0 ||
+        chain_add(chain, llama_sampler_init_top_k(1), "top_k", err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_typical(1.0f, 0), "typical", err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_top_p(0.95f, 0), "top_p", err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_min_p(0.05f, 0), "min_p", err, err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_xtc(0.0f, 0.10f, 0, LLAMA_DEFAULT_SEED), "xtc", err,
+                  err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_temp_ext(0.0f, 0.0f, 1.0f), "temp_ext", err,
+                  err_len) != 0 ||
+        chain_add(chain, llama_sampler_init_greedy(), "greedy", err, err_len) != 0) {
+        llama_sampler_free(chain);
+        return NULL;
+    }
     return chain;
 }
 
 // common_sampler_sample (sampling.cpp 614 to 650) without grammar and reasoning budget, which the
 // server did not create for these requests: every logit of the output at idx through the chain.
-static llama_token sample(struct llama_context *ctx, struct llama_sampler *chain,
-                          llama_token_data *cur, int32_t n_vocab, int32_t idx) {
+static int sample(struct llama_context *ctx, struct llama_sampler *chain, llama_token_data *cur,
+                  int32_t n_vocab, int32_t idx, llama_token *token, char *err, size_t err_len) {
     llama_synchronize(ctx);
     const float *logits = llama_get_logits_ith(ctx, idx);
+    if (logits == NULL) {
+        set_err(err, err_len, "expected the logits of output %d, llama_get_logits_ith returned NULL",
+                idx);
+        return -1;
+    }
     for (llama_token t = 0; t < n_vocab; t++) {
         cur[t] = (llama_token_data){t, logits[t], 0.0f};
     }
     llama_token_data_array cur_p = {cur, (size_t)n_vocab, -1, false};
     llama_sampler_apply(chain, &cur_p);
-    return cur_p.data[cur_p.selected].id;
+    *token = cur_p.data[cur_p.selected].id;
+    return 0;
 }
 
 typedef struct {
@@ -390,21 +521,14 @@ static int add_text(prompt_state *s, const llama_token *tokens, size_t n_tokens)
         if (s->n_batch == 0) {
             llama_batch_ext_clear(s->m->batch);
         }
-        const int32_t idx = llama_batch_ext_add_token(s->m->batch, SEQ, tokens[i]);
-        if (idx < 0) {
-            set_err(s->err, s->err_len,
-                    "expected room in the batch, llama_batch_ext_add_token returned %d", idx);
+        const int32_t left = s->out->prompt_tokens - s->done - 1; // after this token
+        if (add_token(s->m, tokens[i], s->pos, left == 0, s->err, s->err_len) < 0) {
             return -1;
         }
-        llama_batch_ext_set_pos(s->m->batch, idx, &s->pos);
         s->out->prompt_ids[s->done] = tokens[i];
         s->pos++;
         s->done++;
         s->n_batch++;
-        const int32_t left = s->out->prompt_tokens - s->done;
-        if (left == 0) {
-            llama_batch_ext_set_output_logits(s->m->batch, idx, true);
-        }
         bool split = s->n_batch == N_BATCH;
         for (size_t k = 0; k < sizeof(CHECKPOINT_OFFSETS) / sizeof(CHECKPOINT_OFFSETS[0]); k++) {
             const int32_t offset = CHECKPOINT_OFFSETS[k];
@@ -496,7 +620,10 @@ static int generate(lm_model *m, lm_result *out, llama_pos pos, int32_t idx, int
     }
     text.data[0] = '\0';
     for (;;) {
-        const llama_token token = sample(m->ctx, chain, cur, n_vocab, idx);
+        llama_token token = LLAMA_TOKEN_NULL;
+        if (sample(m->ctx, chain, cur, n_vocab, idx, &token, err, err_len) != 0) {
+            goto done;
+        }
         llama_sampler_accept(chain, token);
         out->output_ids[out->output_tokens++] = token;
         // server-context.cpp 2178 to 2259: the end token stops (end_turn) even as the last one
@@ -514,9 +641,9 @@ static int generate(lm_model *m, lm_result *out, llama_pos pos, int32_t idx, int
             break;
         }
         llama_batch_ext_clear(m->batch);
-        const int32_t i = llama_batch_ext_add_token(m->batch, SEQ, token);
-        llama_batch_ext_set_pos(m->batch, i, &pos);
-        llama_batch_ext_set_output_logits(m->batch, i, true);
+        if (add_token(m, token, pos, true, err, err_len) < 0) {
+            goto done;
+        }
         pos++;
         idx = 0;
         if (decode(m, "an output token", err, err_len) != 0) {
@@ -539,6 +666,7 @@ done:
 int lm_run(lm_model *m, const uint8_t *image, size_t image_len, const char *prompt,
            size_t prompt_len, int32_t max_tokens, lm_result *out, char *err, size_t err_len) {
     memset(out, 0, sizeof(*out));
+    reset_reason();
     if (max_tokens < 1) {
         set_err(err, err_len, "expected max_tokens of at least 1, got %d", max_tokens);
         return -1;

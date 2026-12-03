@@ -6,6 +6,7 @@
 #ifndef LOCAL_MODEL_H
 #define LOCAL_MODEL_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -32,13 +33,20 @@ typedef struct {
 
 // Loads the model and the image encoder and creates the context. backend_dir is the directory of
 // the ggml backend libraries of a build that loads them at run time (the PC release); NULL for a
-// build that links them (the phone). Returns NULL and writes err on failure.
+// build that links them (the phone). cpu_only false keeps the server's choice: every layer and the
+// image encoder on a GPU when the build has one; the PC release has none, so the PC cells ran on
+// the CPU this way. cpu_only true keeps both on the CPU. llama.cpp's log lines go to log_path,
+// appended, or to stderr when it is NULL; the phone keeps no stderr. Returns NULL and writes err on
+// failure.
 lm_model *lm_open(const char *model_path, const char *mmproj_path, const char *backend_dir,
-                  char *err, size_t err_len);
+                  bool cpu_only, const char *log_path, char *err, size_t err_len);
 
 // One call from an empty context: the image file (PNG bytes, decoded by llama.cpp), the chat
 // prompt as the server's template rendered it with mtmd's media marker in place of the image, and
 // at most max_tokens sampled tokens. Returns 0 and fills out, or -1 and writes err.
+//
+// The err of a failed lm_open or lm_run ends with the first error line llama.cpp logged during
+// that call, so the reason for a failed load or decode survives where the log is not kept.
 int lm_run(lm_model *m, const uint8_t *image, size_t image_len, const char *prompt,
            size_t prompt_len, int32_t max_tokens, lm_result *out, char *err, size_t err_len);
 

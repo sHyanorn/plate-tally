@@ -1,11 +1,13 @@
 // Command-line shell of the local client for the PC and the hosted runner: one process loads the
 // model once and answers the calls of a list in order, as one llama-server session did.
 //
-//   check MODEL MMPROJ BACKEND_DIR PROMPT_FILE CALLS_TSV OUT_JSONL
+//   check [--cpu] [--log FILE] MODEL MMPROJ BACKEND_DIR PROMPT_FILE CALLS_TSV OUT_JSONL
 //
 // CALLS_TSV has one call per line: a key, a tab, the path of the image file. Each answer is one
 // JSON line in OUT_JSONL; the reply text is hex so its bytes survive whatever they are. BACKEND_DIR
-// is "-" for a build that links its backends. Exit 0: every call answered; 1: a call failed;
+// is "-" for a build that links its backends. Without --cpu the client takes the server's device
+// choice, which on the PC release is its CPU; --cpu keeps a GPU build on the CPU. --log appends
+// llama.cpp's log to FILE instead of stderr. Exit 0: every call answered; 1: a call failed;
 // 2: the model, the prompt or the list could not be read.
 
 #define _POSIX_C_SOURCE 200809L // strtok_r
@@ -79,11 +81,26 @@ static void put_result(FILE *out, const char *key, const lm_result *r) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 7) {
-        fprintf(stderr, "usage: %s MODEL MMPROJ BACKEND_DIR PROMPT_FILE CALLS_TSV OUT_JSONL\n",
+    bool cpu_only = false;
+    const char *log_path = NULL;
+    int a = 1;
+    for (; a < argc && strncmp(argv[a], "--", 2) == 0; a++) {
+        if (strcmp(argv[a], "--cpu") == 0) {
+            cpu_only = true;
+        } else if (strcmp(argv[a], "--log") == 0 && a + 1 < argc) {
+            log_path = argv[++a];
+        } else {
+            break;
+        }
+    }
+    if (argc - a != 6) {
+        fprintf(stderr,
+                "usage: %s [--cpu] [--log FILE] MODEL MMPROJ BACKEND_DIR PROMPT_FILE CALLS_TSV "
+                "OUT_JSONL\n",
                 argv[0]);
         return 2;
     }
+    argv += a - 1; // the positional arguments are argv[1] to argv[6] from here on
     size_t prompt_len = 0, calls_len = 0;
     char *prompt = read_file(argv[4], &prompt_len);
     char *calls = read_file(argv[5], &calls_len);
@@ -94,7 +111,7 @@ int main(int argc, char **argv) {
     }
     char err[1024] = "";
     const char *backend_dir = strcmp(argv[3], "-") == 0 ? NULL : argv[3];
-    lm_model *m = lm_open(argv[1], argv[2], backend_dir, err, sizeof(err));
+    lm_model *m = lm_open(argv[1], argv[2], backend_dir, cpu_only, log_path, err, sizeof(err));
     if (m == NULL) {
         fprintf(stderr, "%s\n", err);
         return 2;
