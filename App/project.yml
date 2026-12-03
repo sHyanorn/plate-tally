@@ -11,6 +11,9 @@ options:
 packages:
   PlateTallyKit:
     path: ..
+  # llama.cpp b12927 and its client (M5.4). CI puts LocalModel/llama.xcframework in place first.
+  LocalModel:
+    path: LocalModel
 targets:
   PlateTally:
     type: application
@@ -29,6 +32,9 @@ targets:
         product: Ledger
       - package: PlateTallyKit
         product: Tally
+      # Linked and embedded; no screen calls it yet.
+      - package: LocalModel
+        product: LocalModel
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally

@@ -19,3 +19,6 @@ xcuserdata/
 *.xcodeproj
 *.xcworkspace
 App/Info.plist
+
+# Built by the iOS workflow from the llama.cpp release and commit (App/LocalModel/Package.swift).
+App/LocalModel/llama.xcframework/

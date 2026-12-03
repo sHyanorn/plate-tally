@@ -25,12 +25,18 @@ env:
   # Rises with every run of this workflow. Signing and upload must be added to this
   # file: a new workflow file counts its runs from 1.
   BUILD_NUMBER: ${{ github.run_number }}
+  # llama.cpp b12927 (M5.4, option a'): the phone runs the release's device slice, the bytes the
+  # release digest names; the simulator slice is built here from the same commit by the same script.
+  LLAMA_CPP_COMMIT: 76500211950d5337bc5750df4dd98e8584ed1384
+  LLAMA_XCFRAMEWORK_URL: https://github.com/ggml-org/llama.cpp/releases/download/b12927/llama-b12927-xcframework.zip
+  LLAMA_XCFRAMEWORK_SHA256: e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d
 
 jobs:
   build:
     name: Unsigned build on macOS
     runs-on: macos-26
-    timeout-minutes: 45
+    # The simulator slice of llama.cpp adds about 5 minutes to a build of about 20.
+    timeout-minutes: 60
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,6 +81,64 @@ jobs:
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Check out llama.cpp at b12927
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ggml-org/llama.cpp
+          ref: ${{ env.LLAMA_CPP_COMMIT }}
+          path: llama.cpp
+          persist-credentials: false
+
+      # llama.cpp's own script, unchanged. The release ran it for the device and macOS slices only.
+      - name: Build the simulator slice of llama.cpp
+        working-directory: llama.cpp
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$LLAMA_CPP_COMMIT" ]; then
+            echo "error: expected llama.cpp at $LLAMA_CPP_COMMIT, saw $(git rev-parse HEAD)" >&2
+            exit 1
+          fi
+          cmake --version | head -n 1
+          ./build-xcframework.sh ios-sim
+
+      # The package's binary target (App/LocalModel/Package.swift) must exist before Xcode
+      # resolves the packages.
+      - name: Merge the release's device slice with the simulator slice
+        run: |
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/llama-xcframework.zip" "$LLAMA_XCFRAMEWORK_URL"
+          echo "$LLAMA_XCFRAMEWORK_SHA256  $RUNNER_TEMP/llama-xcframework.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/llama-xcframework.zip" -d "$RUNNER_TEMP/llama-release"
+          device="$(find "$RUNNER_TEMP/llama-release" -type d -name llama.xcframework)/ios-arm64"
+          sim="$GITHUB_WORKSPACE/llama.cpp/build-ios-sim"
+          for path in "$device/llama.framework/llama" "$device/dSYMs/llama.dSYM" \
+            "$sim/framework/llama.framework/llama" "$sim/dSYMs/llama.dSYM"; do
+            if [ ! -e "$path" ]; then
+              echo "error: expected $path, it is missing; the release zip holds:" >&2
+              find "$RUNNER_TEMP/llama-release" -maxdepth 4 >&2
+              exit 1
+            fi
+          done
+          # The client compiles against one set of headers for both slices.
+          diff -r "$device/llama.framework/Headers" "$sim/framework/llama.framework/Headers"
+          diff -r "$device/llama.framework/Modules" "$sim/framework/llama.framework/Modules"
+          merged=App/LocalModel/llama.xcframework
+          xcodebuild -create-xcframework \
+            -framework "$device/llama.framework" -debug-symbols "$device/dSYMs/llama.dSYM" \
+            -framework "$sim/framework/llama.framework" -debug-symbols "$sim/dSYMs/llama.dSYM" \
+            -output "$merged"
+          if ! cmp "$device/llama.framework/llama" "$merged/ios-arm64/llama.framework/llama"; then
+            echo "error: expected the merged device slice to be the release's bytes, it is not" >&2
+            exit 1
+          fi
+          echo "LLAMA_RELEASE_DEVICE_BINARY=$device/llama.framework/llama" >> "$GITHUB_ENV"
+          {
+            echo "## llama.cpp b12927 (SHA-256)"
+            echo "$LLAMA_XCFRAMEWORK_SHA256  release zip, checked against the release digest"
+            echo "$(shasum -a 256 < "$device/llama.framework/llama" | cut -d ' ' -f 1)  device slice: the release's ios-arm64 binary, merged unchanged"
+            echo "$(shasum -a 256 < "$sim/framework/llama.framework/llama" | cut -d ' ' -f 1)  simulator slice: built here from $LLAMA_CPP_COMMIT"
+            lipo -info "$merged"/*/llama.framework/llama
+          } | tee "$RUNNER_TEMP/llama.txt"
 
       - name: Generate the project
         run: |
@@ -129,6 +193,26 @@ jobs:
             echo "## Archive contents"
             find "$archive" -maxdepth 4 | sort
           } | tee "$RUNNER_TEMP/evidence.txt"
+          # What llama.cpp adds to the unsigned archive, and whether the phone gets the release bytes.
+          fw="$app/Frameworks/llama.framework"
+          bytes() { find "$1" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }'; }
+          {
+            cat "$RUNNER_TEMP/llama.txt"
+            echo "$(shasum -a 256 < "$fw/llama" | cut -d ' ' -f 1)  llama binary in the archive"
+            if cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY"; then
+              echo "The archive's llama binary is the release's device binary."
+            else
+              echo "The archive's llama binary differs from the release's device binary."
+            fi
+            echo "## Size"
+            echo "llama.framework in the app: $(bytes "$fw") bytes (binary $(stat -f %z "$fw/llama"))"
+            echo "the app: $(bytes "$app") bytes"
+            echo "## The app links"
+            otool -L "$app/PlateTally" | grep llama
+          } > "$RUNNER_TEMP/llama-archive.txt"
+          tee -a "$RUNNER_TEMP/evidence.txt" < "$RUNNER_TEMP/llama-archive.txt"
+          # The evidence file is kept for a day; the run's summary keeps these lines with the run.
+          { echo '```'; cat "$RUNNER_TEMP/llama-archive.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
