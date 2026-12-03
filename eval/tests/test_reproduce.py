@@ -12,6 +12,15 @@ from plate_eval.data import sha256
 
 BLOCK = "<think>\n\n</think>\n\n"
 GENERATION_PROMPT = f"<|im_start|>assistant\n{BLOCK}"
+PREFILL = [
+    (248045, "<|im_start|>"),
+    (74455, "assistant"),
+    (198, "\n"),
+    (248068, "<think>"),
+    (271, "\n\n"),
+    (248069, "</think>"),
+    (271, "\n\n"),
+]
 REPLY = '```json\n{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}\n```'
 BEFORE, AFTER = [10, 11, 12], [20, 21, 22, 23, 24]
 PROMPT_IDS = [*BEFORE, 13, *([-1] * 6), 19, *AFTER]
@@ -27,10 +36,14 @@ FIXTURE = {
 def log_text(batches: list[int], tokens: list[tuple[int, str]], completions: int = 1) -> str:
     lines = ["0.00.001 I srv  llama_server: initializing ..."]
     for _ in range(completions):
+        # b12927 logs the budget line before the generation prompt is set, then the sampler's
+        # prefill tokens, whose pieces may be newlines.
         lines.append(
             "0.10.001 D srv  params_from_: reasoning budget: tokens=-1, "
-            f"generation_prompt='{GENERATION_PROMPT}', start=1 toks, end=1 seqs, forced=0 toks"
+            "generation_prompt='', start=1 toks, end=1 seqs, forced=0 toks"
         )
+        for token, piece in PREFILL:
+            lines.append(f"0.10.002 D common_sampler_init: prefill token: {token} = {piece}")
     for pos_max in batches:
         lines.append(
             "0.11.001 D slot update_slots: id  0 | task 0 | main/do_checkpoint = no, "

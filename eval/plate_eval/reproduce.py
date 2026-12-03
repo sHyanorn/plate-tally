@@ -76,7 +76,17 @@ def parse_log(text: str) -> dict:
     )
     if len(budget) != 1:
         raise ValueError(f"expected one completion in the log, found {len(budget)}")
-    generation_prompt = budget[0]
+    # The budget line is written before the request's generation prompt is copied to the sampler
+    # (common/chat.cpp 2061), so b12927 logs it empty. The same text the chat parser prepends
+    # (chat.cpp 2022 to 2026) is read from the sampler's prefill lines, one token piece each; a
+    # piece may hold newlines, so it ends where the next log line starts.
+    generation_prompt = "".join(
+        re.findall(
+            r"common_sampler_init: prefill token: +-?\d+ = (.*?)\n(?=\d+(?:\.\d+)+ [A-Z] |\Z)",
+            text,
+            re.S,
+        )
+    )
     if REASONING_START not in generation_prompt:
         raise ValueError(
             f"expected {REASONING_START} in the generation prompt {generation_prompt!r}"
