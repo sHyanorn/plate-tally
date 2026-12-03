@@ -504,6 +504,22 @@ def test_a_trial_over_the_time_limit_pauses_and_holds_back_the_run(
     assert len(client.calls) == 22
 
 
+def test_a_slow_trial_holds_back_the_run_also_without_its_marker(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As if the trial's invocation ended after its last record and before its own check.
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    for path in (config.TRIAL_DIR / GEMMA / "p2").iterdir():
+        record = json.loads(path.read_text())
+        record["elapsed_s"] = config.TIME_LIMIT_S / config.SAMPLE_SIZE + 1  # just too slow
+        path.write_text(json.dumps(record))
+    client = FakeClient()
+    assert run(models, client) == config.EXIT_REFUSED
+    assert client.calls == [] and not runner.halt_path().exists()
+    assert run(models, client, ack_halt=True) == 0  # the owner decided to go on
+    assert len(client.calls) == 60
+
+
 def test_rule_4_pauses_each_cell_once_after_its_first_20_dishes(
     workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -511,7 +527,8 @@ def test_rule_4_pauses_each_cell_once_after_its_first_20_dishes(
     client = FakeClient()
     assert run(models, client, trial=True) == 0
     monkeypatch.setattr(config, "TIME_LIMIT_S", -1)  # every cell is too slow
-    assert run(models, client) == config.EXIT_PAUSE
+    assert run(models, client) == config.EXIT_REFUSED  # so was the trial; the owner decides
+    assert run(models, client, ack_halt=True) == config.EXIT_PAUSE
     assert len(client.calls) == 22 + 20
     assert "rule: time" in runner.halt_path().read_text()
     assert run(models, client) == config.EXIT_REFUSED  # until the owner decides
@@ -685,7 +702,8 @@ def test_rule_4_is_never_checked_for_a_cell_that_ends_before_its_20th_record(
     models = ready(tmp_path, monkeypatch, workspace(30))
     monkeypatch.setattr(config, "TIME_LIMIT_S", -1)  # any cell that reaches 20 records pauses
     client = scripted({GEMMA: ["invalid"] * 30})
-    assert run(models, client) == config.EXIT_PAUSE
+    # The trial is too slow under this limit too; the owner lets the run start.
+    assert run(models, client, ack_halt=True) == config.EXIT_PAUSE
     halt = runner.halt_path().read_text()
     assert "rule: time" in halt and f"cell {QWEN}:" in halt
     assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (16, 20)
@@ -769,7 +787,7 @@ def test_rule_4_on_the_ending_record_decides_and_rule_6_does_not_replace_it(
     models = ready(tmp_path, monkeypatch, workspace(30))
     monkeypatch.setattr(config, "TIME_LIMIT_S", -1)
     client = scripted({GEMMA: ["invalid"] * 15 + ["ok"] * 4 + ["error"]})  # rule 3: 1 of 20
-    assert run(models, client) == config.EXIT_PAUSE
+    assert run(models, client, ack_halt=True) == config.EXIT_PAUSE  # past the trial's rule
     halt = runner.halt_path().read_text()
     assert "rule: time" in halt and f"cell {GEMMA}:" in halt
     started: list[str] = []
@@ -996,6 +1014,26 @@ def test_the_cell_of_amendment_1_keeps_the_registered_handling_at_run_time(
     assert outcomes == {("invalid", "not_json", False)}
 
 
+def test_the_cell_of_amendment_3_ends_under_amendment_2_with_no_pause_after_it(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    models = ready(tmp_path, monkeypatch, ids, amendment_3=True)
+    write_records(GEMMA, ids, "ok")
+    write_records(QWEN, ids[:16], "invalid")  # ended, as on main
+    client = scripted({QWEN_A3: ["error"] + ["invalid"] * 29})
+    started: list[str] = []
+    assert run(models, client, started=started) == 0  # rule 6: no cell follows it
+    assert started == [QWEN_A3] and calls_of(client, QWEN_A3) == 16
+    assert not runner.halt_path().exists()
+    out = capsys.readouterr().out
+    assert f"{QWEN_A3}: 16/30 recorded; ok 0, invalid 15, error 1," in out
+    assert "ended under amendment 2 after 16 records, 16 not ok" in out.split(f"{QWEN_A3}:")[-1]
+
+
 def scored_outputs() -> dict[str, str]:
     """The results document and every table score writes, by file name."""
     paths = [config.RESULTS_MD, *sorted(config.RESULTS_DIR.iterdir())]
@@ -1061,17 +1099,34 @@ def test_score_adds_the_cell_of_amendment_3_once_its_run_file_exists(
     one_date = "\n\nRun date 2026-01-02 for amendments 1, 2 and 3, sample size 30.\n"
     assert config.RESULTS_MD.read_text().endswith(one_date)
 
+    write_records(QWEN_A3, ids[10:26], "invalid")  # 16 not valid: the cell ends
+    assert scorer.score() == 0
+    cells = local_cells_table()
+    assert [cells[c]["bar"] for c in (GEMMA, QWEN, QWEN_A3)] == ["met", "not met", "not met"]
+    section = config.RESULTS_MD.read_text()[len(registered) :]
+    assert f"`{QWEN_A3}` ended under amendment 2 after 26 records, 16 not valid." in section
+    assert "A block was removed from 10 of its 26 records;" in section
 
-def test_score_stops_when_the_step_removes_a_block_from_a_registered_record(
+
+@pytest.mark.parametrize(("model", "records"), [(SONNET, 120), (GEMMA, 150)])
+def test_score_stops_when_the_step_removes_a_block_from_a_registered_cell_or_gemma(
+    model: str,
+    records: int,
     workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ids = workspace(30)
     registered_scores(ids)
-    path = runner.raw_path(SONNET, "p2", ids[0])
+    if model == GEMMA:  # its run, as on main
+        local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+        write_records(GEMMA, ids, "ok")
+        write_local_run_file()
+    path = runner.raw_path(model, "p2", ids[0])
     record = json.loads(path.read_text())
     record["response"]["content"][0]["text"] = THINK_REPLY
     path.write_text(json.dumps(record))
-    shown = "in the 120 records of the registered cells and gemma-4-e2b-it-q4_0, found 1"
+    shown = f"in the {records} records of the registered cells and {GEMMA}, found 1"
     with pytest.raises(ValueError, match=shown):
         scorer.score()
 

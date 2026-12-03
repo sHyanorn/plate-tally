@@ -350,6 +350,11 @@ def preflight(
             raise runner.Refused(
                 f"expected the trial to come first, {done} of its {len(expected)} records exist"
             )
+        # The trial's rule holds even when its invocation ended before checking it: no sample
+        # dish is called until the owner decides (--ack-halt).
+        slow = trial_projection()
+        if slow is not None and not ack_halt:
+            raise runner.Refused(f"{slow.detail}; the owner decides, then pass --ack-halt")
     ids = runner.checked_sample()
     # b12927 prints "version: 1.1.0-dev (build 12927, commit 765002119)"
     release = config.LLAMA_CPP_RELEASE.removeprefix("b")
