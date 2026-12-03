@@ -109,3 +109,71 @@ uv run --project eval python -m plate_eval score
 ```
 
 `run-local` needs no API key. It is added with the code of this amendment.
+
+## Amendment 2: a local cell ends once more than 15 of its records are not `ok`
+
+Registered: 2026-12-03 (UTC). Approved by the owner: 2026-12-03 (UTC).
+
+### What had been seen
+
+The trial of amendment 1 ran on 2026-12-03 (UTC), 11 calls per cell. `gemma-4-e2b-it-q4_0` had 11 records `ok`. `qwen3.5-4b-q4_k_m` had 11 records `invalid`, all 11 with reason `not_json` and stop reason `end_turn`, each reply one text block. The trial report's seconds per call, tokens and memory, and whether the two replies to the repeated dish were equal, had been seen too. No text of a trial reply had been read. When this amendment was written, no call on a sample dish had been made and no record of the run existed. The results of the four registered cells had been seen, as amendment 1 states.
+
+### Why
+
+Under amendment 1 a cell makes all 300 calls unless the owner, after a stop or a pause, decides not to continue. `invalid` counts in no stop rule: rule 3 counts `error`, `refusal` and `substituted` only. Once K exceeds 15, the bar fixes the outcome of the cell: "Not met: K is above 15, whatever N is". The remaining calls of the cell cannot change it.
+
+### The rule
+
+This amendment applies to the two cells of amendment 1. For each, N and K are as the bar defines them, counted over the cell's records on sample dishes (`eval/raw/<cell id>/p2/`); trial records do not count. When a record makes K greater than 15, the cell ends at once and makes no further call, in this invocation or after a resumption. Calls run one at a time (amendment 1), so no call is in flight when a cell ends. The record that ends a cell is its 16th record that is not `ok`, so an ended cell has K = 16 and N from 16 to 300; a cell whose 300th record is its 16th not `ok` has ended too. The dishes after the record that ends a cell are not called, so the run makes fewer than the 600 calls that amendment 1 states under Calls, and the ended cell does not cover the same 300 dishes.
+
+Ending a cell writes no marker file, waits for no decision of the owner and does not change the exit code, except under rule 6 below. Otherwise the run goes on with the next cell in the order of amendment 1 (`gemma-4-e2b-it-q4_0`, then `qwen3.5-4b-q4_k_m`) or, after the last cell, ends.
+
+The sentence of amendment 1 "The run ends when both cells have 300 records, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date." is replaced by: "The run ends when each cell has 300 records or has ended under amendment 2, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date." The bar is applied once the run has ended, and it is unchanged: an ended cell has K above 15, so its outcome is "Not met", as the bar already states.
+
+### Stop rules
+
+Rules 1, 3, 4 and 5 hold as amendment 1 states them, and rule 6 is added. Rules 1, 3 and 4 apply to every record as amendment 1 says, the record that ends a cell included.
+
+- Rule 3 needs at least 20 completed calls in the cell. A cell that ends before its 20th record is never checked by rule 3; its `error`, `refusal` and `substituted` records count in K and in its reported counts, and rule 6 applies to them.
+- Rule 4 is checked once per cell, when the record that completes its first 20 dishes arrives. Calls follow the order of `eval/sample_ids.txt` one at a time, so these are its first 20 records. A cell that ends before its 20th record is never checked by rule 4.
+- Rule 5 is checked before each call. An ended cell makes no further call, so after its end rule 5 is checked only before the calls of the next cell.
+- Rule 1 is unchanged; the two cells add 0 USD.
+
+6. Ended cell: when a cell ends under this amendment, at least one of its records is `error`, `refusal` or `substituted`, and another cell follows it in the order of amendment 1, the run pauses (exit code 3) before that cell starts. Rule 6 is checked once, on the record that ends the cell, after rules 1, 3 and 4; a resumed run does not check it again.
+
+Rule 3 counts these statuses but needs 20 completed calls; rule 6 lets the owner see their counts before the next cell starts, also when the cell ended before its 20th record. A cell that does not end under this amendment goes on to the next cell as amendment 1 says, whether or not it has such records. As amendment 1 says for a stop or a pause, the first rule that fires on a record decides; the stop or pause writes the marker file and its report, and the run continues only after the owner decides. When the run continues, the ended cell makes no further call and the next cell starts.
+
+### Resumption
+
+The order and resumption of amendment 1 hold. Before its first call, a resumed run counts K over the records of each cell; it starts no server and makes no call for a cell whose K is above 15, and goes on with the next cell. An ended cell counts as finished where the protocol says that a cell is finished before the next starts. It is not dropped: its records are scored and published.
+
+### The trial
+
+Unchanged. Its records stay unscored, and its statuses decide nothing about the run: each cell starts the run at its first sample dish, and only its own records on sample dishes can end it. With 11 calls per cell, K could not exceed 15 in the trial.
+
+### What is reported
+
+For every cell, what amendment 1 and the protocol list. For a cell with N below 300, whether it ended under this amendment or the run ended before it had 300 records:
+
+- Its counts per status and its tokens are reported, and, where it made calls, its seconds per call over those calls (mean, median and 90th percentile) and the peak resident memory of its server. Its failure share is not, and its metrics are labelled partial, as the protocol says for a cell with fewer than 300 calls.
+- Its metrics and their 95% intervals use the 300 sampled dishes and the same bootstrap draws; a dish without a record counts as not `ok`. A resample with no eligible dish for a metric gives no value, and the number of such resamples is reported, as the protocol says.
+- Its differences from `claude-sonnet-5-5` with P2, on its own `ok` dishes and on the dishes `ok` in both, are reported and labelled partial. When K is above 15 they do not change its outcome.
+
+In the section of `docs/evaluation-results.md` on the cells of amendment 1, a metric, an interval or a difference without any eligible dish is not computed and is shown as "not computed", and so is the verdict of such a difference. A cell with no `ok` dish thus has no MAE, no interval of its MAE, and no D, L or U. The section names each cell that ended under this amendment, with its N and K.
+
+The report of the runner at the end of an invocation names each cell that has ended under this amendment, with its N and K, and holds nothing from the replies.
+
+### What is published
+
+What amendment 1 lists. A cell that ended under this amendment has raw records, and rows in the per-call table, only for the N dishes it called. The run file also holds the SHA-256 of the text of this amendment, beside that of amendment 1; the run file of the trial, written before this amendment, holds that of amendment 1 only.
+
+### What this amendment does not change
+
+Everything else in the protocol and in amendment 1: the models and their files, the runtime and its flags, the request, the prompt, the images, the response handling and the statuses, the metrics and the bootstrap draws, the bar with M = 30 kcal and its limit of 15 records not `ok`, the order of the cells, the trial, stop rules 1 to 5, the reproduction commands and the four registered cells.
+
+### Limits
+
+- An ended cell is measured on the first N dishes of `eval/sample_ids.txt`. The file is sorted by dish id, so these dishes are not a random subset of the sample, and the metrics of the cell describe only its `ok` dishes among them, which may be few or none.
+- How many of the 300 dishes an ended cell would have answered `ok` is not measured; the results show only that 16 of its first N records were not `ok`.
+- A cell that ends before its 20th record is never checked by rule 3. Rule 6 pauses the run before a later cell when the ended cell has an `error`, `refusal` or `substituted` record; when the ended cell is the last one, the run ends without a pause, and these records show only in its counts per status.
+- If the run is interrupted after the record that ends a cell is written and before rule 6 is checked on it, rule 6 is not checked for that cell, as a resumed run does not check it again; rule 4 has the same gap in amendment 1.

@@ -282,3 +282,14 @@ Rationale: An on-device model makes a call free, works offline and keeps the pho
 
 Alternatives: Margins of 10 or 46 kcal. Other open-weight models of the two families. No measurement.
 
+## D021: End a local cell once more than 15 of its records are not ok (amendment 2)
+
+Date: 2026-12-03
+
+Decision: Under amendment 2 of the protocol, a cell of amendment 1 ends as soon as more than 15 of its records on sample dishes are not ok. It makes no further call, and the outcome of the cell under the bar is "not met", as amendment 1 already defines it. The run goes on with the next cell, except when the ended cell has an error, refusal or substituted record and another cell follows it: then the run pauses before that cell starts and continues only after the owner decides (rule 6). The owner chose to end the Qwen3.5-4B cell early; the rule is written for both cells. It was set after the trial and before any call on a sample dish. Of the trial, the counts per status had been seen and, for the 11 invalid replies, their reason code, stop reason and content block types; no reply text had been read.
+
+Rationale: In the trial, Gemma 4 E2B answered 11 of 11 calls ok and Qwen3.5-4B 11 of 11 invalid. Under amendment 1, invalid counts in no stop rule, so a cell that fails like this makes all 300 calls, although its outcome is fixed once more than 15 of its records are not ok; the remaining calls cannot change it. Rule 3 stops the run on errors, refusals and substitutions only after 20 completed calls, and a cell can now end at its 16th record. Rule 6 shows the owner their counts before the next cell starts, so a fault of the setup seen in a cell that ended is not carried into the next cell, whose records are never repeated. A cell that reaches 300 records with at most 15 not ok goes on to the next cell without a pause, as under amendment 1, even if some of them are errors.
+
+The costs. An ended cell has records for its first N dishes only: its metrics are partial and rest on its ok dishes among them, and how many of the 300 dishes it would have answered ok is not measured. Rule 3 is never checked for a cell that ends before its 20th record. When the last cell ends with an error, refusal or substituted record and rule 3 does not stop the run, the run ends without a pause.
+
+Alternatives: Run both cells to 300 records, as amendment 1 registered. Change the settings or the output handling of the Qwen3.5-4B cell, which asks another question and needs a new trial. A rule for the Qwen3.5-4B cell alone. The early end without rule 6.
