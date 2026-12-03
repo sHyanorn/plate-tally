@@ -293,3 +293,15 @@ Rationale: In the trial, Gemma 4 E2B answered 11 of 11 calls ok and Qwen3.5-4B 1
 The costs. An ended cell has records for its first N dishes only: its metrics are partial and rest on its ok dishes among them, and how many of the 300 dishes it would have answered ok is not measured. Rule 3 is never checked for a cell that ends before its 20th record. When the last cell ends with an error, refusal or substituted record and rule 3 does not stop the run, the run ends without a pause.
 
 Alternatives: Run both cells to 300 records, as amendment 1 registered. Change the settings or the output handling of the Qwen3.5-4B cell, which asks another question and needs a new trial. A rule for the Qwen3.5-4B cell alone. The early end without rule 6.
+
+## D022: Keep the hosted model; neither open-weight model met the bar
+
+Date: 2026-12-03
+
+Decision: The app keeps Claude Sonnet 5.5 with P2 (D009) and runs no model on the device (D001). Neither cell of amendment 1 met the bar, so neither qualifies. This decision was made after the results of amendments 1 and 2 had been seen.
+
+Rationale: Gemma 4 E2B with P2 has 300 records, 6 of them not ok, and an MAE of 199.8 kcal (95% interval 173.5 to 227.9). Its MAE minus that of Claude Sonnet 5.5 with P2 is 107.5 kcal (82.2 to 134.8); the lower end is above the margin of 30 kcal. It overestimates: its signed mean error is 138.2 kcal (107.2 to 170.9), against 2.6 kcal for Claude Sonnet 5.5 with P2. Qwen3.5-4B ended under amendment 2 after 16 records, all invalid with reason not_json, so it has no MAE. Both ran on the owner's PC with greedy decoding, not on a phone (amendment 1, Limits).
+
+Post hoc finding, not a registered result: each of the 16 replies of Qwen3.5-4B, and each of its 11 trial replies, begins with an empty thinking block, the tags `<think>` and `</think>` with only line breaks between them, followed by a fenced JSON object. The registered handling accepts one fence around the whole reply and repairs nothing else, so these replies are not_json. With the block removed, all 16 pass the P2 rules. No rescoring was done. The accuracy of the estimates of Qwen3.5-4B was not measured; under the bar the cell stays not met.
+
+Alternatives: Gemma 4 E2B as an offline fallback, although it missed the bar. An amendment that keeps the empty thinking block out of the replies of Qwen3.5-4B, by a server setting or by the response handling, and runs it as a new cell from a new trial. Other open-weight models, or the sampling their model cards recommend. A measurement on the phone itself.

@@ -15,11 +15,13 @@ Model calls will be paid by you, per call, with your own API key. The app will s
 
 M0, the accuracy evaluation, is complete. The protocol was registered before any call, and the run is scored in [docs/evaluation-results.md](docs/evaluation-results.md). The lowest mean absolute error is 92.3 kcal (95% interval 82.0 to 103.1), from Claude Sonnet 5.5 with the prompt that lists every food, with 1.7% of calls invalid. D009 chose that model and prompt and decided to go on. The plates are from California cafeterias under a fixed overhead camera, so the number does not carry over to phone photos or home cooking.
 
+To answer whether the app can work without a model API, 4-bit files of two open-weight models were then run on a PC with the same prompt and dishes, under amendments 1 and 2 of the protocol (D020, D021). A model would qualify with at most 15 of 300 calls not valid and with the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's at most 30 kcal. Gemma 4 E2B (Google DeepMind) made all 300 calls, 6 of them not valid, but its MAE of 199.8 kcal is 107.5 kcal above Claude Sonnet 5.5's (95% interval 82.2 to 134.8), so it does not qualify. Qwen3.5-4B (Qwen team, Alibaba Cloud) ended under amendment 2 after 16 calls, none of them valid. Each of its 16 replies began with an empty thinking block, which the registered handling does not accept (a post hoc finding, D022), so its accuracy was not measured. The app keeps the hosted model (D022).
+
 M1 and M2 are done. The Swift package (Core, Energy, Estimation, Ledger, Cost, Tally) holds the logic, and CI builds and tests it on Linux. The app (App/) has the day with intake and expenditure, the analysis of a photo, the items of a meal with their edits, a converter from label energy to an item, and settings, in Chinese and English. Only CI compiles and runs it, on a hosted macOS runner (.github/workflows/ios-build.yml): it builds the app for an iPhone simulator, runs its unit and UI tests there and archives it for a device without signing. The app has never run on a device and has never called the model; in its tests a canned reply stands in for the model. Signing and upload to TestFlight follow the enrolment in the paid developer programme. The plan is in [docs/TASKS.md](docs/TASKS.md), the reasons are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Evaluation
 
-Which model the app calls was decided from measured accuracy and cost (D009). The evaluation ran 2 models and 2 prompts on 300 dishes of the Nutrition5k dataset, 1,200 calls. The protocol was written before any call was made and is in [docs/evaluation-protocol.md](docs/evaluation-protocol.md). The results are in [docs/evaluation-results.md](docs/evaluation-results.md).
+Which model the app calls was decided from measured accuracy and cost (D009). The evaluation ran 2 models and 2 prompts on 300 dishes of the Nutrition5k dataset, 1,200 calls. The protocol was written before any call was made and is in [docs/evaluation-protocol.md](docs/evaluation-protocol.md). Amendment 1 added two open-weight models with the prompt that lists every food, run on a PC (D020). Amendment 2 ends a model's run once more than 15 of its calls are not valid (D021); Qwen3.5-4B ended after 16, so the two made 316 calls. Both amendments were approved before the first of these calls and are in [docs/evaluation-amendments.md](docs/evaluation-amendments.md). The results are in [docs/evaluation-results.md](docs/evaluation-results.md).
 
 ## Checks
 
@@ -43,6 +45,7 @@ These commands build the Swift package, not the app. The app builds and its test
 - The hosted model can misname foods and misjudge portions. You will correct the list.
 - The evaluation uses plates from a few select cafeterias in California, USA (the dataset README's words). It says nothing about Chinese home cooking.
 - The evaluation sends 640 x 480 PNG images (414 image tokens). The app will send JPEGs with a 1024 px long side (about 1,036 tokens at 4:3). The image part of the app's input is about 2.5 times the evaluation's, so its cost per call is higher and its accuracy may differ.
+- Gemma 4 E2B and Qwen3.5-4B ran on a PC, with one greedy reply per dish. On a phone, or with the sampling their model cards recommend, their replies can differ.
 - Expenditure will be an estimate from a population equation (R2 = 0.71 in the sample of 498 adults that derived it; Mifflin et al. 1990, cited in docs/SPEC.md). A person's own value can differ.
 - Photos will leave the device and go to Anthropic. See the privacy section of [docs/SPEC.md](docs/SPEC.md).
 

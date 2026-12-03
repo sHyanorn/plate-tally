@@ -1,7 +1,7 @@
 [project]
 name = "plate-eval"
 version = "0.1.0"
-description = "Calorie estimation evaluation of two Claude models on Nutrition5k overhead photos"
+description = "Calorie estimation evaluation of two Claude models and two open-weight models on Nutrition5k overhead photos"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = ["anthropic>=2.12,<3", "numpy"]
