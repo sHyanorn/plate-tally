@@ -194,12 +194,16 @@ jobs:
             find "$archive" -maxdepth 4 | sort
           } | tee "$RUNNER_TEMP/evidence.txt"
           # What llama.cpp adds to the unsigned archive, and whether the phone gets the release bytes.
+          # The zip's SHA-256 pins the device binary; an archive that holds other bytes fails the
+          # job, after the lines below reach the run summary.
           fw="$app/Frameworks/llama.framework"
           bytes() { find "$1" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }'; }
+          same=no
+          cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY" && same=yes
           {
             cat "$RUNNER_TEMP/llama.txt"
             echo "$(shasum -a 256 < "$fw/llama" | cut -d ' ' -f 1)  llama binary in the archive"
-            if cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY"; then
+            if [ "$same" = yes ]; then
               echo "The archive's llama binary is the release's device binary."
             else
               echo "The archive's llama binary differs from the release's device binary."
@@ -213,6 +217,10 @@ jobs:
           tee -a "$RUNNER_TEMP/evidence.txt" < "$RUNNER_TEMP/llama-archive.txt"
           # The evidence file is kept for a day; the run's summary keeps these lines with the run.
           { echo '```'; cat "$RUNNER_TEMP/llama-archive.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$same" != yes ]; then
+            echo "error: expected the archive's llama binary to be the release's device binary ($LLAMA_RELEASE_DEVICE_BINARY); it differs" >&2
+            exit 1
+          fi
 
       - name: Upload evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
