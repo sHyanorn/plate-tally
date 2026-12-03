@@ -1,19 +1,21 @@
 name: Local model smoke run
 
 # M5.5: the client of App/LocalModel, linked to the macOS slice of the llama.cpp b12927 release,
-# answers the trial of qwen3.5-4b-q4_k_m-a3 with the files of amendment 1, in two jobs on one
-# runner at a time. The GPU job goes first with the longer limit and answers all 11 calls (10
-# dishes, then the first again), since the phone question needs the GPU path. The CPU job then
-# answers the first 2 dishes only, to show the CPU path works on the runner: run 47171945888 took
-# 7 to 12 minutes per CPU call and hit its 60-minute limit after 6 of 11. Each job writes and
-# uploads its own records, also when its run stops at the step's limit (then with the calls it
-# finished). The records and counts against the PC records are the artifacts; nothing is committed
-# and nothing is uploaded elsewhere. Started by hand only.
-# A job fails when its run fails or stops early, when its log shows the layers or the image
-# encoder on another device than the one the job is named for, or when the prompt, the batches or
-# the prompt token ids differ from the PC's (smoke.py); replies that differ from the PC's are
-# counted, not failed. The runner's CPU and GPU are not the phone's: the run shows whether the
-# calls work there and how far the replies move from the PC's.
+# answers the first 2 trial dishes of qwen3.5-4b-q4_k_m-a3 on the runner's CPU with the files of
+# amendment 1, to show the CPU path works there (run 47171945888 took 7 to 12 minutes per call and
+# hit a 60-minute limit after 6 of 11). The job writes and uploads its records, also when the run
+# stops at the step's limit (then with the calls it finished). The records and counts against the
+# PC records are the artifact; nothing is committed and nothing is uploaded elsewhere. Started by
+# hand only.
+# No GPU job: the runner's GPU (a paravirtual device of Metal GPU family 5, no simdgroup
+# reduction or matrix multiply) cannot run the model: run 47185098609 aborted at
+# ggml-backend.cpp:1372, "pre-allocated tensor (v.blk.0.attn_qkv.weight) in a buffer (MTL0) that
+# cannot run the operation".
+# The job fails when its run fails or stops early, when its log shows the layers or the image
+# encoder off the CPU, or when the prompt, the batches or the prompt token ids differ from the
+# PC's (smoke.py); replies that differ from the PC's are counted, not failed. The runner's CPU is
+# not the phone's: the run shows whether the calls work there and how far the replies move from
+# the PC's.
 
 on:
   workflow_dispatch:
@@ -40,27 +42,12 @@ env:
 
 jobs:
   smoke:
-    name: Local model on the hosted runner (${{ matrix.device }})
+    name: Local model on the hosted runner (CPU)
     runs-on: macos-26
-    # Jobs are created in the order of the matrix, and max-parallel 1 starts the next one when the
-    # previous ends, whatever its result. The run step's limit leaves time to write and upload.
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        include:
-          - device: gpu
-            calls: 11
-            job_minutes: 90
-            run_minutes: 80
-          - device: cpu
-            calls: 2
-            job_minutes: 60
-            run_minutes: 50
-    timeout-minutes: ${{ matrix.job_minutes }}
+    timeout-minutes: 60
     env:
-      DEVICE: ${{ matrix.device }}
-      CALLS: ${{ matrix.calls }}
+      DEVICE: cpu
+      CALLS: 2
     steps:
       # No step needs the token after the checkout, and third-party code runs in this job.
       - name: Check out
@@ -126,16 +113,13 @@ jobs:
       # the calls it finished; the next step writes them. Its exit code goes to a file for that step.
       - name: Run the client
         id: run
-        timeout-minutes: ${{ matrix.run_minutes }}
+        # The limit leaves time to write and upload.
+        timeout-minutes: 50
         run: |
           out="$RUNNER_TEMP/smoke"
-          flags=()
-          if [ "$DEVICE" = cpu ]; then
-            flags=(--cpu)
-          fi
           date -u
           set +e
-          /usr/bin/time -l "$RUNNER_TEMP/check" "${flags[@]}" --log "$out/$DEVICE.log" \
+          /usr/bin/time -l "$RUNNER_TEMP/check" --cpu --log "$out/$DEVICE.log" \
             "$RUNNER_TEMP/models/$MODEL_FILE" "$RUNNER_TEMP/models/$MMPROJ_FILE" - \
             App/LocalModel/Fixtures/prompt.txt "$out/calls.tsv" "$out/$DEVICE.jsonl" \
             2> "$out/$DEVICE.stderr"
@@ -160,7 +144,7 @@ jobs:
               echo "check exited $(cat "$out/$DEVICE.exit"): $(grep -v '^ ' "$out/$DEVICE.stderr" | tail -n 1)"
               echo "$DEVICE run exited $(cat "$out/$DEVICE.exit")" >> "$out/failed-checks"
             fi
-            # A "gpu" run that fell back to the CPU, or a "cpu" run on Metal, fails the job.
+            # A run whose layers or image encoder went to Metal fails the job.
             python3 -m plate_eval.smoke placement --device "$DEVICE" --log "$out/$DEVICE.log" 2>&1 \
               || echo "$DEVICE placement" >> "$out/failed-checks"
             python3 -m plate_eval.smoke records --count "$CALLS" --device "$DEVICE" \
@@ -179,7 +163,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: local-model-smoke-${{ matrix.device }}
+          name: local-model-smoke-cpu
           path: ${{ runner.temp }}/smoke
           retention-days: 7
           if-no-files-found: warn
