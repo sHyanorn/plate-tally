@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564687013",
+  "elapsed_s": 15.607,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "1ebf21bbe986fcb6c1b9f4b6fb1aa46e16b7453d152bc37195305683526e45dc",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "1ebf21bbe986fcb6c1b9f4b6fb1aa46e16b7453d152bc37195305683526e45dc",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"sliced meat (likely beef or pork)\",\n      \"grams\": 150,\n      \"kcal\": 350\n    },\n    {\n      \"name\": \"fried/cooked vegetable/protein piece (dark, possibly eggplant or tofu)\",\n      \"grams\": 100,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"sauce/topping (red, tomato-based)\",\n      \"grams\": 50,\n      \"kcal\": 20\n    },\n    {\n      \"name\": \"green vegetable piece (possibly bell pepper or chili)\",\n      \"grams\": 30,\n      \"kcal\": 10\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-zzbSfiqtJ69AxTElOMNC5tWbWMjwPgg4",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 7337.475,
+      "predicted_n": 182,
+      "predicted_per_second": 24.667886432321744,
+      "predicted_per_token_ms": 40.53853591160221,
+      "prompt_ms": 8241.523,
+      "prompt_n": 412,
+      "prompt_per_second": 49.990760202938226,
+      "prompt_per_token_ms": 20.003696601941744
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 182,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:28:39+00:00"
+}

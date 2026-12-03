@@ -106,3 +106,76 @@ The same differences with both cells restricted to the dishes that are valid in 
 | claude-sonnet-5-5 minus claude-haiku-5-5 (p2) | Within 30% | 12.5% | [5.4%, 19.5%] | positive |
 
 Run date 2026-11-23, sample size 300.
+
+## Amendment 1: two open-weight models
+
+The cells of [amendment 1](evaluation-amendments.md), each model with p2 on the same 300 dishes and bootstrap draws, run with llama.cpp b12927 on a PC. The bar: at most 15 records not valid, and the upper end of the 95% interval of the MAE minus that of claude-sonnet-5-5 p2 at most 30.0 kcal. The amendment defines met, not met and undecided and applies the bar once the run has ended; before that the bar is pending. Under [amendment 2](evaluation-amendments.md) a cell ends once more than 15 of its records are not valid; once the run has ended, its bar is not met.
+
+| Model | Records | Not valid | MAE (kcal) | MAE minus claude-sonnet-5-5 p2 (kcal) | Bar |
+|---|---|---|---|---|---|
+| gemma-4-e2b-it-q4_0 | 300 | 6 | 199.8 [173.5, 227.9] | 107.5 [82.2, 134.8] | not met |
+| qwen3.5-4b-q4_k_m (partial) | 16 | 16 | not computed | not computed | not met |
+
+`qwen3.5-4b-q4_k_m` ended under amendment 2 after 16 records, 16 not valid.
+
+### Calls, time and memory
+
+Seconds per call over the calls made (mean, median, 90th percentile) and the peak resident memory of the server, on the PC that ran the cells.
+
+| Model | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted | Failure share | Input tokens | Output tokens | Seconds per call | Peak memory (MiB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemma-4-e2b-it-q4_0 | 300 | 300 | 294 | 6 | 0 | 0 | 0 | 2.0% | 123600 | 37520 | 13.3, 13.1, 17.2 | 5111 |
+| qwen3.5-4b-q4_k_m (partial) | 300 | 16 | 0 | 16 | 0 | 0 | 0 | n/a | 6672 | 654 | 18.9, 18.1, 21.4 | 5596 |
+
+### Metrics
+
+| Model | Prompt | MAE (kcal) | Signed mean error (kcal) | Median absolute error (kcal) | MAPE | Mean relative bias | Within 20% | Within 30% |
+|---|---|---|---|---|---|---|---|---|
+| gemma-4-e2b-it-q4_0 | p2 | 199.8 [173.5, 227.9] | 138.2 [107.2, 170.9] | 124.8 [96.5, 151.4] | 105.5% [85.3%, 128.6%] | 87.1% [65.7%, 111.3%] | 22.3% [17.3%, 27.5%] | 32.0% [26.4%, 37.9%] |
+| qwen3.5-4b-q4_k_m (partial) | p2 | not computed | not computed | not computed | not computed | not computed | not computed | not computed |
+
+Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m p2 mae 10000; qwen3.5-4b-q4_k_m p2 signed_mean_error 10000; qwen3.5-4b-q4_k_m p2 median_abs_error 10000; qwen3.5-4b-q4_k_m p2 mape 10000; qwen3.5-4b-q4_k_m p2 mean_relative_bias 10000; qwen3.5-4b-q4_k_m p2 within_20 10000; qwen3.5-4b-q4_k_m p2 within_30 10000.
+
+### Differences from claude-sonnet-5-5 p2
+
+Each cell uses its own valid dishes, on the same dish draws.
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | MAE (kcal) | 107.5 | [82.2, 134.8] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | 135.6 | [107.7, 165.7] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | 61.1 | [32.7, 89.1] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | MAPE | 64.3% | [44.6%, 86.5%] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Mean relative bias | 71.4% | [51.3%, 94.4%] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Within 20% | -11.2% | [-18.5%, -4.1%] | negative |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Within 30% | -18.2% | [-26.0%, -10.4%] | negative |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | MAE (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Signed mean error (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Median absolute error (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | MAPE | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Mean relative bias | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 20% | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 30% | not computed | not computed | not computed |
+
+Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
+
+On the dishes valid in both cells. Not part of the bar.
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | MAE (kcal) | 108.1 | [82.5, 136.0] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | 140.0 | [111.9, 170.5] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | 61.9 | [33.9, 90.3] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | MAPE | 65.2% | [45.1%, 88.1%] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Mean relative bias | 73.2% | [52.8%, 96.5%] | positive |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Within 20% | -10.8% | [-18.0%, -3.6%] | negative |
+| gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2) | Within 30% | -17.5% | [-25.4%, -9.7%] | negative |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | MAE (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Signed mean error (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Median absolute error (kcal) | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | MAPE | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Mean relative bias | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 20% | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 30% | not computed | not computed | not computed |
+
+Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.

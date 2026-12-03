@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566414412",
+  "elapsed_s": 16.264,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "0683af0ecbcd5fce16ff3d2e1794ace29c68e22757c1539d14325c46b764ab43",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "0683af0ecbcd5fce16ff3d2e1794ace29c68e22757c1539d14325c46b764ab43",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Roasted potatoes\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"Salad greens (mixed)\",\n      \"grams\": 100,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"Shredded cheese/Cottage cheese topping\",\n      \"grams\": 50,\n      \"kcal\": 100\n    },\n    {\n      \"name\": \"Red onion\",\n      \"grams\": 30,\n      \"kcal\": 15\n    },\n    {\n      \"name\": \"Cherry tomato\",\n      \"grams\": 15,\n      \"kcal\": 3\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-x7yySjIwOPwOaGnpTe8hoARPn7h8YkZl",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 7791.078,
+      "predicted_n": 192,
+      "predicted_per_second": 24.515221128578098,
+      "predicted_per_token_ms": 40.790984293193716,
+      "prompt_ms": 8438.123,
+      "prompt_n": 412,
+      "prompt_per_second": 48.82602446065316,
+      "prompt_per_token_ms": 20.480881067961164
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 192,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:40:15+00:00"
+}

@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566589967",
+  "elapsed_s": 15.838,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9d5c7f22de72ccc27eb65698141a3fc6877bba1055d234d2e39c884edf0faee1",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9d5c7f22de72ccc27eb65698141a3fc6877bba1055d234d2e39c884edf0faee1",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Shredded chicken/meat\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"Fried/crispy item (likely tempura or similar)\",\n      \"grams\": 100,\n      \"kcal\": 200\n    },\n    {\n      \"name\": \"Pickled vegetables (onions, carrots, etc.)\",\n      \"grams\": 50,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"Fried/seasoned item (likely tempura or similar)\",\n      \"grams\": 120,\n      \"kcal\": 220\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-ceej4jIqI0PbAATBo5SgkEVpgzvQjc7A",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 7404.369,
+      "predicted_n": 183,
+      "predicted_per_second": 24.580082381091486,
+      "predicted_per_token_ms": 40.68334615384615,
+      "prompt_ms": 8402.067,
+      "prompt_n": 412,
+      "prompt_per_second": 49.03555279909099,
+      "prompt_per_token_ms": 20.393366504854367
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 183,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:42:34+00:00"
+}

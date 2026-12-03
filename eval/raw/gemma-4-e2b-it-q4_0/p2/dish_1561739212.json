@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561739212",
+  "elapsed_s": 14.762,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f307d5cfd5adfe7e73549ba497ff7f4642e382913011ad7662aa5b473dc517d9",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f307d5cfd5adfe7e73549ba497ff7f4642e382913011ad7662aa5b473dc517d9",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"white cheese/tofu cubes\",\n      \"grams\": 150,\n      \"kcal\": 300\n    },\n    {\n      \"name\": \"blackberries\",\n      \"grams\": 50,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"raspberries\",\n      \"grams\": 60,\n      \"kcal\": 35\n    },\n    {\n      \"name\": \"sweet potato cubes\",\n      \"grams\": 120,\n      \"kcal\": 100\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-5K64rniLVMIQYK4RC3eZQtxRAETWkcFP",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 6284.115,
+      "predicted_n": 155,
+      "predicted_per_second": 24.50623516597007,
+      "predicted_per_token_ms": 40.80594155844156,
+      "prompt_ms": 8446.432,
+      "prompt_n": 412,
+      "prompt_per_second": 48.777992885043055,
+      "prompt_per_token_ms": 20.501048543689322
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 155,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:11:06+00:00"
+}

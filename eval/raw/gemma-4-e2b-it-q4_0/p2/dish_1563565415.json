@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563565415",
+  "elapsed_s": 16.983,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "cb1c494fd477600bd34df3f176b1ac69ddd2b43d513fdd9044e4eebc3dae5576",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "cb1c494fd477600bd34df3f176b1ac69ddd2b43d513fdd9044e4eebc3dae5576",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Green leafy vegetables (mixed greens)\",\n      \"grams\": 150,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"Cucumber slices\",\n      \"grams\": 100,\n      \"kcal\": 15\n    },\n    {\n      \"name\": \"Fried chicken piece\",\n      \"grams\": 120,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"Bread/Toast piece\",\n      \"grams\": 80,\n      \"kcal\": 160\n    },\n    {\n      \"name\": \"Corn on the cob (piece)\",\n      \"grams\": 100,\n      \"kcal\": 130\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-1NItDhHQkNu8ogxcW25RnNeF3fnbpgzS",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 8271.505,
+      "predicted_n": 196,
+      "predicted_per_second": 23.57491169986599,
+      "predicted_per_token_ms": 42.417974358974355,
+      "prompt_ms": 8678.123,
+      "prompt_n": 412,
+      "prompt_per_second": 47.47570413556019,
+      "prompt_per_token_ms": 21.063405339805826
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 196,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:22:55+00:00"
+}

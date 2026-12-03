@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563295044",
+  "elapsed_s": 13.556,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "87e83110a77b524caf13c52c96ee1e0a85ddb9dc0eadf7fb9c2960b350e1ff5c",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "87e83110a77b524caf13c52c96ee1e0a85ddb9dc0eadf7fb9c2960b350e1ff5c",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Bacon/Ham\",\n      \"grams\": 60,\n      \"kcal\": 150\n    },\n    {\n      \"name\": \"Potatoes (cubed)\",\n      \"grams\": 150,\n      \"kcal\": 135\n    },\n    {\n      \"name\": \"Pineapple chunks\",\n      \"grams\": 100,\n      \"kcal\": 60\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-7qSSLw55My9q8V0SzbvQj6fq01Exau1J",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 5031.291,
+      "predicted_n": 124,
+      "predicted_per_second": 24.447005748623962,
+      "predicted_per_token_ms": 40.90480487804878,
+      "prompt_ms": 8491.161,
+      "prompt_n": 412,
+      "prompt_per_second": 48.5210444131256,
+      "prompt_per_token_ms": 20.609614077669903
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 124,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:21:06+00:00"
+}

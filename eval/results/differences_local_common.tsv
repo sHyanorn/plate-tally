@@ -1,0 +1,15 @@
+comparison	metric	difference	low	high	verdict	partial	undefined_resamples
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	mae	108.0976055570934	82.4961565212442	135.95138670861672	positive	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	signed_mean_error	140.03806228373705	111.88289930555554	170.51477369015674	positive	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	median_abs_error	61.932497	33.942852625	90.28809751249999	positive	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	mape	0.6517822755487376	0.4510644194890753	0.8814420036509657	positive	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	mean_relative_bias	0.7318500148452726	0.5279579804730896	0.9650257105401455	positive	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	within_20	-0.10756972111553784	-0.1803921568627451	-0.0357142857142857	negative	false	
+gemma-4-e2b-it-q4_0 minus claude-sonnet-5-5 (p2)	within_30	-0.1752988047808765	-0.25403225806451607	-0.09704273378471209	negative	false	
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	mae	nan	nan	nan	n/a	true	mae:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	signed_mean_error	nan	nan	nan	n/a	true	signed_mean_error:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	median_abs_error	nan	nan	nan	n/a	true	median_abs_error:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	mape	nan	nan	nan	n/a	true	mape:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	mean_relative_bias	nan	nan	nan	n/a	true	mean_relative_bias:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	within_20	nan	nan	nan	n/a	true	within_20:10000
+qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	within_30	nan	nan	nan	n/a	true	within_30:10000

@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563566939",
+  "elapsed_s": 16.311,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "8e2b3eddbcdcaeb35014115f33fcf54f89d742625d02c253cd4abd240caeb2e5",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "8e2b3eddbcdcaeb35014115f33fcf54f89d742625d02c253cd4abd240caeb2e5",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"tofu cubes\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"carrots\",\n      \"grams\": 100,\n      \"kcal\": 40\n    },\n    {\n      \"name\": \"brown rice\",\n      \"grams\": 200,\n      \"kcal\": 260\n    },\n    {\n      \"name\": \"green leafy salad\",\n      \"grams\": 150,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"blueberries\",\n      \"grams\": 50,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"red fruit (likely raspberry)\",\n      \"grams\": 20,\n      \"kcal\": 10\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-EkG1oBmI8F8pqvAjMH8Cy7jElfhFA0BP",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 8506.156,
+      "predicted_n": 221,
+      "predicted_per_second": 25.86362159358469,
+      "predicted_per_token_ms": 38.66434545454546,
+      "prompt_ms": 7774.085,
+      "prompt_n": 412,
+      "prompt_per_second": 52.99659059554918,
+      "prompt_per_token_ms": 18.869138349514564
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 221,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:24:00+00:00"
+}

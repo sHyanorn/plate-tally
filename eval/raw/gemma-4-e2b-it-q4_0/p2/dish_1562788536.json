@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562788536",
+  "elapsed_s": 15.771,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7f6f6160cb436d3559a9302e751e7ccde20b5071b292411ea33df246c991700a",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7f6f6160cb436d3559a9302e751e7ccde20b5071b292411ea33df246c991700a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"ground meat/minced meat mixture\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"spinach/greens\",\n      \"grams\": 50,\n      \"kcal\": 15\n    },\n    {\n      \"name\": \"carrot slices\",\n      \"grams\": 50,\n      \"kcal\": 20\n    },\n    {\n      \"name\": \"corn on the cob slice\",\n      \"grams\": 100,\n      \"kcal\": 45\n    },\n    {\n      \"name\": \"small piece of potato/vegetable (light yellow)\",\n      \"grams\": 50,\n      \"kcal\": 20\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-Ia8L9zdz5eMyy9vllid742d1dI9in3nn",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 7824.343,
+      "predicted_n": 199,
+      "predicted_per_second": 25.30563908049532,
+      "predicted_per_token_ms": 39.51688383838384,
+      "prompt_ms": 7919.932,
+      "prompt_n": 412,
+      "prompt_per_second": 52.02064866213498,
+      "prompt_per_token_ms": 19.223135922330098
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 199,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:16:44+00:00"
+}

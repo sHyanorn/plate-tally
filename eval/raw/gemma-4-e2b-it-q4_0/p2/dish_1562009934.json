@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562009934",
+  "elapsed_s": 17.436,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "813774047d5673dbd032d33e5cafd68e64fe792d70a2d684b659520188378e54",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "813774047d5673dbd032d33e5cafd68e64fe792d70a2d684b659520188378e54",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Chicken breast\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"Rice\",\n      \"grams\": 250,\n      \"kcal\": 350\n    },\n    {\n      \"name\": \"Lettuce\",\n      \"grams\": 100,\n      \"kcal\": 20\n    },\n    {\n      \"name\": \"Cucumber\",\n      \"grams\": 50,\n      \"kcal\": 15\n    },\n    {\n      \"name\": \"Tomatoes\",\n      \"grams\": 50,\n      \"kcal\": 10\n    },\n    {\n      \"name\": \"Cheese (feta/white cheese)\",\n      \"grams\": 30,\n      \"kcal\": 60\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-J4aOBgzKwY6vTBRECpJBPODgkQXjdqdH",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 8885.993,
+      "predicted_n": 218,
+      "predicted_per_second": 24.420455879269767,
+      "predicted_per_token_ms": 40.949276497695855,
+      "prompt_ms": 8514.415,
+      "prompt_n": 412,
+      "prompt_per_second": 48.38852698629324,
+      "prompt_per_token_ms": 20.666055825242722
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 218,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:12:37+00:00"
+}

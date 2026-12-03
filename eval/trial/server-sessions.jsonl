@@ -1,0 +1,2 @@
+{"calls": 11, "cell": "gemma-4-e2b-it-q4_0", "ended_utc": "2026-12-03T04:23:44+00:00", "lowest_mem_available_bytes": 9377869824, "peak_rss_bytes": 5332545536, "started_utc": "2026-12-03T04:19:50+00:00"}
+{"calls": 11, "cell": "qwen3.5-4b-q4_k_m", "ended_utc": "2026-12-03T04:30:54+00:00", "lowest_mem_available_bytes": 8526635008, "peak_rss_bytes": 5864038400, "started_utc": "2026-12-03T04:23:44+00:00"}

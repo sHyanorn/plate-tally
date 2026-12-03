@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566590056",
+  "elapsed_s": 33.362,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "b7c0c59855b0e7c59ac5b3aef7762b018be47177c6cc0ce6541d5abca03bb813",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "b7c0c59855b0e7c59ac5b3aef7762b018be47177c6cc0ce6541d5abca03bb813",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Shredded chicken/meat\",\n      \"grams\": 150,\n      \"kcal\": 250\n    },\n    {\n      \"name\": \"Fried chicken/meat pieces\",\n      \"grams\": 120,\n      \"kcal\": 200\n    },\n    {\n      \"name\": \"Fried item (possibly tempura or similar)\",\n      \"grams\": 100,\n      \"kcal\": 180\n    },\n    {\n      \"name\": \"Fried/crispy item (possibly fried chicken or batter)\",\n      \"grams\": 130,\n      \"kcal\": 220\n    },\n    {\n      \"name\": \"Fried item (darker, possibly tempura)\",\n      \"grams\": 110,\n      \"kcal\": 190\n    },\n    {\n      \"name\": \"Fried item (brown, possibly tempura)\",\n      \"grams\": 140,\n      \"kcal\": 230\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 160,\n      \"kcal\": 260\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 150,\n      \"kcal\": 240\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 180,\n      \"kcal\": 280\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 170,\n      \"kcal\": 270\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 190,\n      \"kcal\": 290\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 200,\n      \"kcal\": 300\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 210,\n      \"kcal\": 310\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams\": 220,\n      \"kcal\": 320\n    },\n    {\n      \"name\": \"Fried item (light brown, possibly tempura)\",\n      \"grams",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-9u4omsxWRL2dhd8T68e8ZasN0n5BZcjp",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "max_tokens",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 24880.937,
+      "predicted_n": 600,
+      "predicted_per_second": 24.074656030839996,
+      "predicted_per_token_ms": 41.537457429048416,
+      "prompt_ms": 8444.589,
+      "prompt_n": 412,
+      "prompt_per_second": 48.7886384997541,
+      "prompt_per_token_ms": 20.496575242718446
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 600,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:42:50+00:00"
+}

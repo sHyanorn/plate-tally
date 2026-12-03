@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561148042",
+  "elapsed_s": 18.608,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d4dbb79518ee8f09463198e72fd193de97d7546e3501b89965a86e5815ed36b1",
+  "image_width": 640,
+  "model": "gemma-4-e2b-it-q4_0",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d4dbb79518ee8f09463198e72fd193de97d7546e3501b89965a86e5815ed36b1",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "gemma-4-e2b-it-q4_0"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Green beans\",\n      \"grams\": 150,\n      \"kcal\": 50\n    },\n    {\n      \"name\": \"Meat/Protein (likely some kind of patty or cut)\",\n      \"grams\": 120,\n      \"kcal\": 180\n    },\n    {\n      \"name\": \"Potato (boiled/steamed)\",\n      \"grams\": 150,\n      \"kcal\": 130\n    },\n    {\n      \"name\": \"Green pepper strips\",\n      \"grams\": 100,\n      \"kcal\": 30\n    },\n    {\n      \"name\": \"Leafy greens (mixed salad)\",\n      \"grams\": 180,\n      \"kcal\": 40\n    },\n    {\n      \"name\": \"Fried/Toasted item (possibly bread or pastry)\",\n      \"grams\": 100,\n      \"kcal\": 250\n    }\n  ]\n}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-H2E0etkZYKzLd6je6VLY7IVms4DWnsRy",
+    "model": "gemma-4-e2b-it-q4_0",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 10115.748,
+      "predicted_n": 245,
+      "predicted_per_second": 24.12080648905054,
+      "predicted_per_token_ms": 41.45798360655738,
+      "prompt_ms": 8452.979,
+      "prompt_n": 412,
+      "prompt_per_second": 48.740213361467006,
+      "prompt_per_token_ms": 20.51693932038835
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 412,
+      "output_tokens": 245,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T06:03:56+00:00"
+}
