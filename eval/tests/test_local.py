@@ -2,7 +2,9 @@
 no network: a fake client answers and a fake server only records that it was started."""
 
 import dataclasses
+import io
 import json
+import subprocess
 import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -10,7 +12,8 @@ from pathlib import Path
 
 import anthropic
 import pytest
-from fakes import FakeClient, message, png
+from anthropic.types import Message
+from fakes import FakeClient, connection_error, http_error, message, png, reply_for
 
 from plate_eval import cli, config, data, local, runner, scorer
 from plate_eval.data import sha256
@@ -23,6 +26,8 @@ P2 = runner.load_prompts()["p2"]
 IMAGE = png(tag="x")
 GIB = 2**30
 PEAK = 123 * 2**20
+# What llama-server --version of the registered build prints.
+VERSION = f"version: 12927 ({config.LLAMA_CPP_COMMIT[:8]})\nbuilt with cc for x86_64-linux-gnu"
 
 
 def plenty() -> int:
@@ -37,7 +42,7 @@ def local_setup(
     cached images. Returns the models directory."""
     monkeypatch.setattr(config, "TRIAL_DIR", tmp_path / "trial")
     amendments = tmp_path / "evaluation-amendments.md"
-    amendments.write_text("amendment\n")
+    amendments.write_text("# Amendments\n\n## Amendment 1: the local cells\n\nText.\n")
     monkeypatch.setattr(config, "AMENDMENTS_FILE", amendments)
     monkeypatch.setattr(data, "http_get", lambda url: png(tag=url.split("/")[-2]))
     models = tmp_path / "models"
@@ -61,9 +66,9 @@ def local_setup(
 
 def fake_serve(started: list[str]) -> local.Serve:
     @contextmanager
-    def serve(cell: config.LocalCell) -> Iterator[local.PeakMemory]:
+    def serve(cell: config.LocalCell) -> Iterator[local.Server]:
         started.append(cell.id)
-        yield lambda: PEAK
+        yield local.Server(lambda: None, lambda: PEAK)
 
     return serve
 
@@ -76,16 +81,53 @@ def run(
     ack_halt: bool = False,
     mem: Callable[[], int] = plenty,
     started: list[str] | None = None,
+    serve: local.Serve | None = None,
+    version: str = VERSION,
 ) -> int:
     return local.run_local(
         client,
-        fake_serve([] if started is None else started),
+        serve or fake_serve([] if started is None else started),
         models,
         trial=trial,
         ack_halt=ack_halt,
+        version=version,
         sleep=lambda s: None,
         mem_available=mem,
     )
+
+
+class FakeProcess:
+    """Stands in for the Popen of llama-server: it runs until it is given an exit code."""
+
+    pid = 0
+    returncode: int | None = None
+
+    def poll(self) -> int | None:
+        return self.returncode
+
+    def terminate(self) -> None:
+        self.returncode = -15
+
+    def wait(self, timeout: float | None = None) -> int | None:
+        return self.returncode
+
+    def kill(self) -> None:
+        self.returncode = -9
+
+
+def fake_urlopen(loading: int, asked: list[str]) -> Callable[..., io.BytesIO]:
+    """llama-server's answers: /v1/models lists the alias even while the model loads, /health
+    answers 503 to its first `loading` requests, then 200."""
+
+    def urlopen(url: str, timeout: float) -> io.BytesIO:
+        path = url.removeprefix(config.LOCAL_BASE_URL)
+        asked.append(path)
+        if path == "/health" and asked.count(path) <= loading:
+            raise http_error(503)
+        body = {"status": "ok"} if path == "/health" else {"data": [{"id": GEMMA}]}
+        return io.BytesIO(json.dumps(body).encode())
+
+    return urlopen
 
 
 def test_the_code_matches_the_registered_amendment() -> None:
@@ -114,6 +156,8 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert config.BAR_MARGIN_KCAL == 30 and "margin M = 30 kcal" in text
     assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of the 300 calls not `ok`" in text
     assert f"llama.cpp release {config.LLAMA_CPP_RELEASE}" in text
+    assert f"commit `{config.LLAMA_CPP_COMMIT}`" in text
+    assert config.AMENDMENT_HEADING in text
     assert config.LOCAL_TIMEOUT_S == 600 and "a request timeout of 600 seconds" in text
 
 
@@ -148,6 +192,79 @@ def test_a_reply_under_another_alias_is_substituted() -> None:
     client = FakeClient(lambda kw: message('{"items": []}', model="another-model"))
     record = runner.make_record(client, GEMMA, P2, "dish_000", IMAGE, lambda s: None)
     assert classify(record).status == "substituted"
+
+
+def test_the_server_is_ready_once_health_answers_not_when_it_lists_the_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen(3, asked))
+    sleeps: list[float] = []
+    local.wait_until_serving(FakeProcess(), GEMMA, sleeps.append)
+    assert sleeps == [1, 1, 1]
+    assert asked == ["/health"] * 4 + ["/v1/models"]
+
+
+def test_llama_server_starts_the_cell_and_passes_on_the_exit_of_its_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen(0, []))
+    process, commands = FakeProcess(), []
+
+    def popen(command: list[str], **kwargs: object) -> FakeProcess:
+        commands.append(command)
+        return process
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    gemma = config.LOCAL_CELLS[0]
+    with local.llama_server(Path("bin"), Path("models"), gemma) as server:
+        assert server.poll() is None
+        process.returncode = 137  # killed, as the kernel does when memory runs out
+        assert server.poll() == 137
+    assert commands == [["bin", *local.server_args(gemma, Path("models"))]]
+
+
+def test_a_server_that_exits_mid_cell_ends_the_run_before_the_next_call(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    client = FakeClient()
+
+    @contextmanager
+    def serve(cell: config.LocalCell) -> Iterator[local.Server]:
+        # The server exits after its third call.
+        yield local.Server(lambda: 137 if len(client.calls) >= 3 else None, lambda: PEAK)
+
+    with pytest.raises(RuntimeError, match="exited with code 137 before the call of"):
+        run(models, client, trial=True, serve=serve)
+    assert len(client.calls) == 3
+    assert len(list((config.TRIAL_DIR / GEMMA / "p2").iterdir())) == 3
+    lines = (config.TRIAL_DIR / config.SESSIONS_FILE_NAME).read_text().splitlines()
+    (session,) = [json.loads(line) for line in lines]
+    assert (session["calls"], session["peak_rss_bytes"]) == (3, PEAK)
+
+
+def test_the_trial_report_counts_tokens_and_compares_replies_only_where_there_is_a_reply(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+
+    def answer(kwargs: dict) -> Message:
+        # The first cell gets no reply to the first trial dish, in either of its two calls.
+        if len(client.calls) in (1, 11):
+            raise connection_error()
+        return reply_for(kwargs)
+
+    client = FakeClient(answer)
+    assert run(models, client, trial=True) == 0
+    out = capsys.readouterr().out
+    assert "repeated dish replies equal: n/a" in out
+    assert "repeated dish replies equal: yes" in out
+    assert out.count("input tokens mean 500.0 max 500") == 2
 
 
 def test_the_trial_comes_first_then_the_run(
@@ -198,7 +315,30 @@ def test_a_model_file_with_other_bytes_is_refused(
     assert client.calls == []
 
 
-def test_an_image_other_than_the_one_sonnet_saw_refuses_the_run(
+def gone(url: str) -> bytes:
+    """The bucket no longer has the file."""
+    raise http_error(404)
+
+
+def test_a_server_of_another_build_is_refused(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = local_setup(tmp_path, monkeypatch, workspace(30))
+    started: list[str] = []
+    client = FakeClient()
+    other = "version: 12926 (1a2b3c4d)"
+    assert run(models, client, trial=True, started=started, version=other) == config.EXIT_REFUSED
+    assert started == []
+    assert client.calls == []
+
+
+@pytest.mark.parametrize(
+    ("spoil", "shown"),
+    [("other bytes", "1 differ"), ("no record", "1 have none"), ("no image", "1 cannot be used")],
+)
+def test_a_sample_image_unlike_the_one_sonnet_saw_refuses_the_run(
+    spoil: str,
+    shown: str,
     workspace: Callable[[int], list[str]],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -209,24 +349,52 @@ def test_an_image_other_than_the_one_sonnet_saw_refuses_the_run(
     client = FakeClient()
     assert run(models, client, trial=True) == 0
     path = runner.raw_path(SONNET, "p2", ids[7])
-    record = json.loads(path.read_text())
-    record["image_sha256"] = "0" * 64
-    path.write_text(json.dumps(record))
+    if spoil == "other bytes":
+        record = json.loads(path.read_text())
+        record["image_sha256"] = "0" * 64
+        path.write_text(json.dumps(record))
+    elif spoil == "no record":
+        path.unlink()
+    else:  # the image is not cached and the bucket no longer has it
+        (config.CACHE_DIR / data.image_cache_name(ids[7])).unlink()
+        monkeypatch.setattr(data, "http_get", gone)
     assert run(models, client) == config.EXIT_REFUSED
     assert len(client.calls) == 22
-    assert f"1 differ: {ids[7]}" in capsys.readouterr().out
+    assert f"{shown}: {ids[7]}" in capsys.readouterr().out
 
 
-def test_a_restart_refuses_when_the_amendment_changed(
-    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("change", "code", "calls"),
+    [
+        ("amendment 2 appended", 0, 22),
+        ("amendment 1 edited", config.EXIT_REFUSED, 5),
+        ("sampling", config.EXIT_REFUSED, 5),
+        ("server flags", config.EXIT_REFUSED, 5),
+    ],
+)
+def test_a_restart_continues_only_the_same_experiment(
+    change: str,
+    code: int,
+    calls: int,
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     models = local_setup(tmp_path, monkeypatch, workspace(30))
     readings = iter([8 * GIB] * 5 + [GIB])  # the trial stops after 5 calls
     client = FakeClient()
     assert run(models, client, trial=True, mem=lambda: next(readings)) == config.EXIT_STOP
-    config.AMENDMENTS_FILE.write_text("another amendment\n")
-    assert run(models, client, trial=True, ack_halt=True) == config.EXIT_REFUSED
-    assert len(client.calls) == 5
+    amendments = config.AMENDMENTS_FILE.read_text()
+    if change == "amendment 2 appended":
+        config.AMENDMENTS_FILE.write_text(amendments + "\n## Amendment 2: later\n\nText.\n")
+    elif change == "amendment 1 edited":
+        config.AMENDMENTS_FILE.write_text(amendments.replace("Text.", "Other text."))
+    elif change == "sampling":
+        monkeypatch.setattr(config, "LOCAL_SAMPLING", {"temperature": 0.7, "top_k": 20})
+    else:
+        monkeypatch.setattr(config, "SERVER_ARGS", (*config.SERVER_ARGS, "--flash-attn", "on"))
+    assert run(models, client, trial=True, ack_halt=True) == code
+    assert len(client.calls) == calls
 
 
 def test_rule_5_stops_before_the_call_when_memory_is_below_3_gib(
@@ -302,20 +470,25 @@ def test_rule_4_compares_the_mean_of_the_first_20_times_300_with_12_hours(
 
 
 @pytest.mark.parametrize(
-    ("records", "not_ok", "low", "high", "verdict"),
+    ("ended", "records", "not_ok", "low", "high", "verdict"),
     [
-        (300, 15, -5.0, 30.0, "met"),
-        (300, 0, -50.0, -40.0, "met"),
-        (300, 16, -50.0, -40.0, "not met"),
-        (120, 16, float("nan"), float("nan"), "not met"),
-        (300, 0, 30.000001, 60.0, "not met"),
-        (300, 0, 30.0, 60.0, "undecided"),
-        (300, 15, -5.0, 30.000001, "undecided"),
-        (299, 0, -50.0, -40.0, "undecided"),
+        (True, 300, 15, -5.0, 30.0, "met"),
+        (True, 300, 0, -50.0, -40.0, "met"),
+        (True, 300, 16, -50.0, -40.0, "not met"),
+        (True, 120, 16, float("nan"), float("nan"), "not met"),
+        (True, 300, 0, 30.000001, 60.0, "not met"),
+        (True, 300, 0, 30.0, 60.0, "undecided"),
+        (True, 300, 15, -5.0, 30.000001, "undecided"),
+        (True, 299, 0, -50.0, -40.0, "undecided"),
+        # The bar is applied once the run has ended, also to a complete cell.
+        (False, 300, 0, -50.0, -40.0, "pending"),
+        (False, 120, 16, float("nan"), float("nan"), "pending"),
     ],
 )
-def test_bar_verdict(records: int, not_ok: int, low: float, high: float, verdict: str) -> None:
-    assert scorer.bar_verdict(records, not_ok, low, high) == verdict
+def test_bar_verdict(
+    ended: bool, records: int, not_ok: int, low: float, high: float, verdict: str
+) -> None:
+    assert scorer.bar_verdict(ended, records, not_ok, low, high) == verdict
 
 
 def test_score_adds_the_local_section_and_keeps_the_registered_part(

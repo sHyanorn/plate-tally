@@ -491,9 +491,12 @@ def cell_table(
     return cell_rows
 
 
-def bar_verdict(n_records: int, n_not_ok: int, low: float, high: float) -> str:
-    """Amendment 1, The bar. low and high are the interval of the MAE minus Sonnet P2's. A
-    partial cell is undecided until the run ends (the owner's decision is not in the records)."""
+def bar_verdict(run_ended: bool, n_records: int, n_not_ok: int, low: float, high: float) -> str:
+    """Amendment 1, The bar. low and high are the interval of the MAE minus Sonnet P2's. The bar
+    is applied once the run has ended; before that every cell is pending, a word the bar does
+    not use."""
+    if not run_ended:
+        return "pending"
     if n_not_ok > config.BAR_MAX_NOT_OK:
         return "not met"
     if n_records < config.SAMPLE_SIZE:
@@ -537,8 +540,8 @@ def local_markdown(
         f"{config.LOCAL_PROMPT} on the same {n} dishes and bootstrap draws, run with llama.cpp "
         f"{config.LLAMA_CPP_RELEASE} on a PC. The bar: at most {config.BAR_MAX_NOT_OK} records "
         f"not valid, and the upper end of the 95% interval of the MAE minus that of {sonnet} at "
-        f"most {config.BAR_MARGIN_KCAL:.1f} kcal; the amendment defines met, not met and "
-        "undecided.",
+        f"most {config.BAR_MARGIN_KCAL:.1f} kcal. The amendment defines met, not met and "
+        "undecided and applies the bar once the run has ended; before that the bar is pending.",
         "",
         f"| Model | Records | Not valid | MAE (kcal) | MAE minus {sonnet} (kcal) | Bar |",
         "|---|---|---|---|---|---|",
@@ -634,6 +637,9 @@ def score_local(
         call_rows += rows
     local_point, local_samples = bootstrap(local_cells, draws)
     partial = frozenset(k for k, c in counts.items() if c["partial"])
+    # The run ends when both cells have every record. The owner's decision to end it earlier
+    # is not in the records, so until both are complete the bar is pending.
+    run_ended = not partial
     sonnet = config.SONNET_P2
     names = {k: f"{k[0]} minus {sonnet[0]} ({k[1]})" for k in local_cells}
     pairs = [(k, sonnet, names[k]) for k in local_cells]
@@ -648,7 +654,7 @@ def score_local(
             "mae_difference_low": mae["low"],
             "mae_difference_high": mae["high"],
             "bar": bar_verdict(
-                c["n_recorded"], c["n_recorded"] - c["n_valid"], mae["low"], mae["high"]
+                run_ended, c["n_recorded"], c["n_recorded"] - c["n_valid"], mae["low"], mae["high"]
             ),
         }
     (config.RESULTS_DIR / "per_call_local.tsv").write_text(tsv(call_rows))

@@ -74,10 +74,12 @@ EXIT_PAUSE = 3
 
 # Amendment 1 (docs/evaluation-amendments.md): two open-weight models on a local llama-server.
 AMENDMENTS_FILE = REPO_DIR / "docs" / "evaluation-amendments.md"
+AMENDMENT_HEADING = "## Amendment 1:"
 TRIAL_DIR = EVAL_DIR / "trial"
 LOCAL_RUN_FILE_NAME = "run-local.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
 SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
 LLAMA_CPP_RELEASE = "b12927"
+LLAMA_CPP_COMMIT = "76500211950d5337bc5750df4dd98e8584ed1384"
 
 
 @dataclass(frozen=True)
@@ -119,8 +121,9 @@ SERVER_ARGS = (
     "--reasoning", "off", "--reasoning-format", "none",
 )
 # fmt: on
-# llama-server checks no key, but the SDK sends no request without one. A fixed placeholder
-# also keeps a real key from the environment away from the local server.
+# llama-server checks no key, but the SDK sends no request without one. The placeholder keeps
+# ANTHROPIC_API_KEY from the environment out of the requests; the SDK still sends
+# ANTHROPIC_AUTH_TOKEN, if set, as a bearer token, and only to 127.0.0.1.
 LOCAL_API_KEY = "no-key-local-server"
 # Greedy decoding. SDK 2.12.0 has no temperature or top_k argument, so they go in extra_body,
 # which the SDK merges into the JSON body.

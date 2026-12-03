@@ -187,13 +187,14 @@ class Allowlist(TempTree):
 
 class Exempt(TempTree):
     def test_the_list_names_only_the_recorded_replies(self) -> None:
-        self.assertEqual(check_strings.EXEMPT_DIRS, ("eval/raw/",))
+        self.assertEqual(check_strings.EXEMPT_DIRS, ("eval/raw/", "eval/trial/"))
 
     def test_hits_in_an_exempt_directory_are_not_findings(self) -> None:
         self.write("eval/raw/m/p1/d.json", f"x {VENDOR}\nb {EM_DASH}\n")
+        self.write("eval/trial/m/p2/d.json", f"x {VENDOR}\nb {EM_DASH}\n")
         code, out, _ = self.check()
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "files 1, findings 0, allowed 0, exempt 1")
+        self.assertEqual(out.strip(), "files 2, findings 0, allowed 0, exempt 2")
 
     def test_exempt_files_are_counted_apart_from_the_others(self) -> None:
         self.write("eval/raw/a.json", "{}\n")
@@ -215,10 +216,12 @@ class Exempt(TempTree):
 
     def test_a_key_in_an_exempt_directory_is_a_finding(self) -> None:
         self.write("eval/raw/m/p1/d.json", f"token {KEY}\n")
+        self.write("eval/trial/m/p2/d.json", f"token {KEY}\n")
         code, out, _ = self.check()
         self.assertEqual(code, 1)
         self.assertIn("eval/raw/m/p1/d.json:1: api-key: ", out)
-        self.assertIn("exempt 1", out)
+        self.assertIn("eval/trial/m/p2/d.json:1: api-key: ", out)
+        self.assertIn("exempt 2", out)
 
     def test_a_loose_entry_is_refused(self) -> None:
         loose = ("", "/", "eval/raw", "/eval/raw/", "../raw/", "eval/*/", "eval/ra[w]/")

@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 import anthropic
 
@@ -24,8 +25,15 @@ from plate_eval.config import LocalCell
 from plate_eval.data import sha256
 from plate_eval.parse import classify, usage_tokens
 
-PeakMemory = Callable[[], int]  # the server's peak resident memory so far, in bytes
-Serve = Callable[[LocalCell], AbstractContextManager[PeakMemory]]
+
+class Server(NamedTuple):
+    """A started llama-server, as a session sees it."""
+
+    poll: Callable[[], int | None]  # its exit code, None while it runs
+    peak: Callable[[], int]  # its peak resident memory so far, in bytes; only while it runs
+
+
+Serve = Callable[[LocalCell], AbstractContextManager[Server]]
 Todo = list[tuple[str, str, Path]]  # (record key, dish id, raw file) of each call
 
 
@@ -81,10 +89,16 @@ def read_mem_available() -> int:
     return meminfo_value(Path("/proc/meminfo").read_text(), "MemAvailable")
 
 
+def get_json(path: str) -> dict:
+    with urllib.request.urlopen(f"{config.LOCAL_BASE_URL}{path}", timeout=5) as r:
+        return json.load(r)
+
+
 def wait_until_serving(
     process: subprocess.Popen, alias: str, sleep: Callable[[float], None] = time.sleep
 ) -> None:
-    """Returns once the server lists the alias as its model. While it loads, requests fail."""
+    """Returns once the model is loaded and the server lists the alias. /v1/models answers
+    while the model loads, so /health decides: it answers 503 until the model is loaded."""
     deadline = time.monotonic() + config.SERVER_START_TIMEOUT_S
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -93,9 +107,9 @@ def wait_until_serving(
                 f"its log is in {config.CACHE_DIR / 'llama-server'}"
             )
         try:
-            with urllib.request.urlopen(f"{config.LOCAL_BASE_URL}/v1/models", timeout=5) as r:
-                body = json.load(r)
-        except (OSError, http.client.HTTPException, ValueError):  # still loading
+            get_json("/health")
+            body = get_json("/v1/models")
+        except (OSError, http.client.HTTPException, ValueError):  # not listening yet, or loading
             sleep(1)
             continue
         served = [m["id"] for m in body["data"]]
@@ -108,8 +122,8 @@ def wait_until_serving(
 
 
 @contextmanager
-def llama_server(binary: Path, models: Path, cell: LocalCell) -> Iterator[PeakMemory]:
-    """llama-server for one cell, stopped when the block ends. Yields its peak memory reader."""
+def llama_server(binary: Path, models: Path, cell: LocalCell) -> Iterator[Server]:
+    """llama-server for one cell, stopped when the block ends."""
     log_dir = config.CACHE_DIR / "llama-server"
     log_dir.mkdir(parents=True, exist_ok=True)
     with open(log_dir / f"{cell.id}.log", "ab") as log:
@@ -118,7 +132,7 @@ def llama_server(binary: Path, models: Path, cell: LocalCell) -> Iterator[PeakMe
         try:
             wait_until_serving(process, cell.id)
             status = Path(f"/proc/{process.pid}/status")
-            yield lambda: meminfo_value(status.read_text(), "VmHWM")
+            yield Server(process.poll, lambda: meminfo_value(status.read_text(), "VmHWM"))
         finally:
             process.terminate()
             try:
@@ -181,16 +195,30 @@ class LocalGuard(runner.Guard):
         return None
 
 
+def amendment_1() -> bytes:
+    """Amendment 1 from its heading to the next amendment. Amendments are appended to one file,
+    and a later one must not change what defines these cells."""
+    text = config.AMENDMENTS_FILE.read_text()
+    start = text.find(config.AMENDMENT_HEADING)
+    if start == -1:
+        raise ValueError(
+            f"expected a {config.AMENDMENT_HEADING!r} heading in {config.AMENDMENTS_FILE}, "
+            "found none"
+        )
+    end = text.find("\n## Amendment ", start + len(config.AMENDMENT_HEADING))
+    return text[start : None if end == -1 else end].rstrip().encode()
+
+
 def experiment_hashes() -> dict[str, str]:
-    """sha256 of the files that define the local cells, under the names used in the run file."""
+    """sha256 of what defines the local cells, under the names used in the run file."""
     paths = {
         "evaluation-protocol.md": config.PROTOCOL_FILE,
-        "evaluation-amendments.md": config.AMENDMENTS_FILE,
         f"{config.LOCAL_PROMPT}.txt": config.PROMPTS_DIR / f"{config.LOCAL_PROMPT}.txt",
         "pool_ids.txt": config.POOL_FILE,
         "sample_ids.txt": config.SAMPLE_FILE,
     }
-    return {name: sha256(path.read_bytes()) for name, path in paths.items()}
+    hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
+    return hashes | {"evaluation-amendments.md#amendment-1": sha256(amendment_1())}
 
 
 def run_info(root: Path, model_files: dict[str, str], version: str) -> dict:
@@ -211,35 +239,43 @@ def run_info(root: Path, model_files: dict[str, str], version: str) -> dict:
 
 
 def check_run_info(path: Path, info: dict) -> None:
-    """A restart must continue the same experiment: same files, models and server build."""
+    """A restart must continue the same experiment: every entry of the run file but its date
+    (files, models, server build and flags, request, SDK, timeout and limits)."""
     recorded = json.loads(path.read_text())
-    keys = ("sha256", "model_files", "llama_server_version")
-    changed = [k for k in keys if recorded[k] != info[k]]
+    changed = [k for k in info if k != "utc" and recorded.get(k) != info[k]]
     if changed:
         raise runner.Refused(
             f"{', '.join(changed)} differ from {path}; a restart must continue the same experiment"
         )
 
 
-def checked_sample_images(
-    ids: list[str], sleep: Callable[[float], None]
-) -> dict[str, runner.ImageProblem]:
+def checked_sample_images(ids: list[str], sleep: Callable[[float], None]) -> None:
     """Download every sample image before the first call; each must have the bytes the
-    Sonnet P2 cell saw. Returns the dishes without a usable image, as the registered run does."""
+    Sonnet P2 cell saw. Any other case refuses the start and the owner decides (amendment 1,
+    Calls)."""
+    sonnet = "/".join(config.SONNET_P2)
+    missing = [d for d in ids if not runner.raw_path(*config.SONNET_P2, d).exists()]
+    if missing:
+        raise runner.Refused(
+            f"expected a {sonnet} record of every sample dish, {len(missing)} have none: "
+            f"{', '.join(missing[:5])}"
+        )
     unavailable = runner.prefetch_images(ids, sleep)
+    if unavailable:
+        shown = "; ".join(f"{d}: {p.message}" for d, p in list(unavailable.items())[:5])
+        raise runner.Refused(
+            f"expected all {len(ids)} sample images, {len(unavailable)} cannot be used: {shown}"
+        )
     mismatched = []
     for dish_id in ids:
-        if dish_id in unavailable:
-            continue
         recorded = json.loads(runner.raw_path(*config.SONNET_P2, dish_id).read_text())
         if sha256(data.image_bytes(dish_id, sleep)) != recorded["image_sha256"]:
             mismatched.append(dish_id)
     if mismatched:
         raise runner.Refused(
-            f"expected each image to have the sha256 of its {'/'.join(config.SONNET_P2)} "
-            f"record, {len(mismatched)} differ: {', '.join(mismatched[:5])}"
+            f"expected each image to have the sha256 of its {sonnet} record, "
+            f"{len(mismatched)} differ: {', '.join(mismatched[:5])}"
         )
-    return unavailable
 
 
 def preflight(
@@ -249,8 +285,8 @@ def preflight(
     sleep: Callable[[float], None],
     version: str,
 ) -> tuple[list[str], dict[str, runner.ImageProblem]]:
-    """Every check before the first call. Returns the sample ids and the unusable images.
-    Raises Refused."""
+    """Every check before the first call. Returns the sample ids and the unusable trial images
+    (a sample image must be usable). Raises Refused."""
     halt = runner.halt_path()
     if halt.exists() and not ack_halt:
         raise runner.Refused(
@@ -266,15 +302,23 @@ def preflight(
                 f"expected the trial to come first, {done} of its {len(expected)} records exist"
             )
     ids = runner.checked_sample()
+    # --version prints "version: <build number> (<short commit>)"
+    build = f"version: {config.LLAMA_CPP_RELEASE.removeprefix('b')} ({config.LLAMA_CPP_COMMIT[:7]}"
+    if build not in version:
+        raise runner.Refused(
+            f"expected llama-server {config.LLAMA_CPP_RELEASE}, commit {config.LLAMA_CPP_COMMIT}; "
+            f"its --version says: {version!r}"
+        )
     info = run_info(root, checked_model_files(models), version)
     info_path = root / config.LOCAL_RUN_FILE_NAME
     if info_path.exists():
         check_run_info(info_path, info)
+    unavailable: dict[str, runner.ImageProblem] = {}
     if trial:
         found = {d: runner.fetch_image(d, sleep) for d in trial_ids()}
         unavailable = {d: p for d, p in found.items() if p is not None}
     else:
-        unavailable = checked_sample_images(ids, sleep)
+        checked_sample_images(ids, sleep)
     if halt.exists():  # only now: a refused start keeps the reason of the halt
         halt.unlink()
         print(f"removed {halt}")
@@ -303,44 +347,57 @@ def run_session(
     sleep: Callable[[float], None],
 ) -> None:
     """One server start: the calls of todo in order, until a rule stops the run. Appends the
-    session's peak memory and lowest MemAvailable to the sessions file."""
+    session's peak memory and lowest MemAvailable to the sessions file, also when the session
+    ends in an exception. Raises RuntimeError when the server exits during the cell."""
     prompt = runner.load_prompts()[config.LOCAL_PROMPT]
     started = datetime.now(UTC).isoformat(timespec="seconds")
     lowest, calls = None, 0
-    with serve(cell) as peak:
-        for key, dish_id, path in todo:
-            if guard.stop is not None:
-                break
-            available = mem_available()  # rule 5: before each call, not before each retry
-            lowest = available if lowest is None else min(lowest, available)
-            if available < config.MEM_FLOOR_BYTES:
-                detail = (
-                    f"MemAvailable {available} bytes is below {config.MEM_FLOOR_BYTES} bytes "
-                    f"before the call of {cell.id} {key}"
-                )
-                guard.decide(runner.Stop(config.EXIT_STOP, "memory", detail))
-                break
-            problem = unavailable.get(dish_id)
-            if problem:
-                record = runner.image_error_record(cell.id, prompt, dish_id, problem)
-            else:
-                image = data.image_bytes(dish_id, sleep)
-                record = runner.make_record(client, cell.id, prompt, dish_id, image, sleep)
-            content = json.dumps(record, indent=2, sort_keys=True) + "\n"
-            data.atomic_write(path, content.encode())
-            calls += 1
-            guard.add(cell.id, cell.id, key, record)
-        peak_bytes = peak()
-    session = {
-        "cell": cell.id,
-        "started_utc": started,
-        "ended_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-        "calls": calls,
-        "peak_rss_bytes": peak_bytes,
-        "lowest_mem_available_bytes": lowest,
-    }
-    with open(root / config.SESSIONS_FILE_NAME, "a") as f:
-        f.write(json.dumps(session, sort_keys=True) + "\n")
+    with serve(cell) as server:
+        peak = server.peak()  # VmHWM only grows; it is read while the server runs
+        try:
+            for key, dish_id, path in todo:
+                if guard.stop is not None:
+                    break
+                code = server.poll()
+                if code is not None:  # every call from now on would be a connection error
+                    raise RuntimeError(
+                        f"expected llama-server to run until {cell.id} ends, it exited with "
+                        f"code {code} before the call of {key}; its log is in "
+                        f"{config.CACHE_DIR / 'llama-server'}"
+                    )
+                peak = server.peak()
+                available = mem_available()  # rule 5: before each call, not before each retry
+                lowest = available if lowest is None else min(lowest, available)
+                if available < config.MEM_FLOOR_BYTES:
+                    detail = (
+                        f"MemAvailable {available} bytes is below {config.MEM_FLOOR_BYTES} "
+                        f"bytes before the call of {cell.id} {key}"
+                    )
+                    guard.decide(runner.Stop(config.EXIT_STOP, "memory", detail))
+                    break
+                problem = unavailable.get(dish_id)
+                if problem:
+                    record = runner.image_error_record(cell.id, prompt, dish_id, problem)
+                else:
+                    image = data.image_bytes(dish_id, sleep)
+                    record = runner.make_record(client, cell.id, prompt, dish_id, image, sleep)
+                content = json.dumps(record, indent=2, sort_keys=True) + "\n"
+                data.atomic_write(path, content.encode())
+                calls += 1
+                guard.add(cell.id, cell.id, key, record)
+            if server.poll() is None:
+                peak = server.peak()
+        finally:
+            session = {
+                "cell": cell.id,
+                "started_utc": started,
+                "ended_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+                "calls": calls,
+                "peak_rss_bytes": peak,
+                "lowest_mem_available_bytes": lowest,
+            }
+            with open(root / config.SESSIONS_FILE_NAME, "a") as f:
+                f.write(json.dumps(session, sort_keys=True) + "\n")
 
 
 def trial_projection() -> runner.Stop | None:
@@ -365,19 +422,15 @@ def sessions(root: Path, cell_id: str) -> list[dict]:
     return [s for s in lines if s["cell"] == cell_id]
 
 
-def reply_content(record: dict) -> object:
-    return (record["response"] or {}).get("content")
-
-
 def report(root: Path, todos: dict[str, Todo]) -> str:
-    """Per cell: counts per status, seconds and tokens per call, memory, and for the trial
+    """Per cell: counts per status, seconds per call, tokens per reply, memory, and for the trial
     whether the two replies to the repeated dish are equal. Nothing from the replies is shown."""
     lines = []
     for cell_id, todo in todos.items():
         records = {key: json.loads(p.read_text()) for key, _, p in todo if p.exists()}
         statuses = Counter(classify(r).status for r in records.values())
         seconds = [r["elapsed_s"] for r in records.values()]
-        usage = [usage_tokens(r) for r in records.values()]
+        usage = [usage_tokens(r) for r in records.values() if r["response"] is not None]
         runs = sessions(root, cell_id)
         peaks = [s["peak_rss_bytes"] for s in runs]
         lows = [s["lowest_mem_available_bytes"] for s in runs if s["lowest_mem_available_bytes"]]
@@ -385,9 +438,12 @@ def report(root: Path, todos: dict[str, Todo]) -> str:
             f"{cell_id}: {len(records)}/{len(todo)} recorded",
             ", ".join(f"{s} {statuses[s]}" for s in runner.STATUSES),
         ]
-        if records:
+        if seconds:
+            parts.append(
+                f"seconds per call mean {sum(seconds) / len(seconds):.1f} max {max(seconds):.1f}"
+            )
+        if usage:  # a record without a reply has no tokens to count
             parts += [
-                f"seconds per call mean {sum(seconds) / len(seconds):.1f} max {max(seconds):.1f}",
                 f"input tokens mean {sum(a for a, _ in usage) / len(usage):.1f} "
                 f"max {max(a for a, _ in usage)}",
                 f"output tokens mean {sum(b for _, b in usage) / len(usage):.1f} "
@@ -399,9 +455,14 @@ def report(root: Path, todos: dict[str, Todo]) -> str:
             parts.append(f"lowest MemAvailable {min(lows)} bytes")
         again = [key for key, _, _ in todo if key.endswith(config.TRIAL_REPEAT)]
         if again and again[0] in records:
-            first = records[again[0].removesuffix(config.TRIAL_REPEAT)]
-            same = reply_content(first) == reply_content(records[again[0]])
-            parts.append(f"repeated dish replies equal: {'yes' if same else 'no'}")
+            replies = [
+                records[key]["response"]
+                for key in (again[0].removesuffix(config.TRIAL_REPEAT), again[0])
+            ]
+            same = "n/a"  # unless both calls have a reply
+            if None not in replies:
+                same = "yes" if replies[0]["content"] == replies[1]["content"] else "no"
+            parts.append(f"repeated dish replies equal: {same}")
         lines.append("; ".join(parts))
     return "\n".join(lines)
 
@@ -456,7 +517,7 @@ def run_local(
     *,
     trial: bool = False,
     ack_halt: bool = False,
-    version: str = "",
+    version: str,  # what llama-server --version printed
     sleep: Callable[[float], None] = time.sleep,
     mem_available: Callable[[], int] = read_mem_available,
 ) -> int:
