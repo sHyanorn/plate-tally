@@ -540,6 +540,7 @@ def local_markdown(
     samples: dict[Cell, dict[str, np.ndarray]],
     diffs: list[dict],
     common: list[dict],
+    run_date: str,
     n: int,
 ) -> str:
     sonnet = f"{config.SONNET_P2[0]} {config.SONNET_P2[1]}"
@@ -639,6 +640,8 @@ def local_markdown(
         "",
         *difference_table(common, NOT_COMPUTED),
         "",
+        f"Run date {run_date}, sample size {n}.",
+        "",
     ]
     return "\n".join(out)
 
@@ -654,6 +657,7 @@ def score_local(
 ) -> str:
     """Amendment 1: the local cells, their differences from Sonnet P2 and the bar. Writes the
     *_local.tsv tables and returns the section for the markdown."""
+    run_date = json.loads((config.RAW_DIR / config.LOCAL_RUN_FILE_NAME).read_text())["utc"][:10]
     call_rows = [CALL_COLUMNS]
     local_cells: dict[Cell, CellData] = {}
     counts: dict[Cell, dict] = {}
@@ -697,7 +701,7 @@ def score_local(
             f"{model} {prompt_id}: valid {c['n_valid']}/{c['n_sampled']}, "
             f"records {c['n_recorded']}, reasons {c['reasons'] or 'none'}, bar {c['bar']}{note}"
         )
-    return local_markdown(counts, local_point, local_samples, diffs, common, len(ids))
+    return local_markdown(counts, local_point, local_samples, diffs, common, run_date, len(ids))
 
 
 def score() -> int:

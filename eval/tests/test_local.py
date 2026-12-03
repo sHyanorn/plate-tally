@@ -779,6 +779,13 @@ def registered_scores(ids: list[str]) -> str:
     return config.RESULTS_MD.read_text()
 
 
+def write_local_run_file() -> None:
+    """What score reads of the run's file: its date, a day other than the registered run's, and
+    the hashes of what defines the cells."""
+    info = {"utc": "2026-01-02T03:04:05+00:00", "sha256": local.experiment_hashes(trial=False)}
+    data.atomic_write(config.RAW_DIR / config.LOCAL_RUN_FILE_NAME, json.dumps(info).encode())
+
+
 def local_cells_table() -> dict[str, dict[str, str]]:
     """cells_local.tsv by model."""
     lines = (config.RESULTS_DIR / "cells_local.tsv").read_text().splitlines()
@@ -795,6 +802,7 @@ def test_the_bar_stays_pending_while_a_cell_is_neither_complete_nor_ended(
     local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
     write_records(GEMMA, ids[:16], "invalid")  # ended
     write_records(QWEN, ids[:10], "ok")  # 10 of 30 records, none ended it
+    write_local_run_file()
     assert scorer.score() == 0
     cells = local_cells_table()
     assert (cells[GEMMA]["bar"], cells[QWEN]["bar"]) == ("pending", "pending")
@@ -817,6 +825,7 @@ def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_comput
     local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
     write_records(GEMMA, ids[:16], "invalid")
     write_records(QWEN, ids, "ok")
+    write_local_run_file()
     assert scorer.score() == 0
 
     cells = local_cells_table()
@@ -848,6 +857,7 @@ def test_the_local_section_heads_the_differences_on_common_dishes(
     local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
     write_records(GEMMA, ids, "ok")
     write_records(QWEN, ids, "ok")
+    write_local_run_file()
     assert scorer.score() == 0
     section = config.RESULTS_MD.read_text()[len(registered) :]
     heading = (
@@ -859,6 +869,21 @@ def test_the_local_section_heads_the_differences_on_common_dishes(
     assert f"\n### Differences from {SONNET} p2\n" in first
     assert second.startswith("| Comparison |")
     assert f"| {GEMMA} minus {SONNET} (p2) | MAE (kcal) |" in second
+
+
+def test_the_local_section_ends_with_the_date_of_the_run_and_the_sample_size(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = workspace(30)
+    registered = registered_scores(ids)
+    local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+    write_records(GEMMA, ids, "ok")
+    write_records(QWEN, ids, "ok")
+    write_local_run_file()  # dated 2026-01-02; run.json has today's date
+    assert scorer.score() == 0
+    section = config.RESULTS_MD.read_text()[len(registered) :]
+    assert section.endswith("\n\nRun date 2026-01-02, sample size 30.\n")
+    assert section.count("Run date") == 1
 
 
 def test_run_local_dry_run_starts_nothing_and_uses_no_network(
