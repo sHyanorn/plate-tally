@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564687090",
+  "elapsed_s": 26.424,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-a3",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-a3"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": [{\"name\": \"green beans\", \"grams\": 150, \"kcal\": 80}, {\"name\": \"steak\", \"grams\": 120, \"kcal\": 250}, {\"name\": \"rice\", \"grams\": 100, \"kcal\": 130}, {\"name\": \"eggplant\", \"grams\": 80, \"kcal\": 60}, {\"name\": \"tomato\", \"grams\": 50, \"kcal\": 20}, {\"name\": \"lettuce\", \"grams\": 30, \"kcal\": 5}]}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-38FZtWzjvYDjVxpvbmAi0UNfAajr3lfO",
+    "model": "qwen3.5-4b-q4_k_m-a3",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 11244.413,
+      "predicted_n": 145,
+      "predicted_per_second": 12.806359922923498,
+      "predicted_per_token_ms": 78.0862013888889,
+      "prompt_ms": 15151.424,
+      "prompt_n": 417,
+      "prompt_per_second": 27.522165573348087,
+      "prompt_per_token_ms": 36.33435011990408
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 417,
+      "output_tokens": 145,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T10:42:13+00:00"
+}

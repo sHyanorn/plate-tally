@@ -109,14 +109,19 @@ Run date 2026-11-23, sample size 300.
 
 ## Amendment 1: two open-weight models
 
-The cells of [amendment 1](evaluation-amendments.md), each model with p2 on the same 300 dishes and bootstrap draws, run with llama.cpp b12927 on a PC. The bar: at most 15 records not valid, and the upper end of the 95% interval of the MAE minus that of claude-sonnet-5-5 p2 at most 30.0 kcal. The amendment defines met, not met and undecided and applies the bar once the run has ended; before that the bar is pending. Under [amendment 2](evaluation-amendments.md) a cell ends once more than 15 of its records are not valid; once the run has ended, its bar is not met.
+The cells of [amendment 1](evaluation-amendments.md) and [amendment 3](evaluation-amendments.md), each model with p2 on the same 300 dishes and bootstrap draws, run with llama.cpp b12927 on a PC. The bar: at most 15 records not valid, and the upper end of the 95% interval of the MAE minus that of claude-sonnet-5-5 p2 at most 30.0 kcal. Amendment 1 defines met, not met and undecided; the bar of a cell is applied once the run of its amendment has ended, and before that it is pending. Under [amendment 2](evaluation-amendments.md) a cell ends once more than 15 of its records are not valid; once the run of its amendment has ended, its bar is not met.
 
 | Model | Records | Not valid | MAE (kcal) | MAE minus claude-sonnet-5-5 p2 (kcal) | Bar |
 |---|---|---|---|---|---|
 | gemma-4-e2b-it-q4_0 | 300 | 6 | 199.8 [173.5, 227.9] | 107.5 [82.2, 134.8] | not met |
 | qwen3.5-4b-q4_k_m (partial) | 16 | 16 | not computed | not computed | not met |
+| qwen3.5-4b-q4_k_m-a3 | 300 | 1 | 109.1 [95.2, 123.9] | 16.8 [6.0, 28.4] | met |
 
 `qwen3.5-4b-q4_k_m` ended under amendment 2 after 16 records, 16 not valid.
+
+`qwen3.5-4b-q4_k_m-a3` is Qwen3.5-4B under [amendment 3](evaluation-amendments.md): the model files, the other server flags and the request settings of `qwen3.5-4b-q4_k_m`, with an empty thinking block at the start of a reply removed before the text is stripped. A block was removed from 299 of its 300 records; under the registered handling each of these 299 records would not be valid.
+
+The same step applies to the four registered cells and to `gemma-4-e2b-it-q4_0`, as the protocol requires for a change of response handling. It removed a block from 0 of their 1,500 records, so their scores under it equal those under the registered handling.
 
 ### Calls, time and memory
 
@@ -126,6 +131,7 @@ Seconds per call over the calls made (mean, median, 90th percentile) and the pea
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | gemma-4-e2b-it-q4_0 | 300 | 300 | 294 | 6 | 0 | 0 | 0 | 2.0% | 123600 | 37520 | 13.3, 13.1, 17.2 | 5111 |
 | qwen3.5-4b-q4_k_m (partial) | 300 | 16 | 0 | 16 | 0 | 0 | 0 | n/a | 6672 | 654 | 18.9, 18.1, 21.4 | 5596 |
+| qwen3.5-4b-q4_k_m-a3 | 300 | 300 | 299 | 1 | 0 | 0 | 0 | 0.3% | 125100 | 24417 | 21.6, 21.1, 26.1 | 5638 |
 
 ### Metrics
 
@@ -133,6 +139,7 @@ Seconds per call over the calls made (mean, median, 90th percentile) and the pea
 |---|---|---|---|---|---|---|---|---|
 | gemma-4-e2b-it-q4_0 | p2 | 199.8 [173.5, 227.9] | 138.2 [107.2, 170.9] | 124.8 [96.5, 151.4] | 105.5% [85.3%, 128.6%] | 87.1% [65.7%, 111.3%] | 22.3% [17.3%, 27.5%] | 32.0% [26.4%, 37.9%] |
 | qwen3.5-4b-q4_k_m (partial) | p2 | not computed | not computed | not computed | not computed | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m-a3 | p2 | 109.1 [95.2, 123.9] | -18.9 [-37.9, -0.0] | 63.1 [46.7, 78.9] | 44.9% [39.4%, 51.3%] | 3.8% [-4.2%, 12.3%] | 33.3% [27.5%, 39.0%] | 46.4% [40.4%, 52.5%] |
 
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m p2 mae 10000; qwen3.5-4b-q4_k_m p2 signed_mean_error 10000; qwen3.5-4b-q4_k_m p2 median_abs_error 10000; qwen3.5-4b-q4_k_m p2 mape 10000; qwen3.5-4b-q4_k_m p2 mean_relative_bias 10000; qwen3.5-4b-q4_k_m p2 within_20 10000; qwen3.5-4b-q4_k_m p2 within_30 10000.
 
@@ -156,6 +163,13 @@ Each cell uses its own valid dishes, on the same dish draws.
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Mean relative bias | not computed | not computed | not computed |
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 20% | not computed | not computed | not computed |
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 30% | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | MAE (kcal) | 16.8 | [6.0, 28.4] | positive |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | -21.4 | [-35.5, -7.0] | negative |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | -0.6 | [-15.9, 13.7] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | MAPE | 3.7% | [-2.1%, 9.4%] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Mean relative bias | -11.9% | [-19.1%, -4.7%] | negative |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Within 20% | -0.1% | [-7.8%, 7.4%] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Within 30% | -3.8% | [-11.7%, 3.8%] | not distinguished |
 
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
 
@@ -179,7 +193,14 @@ On the dishes valid in both cells. Not part of the bar.
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Mean relative bias | not computed | not computed | not computed |
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 20% | not computed | not computed | not computed |
 | qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) (partial) | Within 30% | not computed | not computed | not computed |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | MAE (kcal) | 13.3 | [2.9, 24.3] | positive |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | -17.2 | [-30.7, -3.4] | negative |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | -2.1 | [-18.8, 11.5] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | MAPE | 2.9% | [-3.0%, 8.7%] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Mean relative bias | -10.5% | [-17.6%, -3.5%] | negative |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Within 20% | 0.8% | [-6.9%, 8.4%] | not distinguished |
+| qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2) | Within 30% | -2.7% | [-10.6%, 5.0%] | not distinguished |
 
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
 
-Run date 2026-12-03, sample size 300.
+Run date 2026-12-03 for amendments 1, 2 and 3, sample size 300.

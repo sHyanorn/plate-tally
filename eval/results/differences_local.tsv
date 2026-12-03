@@ -13,3 +13,10 @@ qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	mape	nan	nan	nan	n/a	true	mape:10
 qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	mean_relative_bias	nan	nan	nan	n/a	true	mean_relative_bias:10000
 qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	within_20	nan	nan	nan	n/a	true	within_20:10000
 qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2)	within_30	nan	nan	nan	n/a	true	within_30:10000
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	mae	16.84318996397029	6.0313090716602105	28.446085149966425	positive	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	signed_mean_error	-21.445056701592875	-35.504824138674294	-7.04436354341117	negative	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	median_abs_error	-0.6283109999999965	-15.873864737500007	13.663571974999993	not distinguished	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	mape	0.03690470987407751	-0.020805682177139465	0.09428575178872313	not distinguished	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	mean_relative_bias	-0.11918258810862298	-0.1913607712865352	-0.047006480967702845	negative	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	within_20	-0.0012970168612191912	-0.07796497368224727	0.07404361948052028	not distinguished	false	
+qwen3.5-4b-q4_k_m-a3 minus claude-sonnet-5-5 (p2)	within_30	-0.03834399272477895	-0.11680604775389011	0.03796686393875727	not distinguished	false	

@@ -1,0 +1,87 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559578599",
+  "elapsed_s": 38.669,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9b2d67c42b071835525b0cc5b447f194e484b4a5af083d027025c95d97a5a31e",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-a3",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "extra_body": {
+      "temperature": 0,
+      "top_k": 1
+    },
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9b2d67c42b071835525b0cc5b447f194e484b4a5af083d027025c95d97a5a31e",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-a3"
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": [{\"name\": \"strawberry\", \"grams\": 20, \"kcal\": 10}, {\"name\": \"strawberry\", \"grams\": 20, \"kcal\": 10}, {\"name\": \"strawberry\", \"grams\": 20, \"kcal\": 10}, {\"name\": \"strawberry\", \"grams\": 20, \"kcal\": 10}, {\"name\": \"potato\", \"grams\": 50, \"kcal\": 100}, {\"name\": \"potato\", \"grams\": 50, \"kcal\": 100}, {\"name\": \"potato\", \"grams\": 50, \"kcal\": 100}, {\"name\": \"potato\", \"grams\": 50, \"kcal\": 100}, {\"name\": \"potato\", \"grams\": 50, \"kcal\": 100}, {\"name\": \"bacon\", \"grams\": 30, \"kcal\": 100}, {\"name\": \"bacon\", \"grams\": 30, \"kcal\": 100}, {\"name\": \"bacon\", \"grams\": 30, \"kcal\": 100}]}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-p6SqYhoK3CrNrsR4yDIYc6eFQKZgnr9c",
+    "model": "qwen3.5-4b-q4_k_m-a3",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "timings": {
+      "cache_n": 0,
+      "predicted_ms": 22875.084,
+      "predicted_n": 286,
+      "predicted_per_second": 12.458970642468461,
+      "predicted_per_token_ms": 80.26345263157894,
+      "prompt_ms": 15758.235,
+      "prompt_n": 417,
+      "prompt_per_second": 26.46235444515201,
+      "prompt_per_token_ms": 37.78953237410072
+    },
+    "type": "message",
+    "usage": {
+      "cache_creation": null,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0,
+      "inference_geo": null,
+      "input_tokens": 417,
+      "output_tokens": 286,
+      "output_tokens_details": null,
+      "server_tool_use": null,
+      "service_tier": null,
+      "speed": null
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-03T09:46:48+00:00"
+}
