@@ -30,6 +30,9 @@ TITLES = {
     "within_30": "Within 30%",
 }
 
+# Amendment 2: in the section of the local cells, a value without any eligible dish.
+NOT_COMPUTED = "not computed"
+
 CALL_COLUMNS = (
     "model prompt dish_id status reason ref_kcal pred_kcal input_tokens output_tokens cost_usd"
 ).split()
@@ -251,20 +254,21 @@ def percent(value: float) -> str:
     return f"{100 * value:.1f}%"
 
 
-def fmt(value: float, metric: str) -> str:
-    """Display only: kcal metrics to one decimal, ratios as percentages with one decimal."""
+def fmt(value: float, metric: str, missing: str = "n/a") -> str:
+    """Display only: kcal metrics to one decimal, ratios as percentages with one decimal.
+    missing stands for a value without any eligible dish."""
     if np.isnan(value):
-        return "n/a"
+        return missing
     return f"{value:.1f}" if metric in KCAL_METRICS else percent(value)
 
 
-def fmt_interval(low: float, high: float, metric: str) -> str:
-    return "n/a" if np.isnan(low) else f"[{fmt(low, metric)}, {fmt(high, metric)}]"
+def fmt_interval(low: float, high: float, metric: str, missing: str = "n/a") -> str:
+    return missing if np.isnan(low) else f"[{fmt(low, metric)}, {fmt(high, metric)}]"
 
 
-def with_interval(value: float, low: float, high: float, metric: str) -> str:
-    """The value and its interval; a single n/a when the metric has no value."""
-    text = fmt(value, metric)
+def with_interval(value: float, low: float, high: float, metric: str, missing: str = "n/a") -> str:
+    """The value and its interval; a single missing when the metric has no value."""
+    text = fmt(value, metric, missing)
     return text if np.isnan(low) else f"{text} {fmt_interval(low, high, metric)}"
 
 
@@ -280,7 +284,7 @@ def footnote(entries: list[tuple[str, int]]) -> list[str]:
     return ["", "Resamples without a value, left out of the interval: " + "; ".join(parts) + "."]
 
 
-def difference_table(diffs: list[dict]) -> list[str]:
+def difference_table(diffs: list[dict], missing: str = "n/a") -> list[str]:
     out = [
         "| Comparison | Metric | Difference | 95% interval | Verdict |",
         "|---|---|---|---|---|",
@@ -288,9 +292,10 @@ def difference_table(diffs: list[dict]) -> list[str]:
     for d in diffs:
         m = d["metric"]
         name = f"{d['comparison']} (partial)" if d["partial"] else d["comparison"]
+        shown = missing if d["verdict"] == "n/a" else d["verdict"]  # n/a: no interval
         out.append(
-            f"| {name} | {TITLES[m]} | {fmt(d['difference'], m)} "
-            f"| {fmt_interval(d['low'], d['high'], m)} | {d['verdict']} |"
+            f"| {name} | {TITLES[m]} | {fmt(d['difference'], m, missing)} "
+            f"| {fmt_interval(d['low'], d['high'], m, missing)} | {shown} |"
         )
     return out + footnote([(f"{d['comparison']} {d['metric']}", d["undefined"]) for d in diffs])
 
@@ -508,6 +513,11 @@ def bar_verdict(run_ended: bool, n_records: int, n_not_ok: int, low: float, high
     return "undecided"
 
 
+def ended_early(counts: dict) -> bool:
+    """Amendment 2: a local cell with more than 15 records not valid has ended."""
+    return counts["n_recorded"] - counts["n_valid"] > config.BAR_MAX_NOT_OK
+
+
 def time_and_memory(cell_id: str, ids: list[str], records: dict) -> dict:
     """Seconds per call over the records that made a request, and the server's peak memory."""
     made = [records.get((cell_id, config.LOCAL_PROMPT, d)) for d in ids]
@@ -541,21 +551,36 @@ def local_markdown(
         f"{config.LLAMA_CPP_RELEASE} on a PC. The bar: at most {config.BAR_MAX_NOT_OK} records "
         f"not valid, and the upper end of the 95% interval of the MAE minus that of {sonnet} at "
         f"most {config.BAR_MARGIN_KCAL:.1f} kcal. The amendment defines met, not met and "
-        "undecided and applies the bar once the run has ended; before that the bar is pending.",
+        "undecided and applies the bar once the run has ended; before that the bar is pending. "
+        "Under [amendment 2](evaluation-amendments.md) a cell ends once more than "
+        f"{config.BAR_MAX_NOT_OK} of its records are not valid; once the run has ended, its bar "
+        "is not met.",
         "",
         f"| Model | Records | Not valid | MAE (kcal) | MAE minus {sonnet} (kcal) | Bar |",
         "|---|---|---|---|---|---|",
     ]
     for key, c in counts.items():
         low, high = interval(samples[key]["mae"])
-        mae = with_interval(point[key]["mae"], low, high, "mae")
+        mae = with_interval(point[key]["mae"], low, high, "mae", NOT_COMPUTED)
         diff = with_interval(
-            c["mae_difference"], c["mae_difference_low"], c["mae_difference_high"], "mae"
+            c["mae_difference"],
+            c["mae_difference_low"],
+            c["mae_difference_high"],
+            "mae",
+            NOT_COMPUTED,
         )
         out.append(
             f"| {label(key[0], c['partial'])} | {c['n_recorded']} "
             f"| {c['n_recorded'] - c['n_valid']} | {mae} | {diff} | {c['bar']} |"
         )
+    for (model, _), c in counts.items():
+        if ended_early(c):
+            not_valid = c["n_recorded"] - c["n_valid"]
+            out += [
+                "",
+                f"`{model}` ended under amendment 2 after {c['n_recorded']} records, "
+                f"{not_valid} not valid.",
+            ]
     out += [
         "",
         "### Calls, time and memory",
@@ -593,7 +618,7 @@ def local_markdown(
         cols = []
         for m in METRICS:
             low, high = interval(samples[model, prompt_id][m])
-            cols.append(with_interval(values[m], low, high, m))
+            cols.append(with_interval(values[m], low, high, m, NOT_COMPUTED))
         name = label(model, counts[model, prompt_id]["partial"])
         out.append(f"| {name} | {prompt_id} | " + " | ".join(cols) + " |")
         for m, k in undefined_counts(samples[model, prompt_id]).items():
@@ -605,11 +630,11 @@ def local_markdown(
         "",
         "Each cell uses its own valid dishes, on the same dish draws.",
         "",
-        *difference_table(diffs),
+        *difference_table(diffs, NOT_COMPUTED),
         "",
         "On the dishes valid in both cells. Not part of the bar.",
         "",
-        *difference_table(common),
+        *difference_table(common, NOT_COMPUTED),
         "",
     ]
     return "\n".join(out)
@@ -637,9 +662,10 @@ def score_local(
         call_rows += rows
     local_point, local_samples = bootstrap(local_cells, draws)
     partial = frozenset(k for k, c in counts.items() if c["partial"])
-    # The run ends when both cells have every record. The owner's decision to end it earlier
-    # is not in the records, so until both are complete the bar is pending.
-    run_ended = not partial
+    # The run ends when each cell has every record or has ended under amendment 2. The owner's
+    # decision to end the run after a stop is not in the records, so a cell short of every
+    # record with at most 15 not valid keeps the bar pending.
+    run_ended = all(not c["partial"] or ended_early(c) for c in counts.values())
     sonnet = config.SONNET_P2
     names = {k: f"{k[0]} minus {sonnet[0]} ({k[1]})" for k in local_cells}
     pairs = [(k, sonnet, names[k]) for k in local_cells]
@@ -663,9 +689,10 @@ def score_local(
     (config.RESULTS_DIR / "differences_local.tsv").write_text(difference_tsv(diffs))
     (config.RESULTS_DIR / "differences_local_common.tsv").write_text(difference_tsv(common))
     for (model, prompt_id), c in counts.items():
+        note = ", ended under amendment 2" if ended_early(c) else ""
         print(
             f"{model} {prompt_id}: valid {c['n_valid']}/{c['n_sampled']}, "
-            f"records {c['n_recorded']}, reasons {c['reasons'] or 'none'}, bar {c['bar']}"
+            f"records {c['n_recorded']}, reasons {c['reasons'] or 'none'}, bar {c['bar']}{note}"
         )
     return local_markdown(counts, local_point, local_samples, diffs, common, len(ids))
 

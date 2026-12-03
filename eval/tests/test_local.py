@@ -6,6 +6,7 @@ import io
 import json
 import subprocess
 import urllib.request
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -44,7 +45,10 @@ def local_setup(
     cached images. Returns the models directory."""
     monkeypatch.setattr(config, "TRIAL_DIR", tmp_path / "trial")
     amendments = tmp_path / "evaluation-amendments.md"
-    amendments.write_text("# Amendments\n\n## Amendment 1: the local cells\n\nText.\n")
+    amendments.write_text(
+        "# Amendments\n\n## Amendment 1: the local cells\n\nText one.\n\n"
+        "## Amendment 2: the early end\n\nText two.\n"
+    )
     monkeypatch.setattr(config, "AMENDMENTS_FILE", amendments)
     monkeypatch.setattr(data, "http_get", lambda url: png(tag=url.split("/")[-2]))
     models = tmp_path / "models"
@@ -159,7 +163,10 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of the 300 calls not `ok`" in text
     assert f"llama.cpp release {config.LLAMA_CPP_RELEASE}" in text
     assert f"commit `{config.LLAMA_CPP_COMMIT}`" in text
-    assert config.AMENDMENT_HEADING in text
+    assert all(heading in text for heading in config.AMENDMENT_HEADINGS.values())
+    assert config.BAR_MAX_NOT_OK == 15
+    assert "When a record makes K greater than 15, the cell ends at once" in text
+    assert "6. Ended cell:" in text
     assert config.LOCAL_TIMEOUT_S == 600 and "a request timeout of 600 seconds" in text
 
 
@@ -368,8 +375,9 @@ def test_a_sample_image_unlike_the_one_sonnet_saw_refuses_the_run(
 @pytest.mark.parametrize(
     ("change", "code", "calls"),
     [
-        ("amendment 2 appended", 0, 22),
+        ("amendment 3 appended", 0, 22),
         ("amendment 1 edited", config.EXIT_REFUSED, 5),
+        ("amendment 2 edited", config.EXIT_REFUSED, 5),
         ("sampling", config.EXIT_REFUSED, 5),
         ("server flags", config.EXIT_REFUSED, 5),
     ],
@@ -387,10 +395,12 @@ def test_a_restart_continues_only_the_same_experiment(
     client = FakeClient()
     assert run(models, client, trial=True, mem=lambda: next(readings)) == config.EXIT_STOP
     amendments = config.AMENDMENTS_FILE.read_text()
-    if change == "amendment 2 appended":
-        config.AMENDMENTS_FILE.write_text(amendments + "\n## Amendment 2: later\n\nText.\n")
+    if change == "amendment 3 appended":
+        config.AMENDMENTS_FILE.write_text(amendments + "\n## Amendment 3: later\n\nText three.\n")
     elif change == "amendment 1 edited":
-        config.AMENDMENTS_FILE.write_text(amendments.replace("Text.", "Other text."))
+        config.AMENDMENTS_FILE.write_text(amendments.replace("Text one.", "Other text."))
+    elif change == "amendment 2 edited":
+        config.AMENDMENTS_FILE.write_text(amendments.replace("Text two.", "Other text."))
     elif change == "sampling":
         monkeypatch.setattr(config, "LOCAL_SAMPLING", {"temperature": 0.7, "top_k": 20})
     else:
@@ -526,6 +536,257 @@ def test_score_adds_the_local_section_and_keeps_the_registered_part(
     assert (config.RESULTS_DIR / "per_call_local.tsv").exists()
 
 
+# Amendment 2: the early end of a cell and rule 6. Each run below follows a trial made with a
+# plain client, so the scripted client's calls start at the first sample dish.
+
+
+def scripted(plan: dict[str, list[str]]) -> FakeClient:
+    """A client whose calls of each local cell follow the plan in order: "ok", "invalid" (a
+    reply that is not JSON) or "error" (a connection error). Calls beyond the plan are ok."""
+    made: Counter[str] = Counter()
+
+    def answer(kwargs: dict) -> Message:
+        model = kwargs["model"]
+        outcomes = plan.get(model, [])
+        outcome = outcomes[made[model]] if made[model] < len(outcomes) else "ok"
+        made[model] += 1
+        if outcome == "error":
+            raise connection_error()
+        if outcome == "invalid":
+            return message("not json", model=model)
+        return reply_for(kwargs)
+
+    return FakeClient(answer)
+
+
+def calls_of(client: FakeClient, cell_id: str) -> int:
+    return sum(call["model"] == cell_id for call in client.calls)
+
+
+def write_records(cell_id: str, dish_ids: list[str], outcome: str) -> None:
+    """Records of a local cell as an earlier invocation would have left them: "ok" with the
+    fake's 130 kcal, or "invalid"."""
+    items = '{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}'
+    for dish_id in dish_ids:
+        record = runner.new_record(cell_id, P2, dish_id)
+        text = items if outcome == "ok" else "not json"
+        record["response"] = message(text, model=cell_id).model_dump(mode="json")
+        data.atomic_write(runner.raw_path(cell_id, "p2", dish_id), json.dumps(record).encode())
+
+
+def files_of(cell_id: str) -> int:
+    return len(list((config.RAW_DIR / cell_id / "p2").iterdir()))
+
+
+def ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ids: list[str]) -> Path:
+    """The local setup with its trial done. Returns the models directory."""
+    models = local_setup(tmp_path, monkeypatch, ids)
+    assert run(models, FakeClient(), trial=True) == 0
+    return models
+
+
+def test_an_ended_cell_makes_no_further_call_and_the_next_cell_starts(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({GEMMA: ["invalid"] * 30})
+    started: list[str] = []
+    assert run(models, client, started=started) == 0
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (16, 30)
+    assert files_of(GEMMA) == 16
+    assert started == [GEMMA, QWEN]
+    assert "ended under amendment 2 after 16 records, 16 not ok" in capsys.readouterr().out
+    assert not runner.halt_path().exists()  # invalid records alone do not pause the run
+
+
+def test_15_records_not_ok_do_not_end_a_cell(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({GEMMA: ["invalid"] * 15})
+    assert run(models, client) == 0
+    assert calls_of(client, GEMMA) == 30
+
+
+def test_rule_4_is_never_checked_for_a_cell_that_ends_before_its_20th_record(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    monkeypatch.setattr(config, "TIME_LIMIT_S", -1)  # any cell that reaches 20 records pauses
+    client = scripted({GEMMA: ["invalid"] * 30})
+    assert run(models, client) == config.EXIT_PAUSE
+    halt = runner.halt_path().read_text()
+    assert "rule: time" in halt and f"cell {QWEN}:" in halt
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (16, 20)
+
+
+def test_memory_is_not_read_after_a_cell_ends(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    reads: list[int] = []
+
+    def mem() -> int:
+        reads.append(1)
+        return plenty()
+
+    assert run(models, scripted({GEMMA: ["invalid"] * 30}), mem=mem) == 0
+    assert len(reads) == 16 + 30
+
+
+def test_rule_6_pauses_before_the_next_cell_when_an_ended_cell_has_an_error(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({GEMMA: ["invalid"] * 15 + ["error"]})
+    started: list[str] = []
+    assert run(models, client, started=started) == config.EXIT_PAUSE
+    assert "rule: early_end" in runner.halt_path().read_text()
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (16, 0)
+    assert started == [GEMMA]
+    assert run(models, client) == config.EXIT_REFUSED  # until the owner decides
+    assert len(client.calls) == 16
+    started.clear()
+    assert run(models, client, ack_halt=True, started=started) == 0
+    assert started == [QWEN]
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (16, 30)
+    assert not runner.halt_path().exists()
+
+
+def test_rule_6_applies_when_the_last_sample_dish_is_the_16th_not_ok(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({GEMMA: ["invalid"] * 15 + ["ok"] * 14 + ["error"]})
+    assert run(models, client) == config.EXIT_PAUSE
+    assert "rule: early_end" in runner.halt_path().read_text()
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (30, 0)
+
+
+def test_rule_6_does_not_pause_after_the_last_cell(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({QWEN: ["invalid"] * 15 + ["error"]})
+    assert run(models, client) == 0
+    assert not runner.halt_path().exists()
+    assert files_of(QWEN) == 16
+
+
+def test_rule_3_on_the_ending_record_decides_and_the_cell_stays_ended(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    client = scripted({GEMMA: ["invalid"] * 14 + ["error"] + ["ok"] * 4 + ["error"]})
+    assert run(models, client) == config.EXIT_STOP
+    assert "rule: error_share" in runner.halt_path().read_text()  # 2 of 20 is above 5%
+    assert calls_of(client, GEMMA) == 20
+    started: list[str] = []
+    assert run(models, client, ack_halt=True, started=started) == 0
+    assert started == [QWEN]
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (20, 30)
+    assert "early_end" not in capsys.readouterr().out  # rule 6 is not checked on resumption
+    assert not runner.halt_path().exists()
+
+
+def test_rule_4_on_the_ending_record_decides_and_rule_6_does_not_replace_it(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    monkeypatch.setattr(config, "TIME_LIMIT_S", -1)
+    client = scripted({GEMMA: ["invalid"] * 15 + ["ok"] * 4 + ["error"]})  # rule 3: 1 of 20
+    assert run(models, client) == config.EXIT_PAUSE
+    halt = runner.halt_path().read_text()
+    assert "rule: time" in halt and f"cell {GEMMA}:" in halt
+    started: list[str] = []
+    assert run(models, client, ack_halt=True, started=started) == config.EXIT_PAUSE
+    assert started == [QWEN]
+    halt = runner.halt_path().read_text()
+    assert "rule: time" in halt and f"cell {QWEN}:" in halt
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (20, 20)
+
+
+def test_a_resumed_run_starts_no_server_for_an_ended_cell_and_names_it(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    models = ready(tmp_path, monkeypatch, ids)
+    write_records(GEMMA, ids[:16], "invalid")
+    client = FakeClient()
+    started: list[str] = []
+    assert run(models, client, started=started) == 0
+    assert started == [QWEN]
+    assert files_of(GEMMA) == 16
+    assert (calls_of(client, GEMMA), calls_of(client, QWEN)) == (0, 30)
+    out = capsys.readouterr().out
+    assert f"{GEMMA}: 16/30 recorded" in out
+    assert "ended under amendment 2 after 16 records, 16 not ok" in out
+
+
+def test_the_run_file_holds_the_hash_of_each_amendment(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    models = ready(tmp_path, monkeypatch, workspace(30))
+    assert run(models, FakeClient()) == 0
+    hashes = json.loads((config.RAW_DIR / config.LOCAL_RUN_FILE_NAME).read_text())["sha256"]
+    one, two = (local.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
+    assert hashes["evaluation-amendments.md#amendment-1"] == sha256(one)
+    assert hashes["evaluation-amendments.md#amendment-2"] == sha256(two)
+    assert one.endswith(b"Text one.") and two.endswith(b"Text two.")
+
+
+def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_computed(
+    workspace: Callable[[int], list[str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = workspace(30)
+    rows = "".join(f"{dish_id},{50 + 100 * i}.0,1,1,1,1\n" for i, dish_id in enumerate(ids))
+    (config.CACHE_DIR / "dish_metadata_cafe1.csv").write_text(rows)
+    (config.CACHE_DIR / "dish_metadata_cafe2.csv").write_text("")
+    assert runner.run(FakeClient(), sleep=lambda s: None) == 0
+    assert scorer.score() == 0
+    registered = config.RESULTS_MD.read_text()
+
+    local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+    write_records(GEMMA, ids[:16], "invalid")
+    write_records(QWEN, ids, "ok")
+    assert scorer.score() == 0
+
+    lines = (config.RESULTS_DIR / "cells_local.tsv").read_text().splitlines()
+    header = lines[0].split("\t")
+    table = [dict(zip(header, line.split("\t"), strict=True)) for line in lines[1:]]
+    cells = {c["model"]: c for c in table}
+    assert (cells[GEMMA]["bar"], cells[GEMMA]["n_recorded"]) == ("not met", "16")
+    assert cells[QWEN]["bar"] == "met"
+    assert "bar not met, ended under amendment 2" in capsys.readouterr().out
+    markdown = config.RESULTS_MD.read_text()
+    assert markdown.startswith(registered)
+    section = markdown[len(registered) :]
+    intro = (
+        "before that the bar is pending. Under [amendment 2](evaluation-amendments.md) a cell "
+        "ends once more than 15 of its records are not valid; once the run has ended, its bar "
+        "is not met.\n"
+    )
+    assert intro in section
+    assert f"`{GEMMA}` ended under amendment 2 after 16 records, 16 not valid." in section
+    nc = "not computed"
+    assert f"| {GEMMA} (partial) | 16 | 16 | {nc} | {nc} | not met |" in section
+    assert f"| {GEMMA} (partial) | p2 | " + " | ".join([nc] * 7) + " |" in section
+    mae = f"| {GEMMA} minus {SONNET} (p2) (partial) | MAE (kcal) | {nc} | {nc} | {nc} |"
+    assert section.count(mae) == 2  # on its own valid dishes and on the common ones
+
+
 def test_run_local_dry_run_starts_nothing_and_uses_no_network(
     workspace: Callable[[int], list[str]],
     monkeypatch: pytest.MonkeyPatch,
@@ -545,6 +806,7 @@ def test_run_local_dry_run_starts_nothing_and_uses_no_network(
     assert "sample dishes: 30" in out
     assert out.count("--reasoning-format none") == 2
     assert out.count("--image-min-tokens 280") == 1
+    assert "amendment 2: a cell ends when more than 15 of its records are not ok; rule 6:" in out
     with pytest.raises(SystemExit):  # a real run needs the server binary and the models
         cli.main(["run-local", "--trial"])
 

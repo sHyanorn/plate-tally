@@ -74,7 +74,8 @@ EXIT_PAUSE = 3
 
 # Amendment 1 (docs/evaluation-amendments.md): two open-weight models on a local llama-server.
 AMENDMENTS_FILE = REPO_DIR / "docs" / "evaluation-amendments.md"
-AMENDMENT_HEADING = "## Amendment 1:"
+# The amendments that define the local cells, by the suffix of their run file entry.
+AMENDMENT_HEADINGS = {"amendment-1": "## Amendment 1:", "amendment-2": "## Amendment 2:"}
 TRIAL_DIR = EVAL_DIR / "trial"
 LOCAL_RUN_FILE_NAME = "run-local.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
 SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
@@ -135,7 +136,9 @@ TIME_LIMIT_S = 43_200  # rule 4 and the trial: mean seconds per call times 300
 TRIAL_SIZE = 10
 TRIAL_REPEAT = "-2"  # file name suffix of the trial's second call of its first dish
 BAR_MARGIN_KCAL = 30.0
-BAR_MAX_NOT_OK = 15  # of 300 records: a failure share of at most 5%
+# Of 300 records: a failure share of at most 5%. One more ends the cell (amendment 2), since
+# the bar is then not met whatever the remaining calls give.
+BAR_MAX_NOT_OK = 15
 SONNET_P2 = ("claude-sonnet-5-5", "p2")  # the cell the bar compares with
 PRICES.update({cell_id: (0.0, 0.0) for cell_id in LOCAL_IDS})  # price 0 per token
 

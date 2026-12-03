@@ -1,4 +1,5 @@
-"""Amendment 1: the two local cells on llama-server, their trial and stop rules 4 and 5.
+"""Amendments 1 and 2: the two local cells on llama-server, their trial, stop rules 4 to 6 and
+the early end of a cell with more than 15 records not ok.
 
 The server runs one cell at a time with the registered flags. Calls go one at a time through
 the SDK of the registered run to the server's Messages-compatible endpoint, so a record has the
@@ -178,7 +179,34 @@ def trial_todo(cell: LocalCell) -> Todo:
 
 
 class LocalGuard(runner.Guard):
-    """The guard of the local cells: rule 4 takes the place of rule 2. Rules 1 and 3 hold."""
+    """The guard of the local cells: rule 4 takes the place of rule 2, rules 1 and 3 hold, and
+    rule 6 follows them (amendment 2)."""
+
+    def ended(self, cell_id: str) -> bool:
+        """Amendment 2: more than 15 records not ok end the cell; it makes no further call."""
+        statuses = self.cells[cell_id].status.values()
+        return sum(s != "ok" for s in statuses) > config.BAR_MAX_NOT_OK
+
+    def check_cell(self, label: str, cell: runner.CellState, dish_id: str) -> runner.Stop | None:
+        return super().check_cell(label, cell, dish_id) or self.check_early_end(label, cell)
+
+    def check_early_end(self, label: str, cell: runner.CellState) -> runner.Stop | None:
+        # Rule 6. Only the record that ends a cell gets here with ended() true, since an ended
+        # cell makes no further call, and records of earlier invocations never get here.
+        if not self.ended(label):
+            return None
+        counts = Counter(cell.status.values())
+        bad = counts["error"] + counts["refusal"] + counts["substituted"]
+        order = list(self.cells)  # the order of config.LOCAL_CELLS
+        following = order[order.index(label) + 1 :]
+        if bad and following:
+            detail = (
+                f"cell {label} ended after {len(cell.status)} records with error "
+                f"{counts['error']}, refusal {counts['refusal']} and substituted "
+                f"{counts['substituted']}; {following[0]} has not started"
+            )
+            return runner.Stop(config.EXIT_PAUSE, "early_end", detail)
+        return None
 
     def check_first_dishes(
         self, label: str, cell: runner.CellState, dish_id: str
@@ -195,17 +223,14 @@ class LocalGuard(runner.Guard):
         return None
 
 
-def amendment_1() -> bytes:
-    """Amendment 1 from its heading to the next amendment. Amendments are appended to one file,
-    and a later one must not change what defines these cells."""
+def amendment_text(heading: str) -> bytes:
+    """One amendment, from its heading to the next amendment. Amendments are appended to one
+    file, and a later one must not change what defines these cells."""
     text = config.AMENDMENTS_FILE.read_text()
-    start = text.find(config.AMENDMENT_HEADING)
+    start = text.find(heading)
     if start == -1:
-        raise ValueError(
-            f"expected a {config.AMENDMENT_HEADING!r} heading in {config.AMENDMENTS_FILE}, "
-            "found none"
-        )
-    end = text.find("\n## Amendment ", start + len(config.AMENDMENT_HEADING))
+        raise ValueError(f"expected a {heading!r} heading in {config.AMENDMENTS_FILE}, found none")
+    end = text.find("\n## Amendment ", start + len(heading))
     return text[start : None if end == -1 else end].rstrip().encode()
 
 
@@ -218,7 +243,10 @@ def experiment_hashes() -> dict[str, str]:
         "sample_ids.txt": config.SAMPLE_FILE,
     }
     hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
-    return hashes | {"evaluation-amendments.md#amendment-1": sha256(amendment_1())}
+    return hashes | {
+        f"evaluation-amendments.md#{key}": sha256(amendment_text(heading))
+        for key, heading in config.AMENDMENT_HEADINGS.items()
+    }
 
 
 def run_info(root: Path, model_files: dict[str, str], version: str) -> dict:
@@ -357,7 +385,8 @@ def run_session(
         peak = server.peak()  # VmHWM only grows; it is read while the server runs
         try:
             for key, dish_id, path in todo:
-                if guard.stop is not None:
+                # An ended cell makes no further call: neither rule 5 nor the server is read.
+                if guard.stop is not None or guard.ended(cell.id):
                     break
                 code = server.poll()
                 if code is not None:  # every call from now on would be a connection error
@@ -454,6 +483,9 @@ def report(root: Path, todos: dict[str, Todo]) -> str:
             parts.append(f"peak resident memory {max(peaks)} bytes")
         if lows:
             parts.append(f"lowest MemAvailable {min(lows)} bytes")
+        not_ok = len(records) - statuses["ok"]
+        if not_ok > config.BAR_MAX_NOT_OK:
+            parts.append(f"ended under amendment 2 after {len(records)} records, {not_ok} not ok")
         again = [key for key, _, _ in todo if key.endswith(config.TRIAL_REPEAT)]
         if again and again[0] in records:
             replies = [
@@ -494,7 +526,7 @@ def execute(
         if guard.stop is not None:
             break
         todo = [t for t in todos[cell.id] if not t[2].exists()]
-        if todo:
+        if todo and not guard.ended(cell.id):  # an ended cell starts no server (amendment 2)
             run_session(client, serve, cell, todo, guard, unavailable, root, mem_available, sleep)
     if trial and guard.stop is None:
         guard.decide(trial_projection())
@@ -556,5 +588,10 @@ def dry_run_report() -> str:
         f"rule 4: pause when the mean of the first {config.PAUSE_AFTER_CALLS} calls times "
         f"{config.SAMPLE_SIZE} is above {config.TIME_LIMIT_S} s; rule 5: stop when MemAvailable "
         f"is below {config.MEM_FLOOR_BYTES} bytes"
+    )
+    lines.append(
+        f"amendment 2: a cell ends when more than {config.BAR_MAX_NOT_OK} of its records are not "
+        "ok; rule 6: pause before the next cell when an ended cell has an error, refusal or "
+        "substituted record"
     )
     return "\n".join(lines)
