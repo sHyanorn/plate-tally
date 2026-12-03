@@ -81,3 +81,13 @@ Not commitments.
 Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on the author's phone. The app keeps the hosted model until a measurement on that phone shows it does.
 
 - [ ] M5.1 Plan of the milestone, ending in a measurement on that phone.
+- [ ] M5.2 Reply handling in the package: remove a leading empty thinking block (amendment 3), and judge the 1,200 recorded P2 replies of four cells as the evaluation did.
+- [ ] M5.3 Local client: the llama.cpp b12927 calls in one C file, reproducing recorded replies of qwen3.5-4b-q4_k_m-a3 byte for byte on the PC.
+- [ ] M5.4 Link llama.cpp b12927 in a measurement build of the app (the release XCFramework for the device, a simulator slice built from the same commit by its build script) and build it on the hosted macOS runner; record the size it adds and the SHA-256 of each slice.
+- [ ] M5.5 Smoke run on the hosted macOS runner: the 10 trial dishes on CPU and GPU, compared with the PC records.
+- [ ] M5.6 Measurement build: model and image download with SHA-256 checks, the run with its stop rules and resumption, records in the format of eval/raw, export as one file.
+- [ ] M5.7 Amendment 4: the phone cell, its trial, bar, usability condition and stop rules, approved by the owner before the run.
+- [ ] M5.8 Increased memory limit capability in the App ID and the signing profiles (needs G1).
+- [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8).
+- [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS).
+- [ ] M5.11 If offered: model choice in settings, download on Wi-Fi with resume and SHA-256 check, licence notices, refusals when the model cannot run.
