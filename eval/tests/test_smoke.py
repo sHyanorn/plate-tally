@@ -13,7 +13,17 @@ from plate_eval import config, local, parse, smoke
 from plate_eval.data import sha256
 
 PREFIX = "<think>\n\n</think>\n\n"
-FIXTURE = {"reply_prefix": PREFIX}
+P2 = (config.PROMPTS_DIR / "p2.txt").read_text().strip()
+PROMPT = f"<|im_start|>user\n<__media__>{P2}<|im_end|>\n<|im_start|>assistant\n{PREFIX}"
+BEFORE, AFTER = [10, 11, 12], [20, 21]
+FIXTURE = {
+    "dish_id": "dish_a",
+    "prompt": PROMPT,
+    "reply_prefix": PREFIX,
+    "batch_pos_max": [-1, 4, 9],
+    "text_part_ids": [BEFORE, AFTER],
+    "output_ids": [7, 8, 9],
+}
 PC_RECORD = config.TRIAL_DIR / smoke.CELL.id / config.LOCAL_PROMPT / "dish_1556575327.json"
 
 
@@ -53,6 +63,9 @@ def answer_for(record: dict, key: str) -> dict:
         "generate_ms": 3500.0,
         "started_utc": "2026-12-04T00:00:00+00:00",
         "text_hex": text[len(PREFIX) :].encode().hex(),
+        "batch_pos_max": [-1, 4, 9],
+        "prompt_ids": [*BEFORE, -1, -1, -1, *AFTER],
+        "output_ids": [7, 8, 9],
     }
 
 
@@ -79,16 +92,26 @@ def test_records_equal_to_the_pc_records_are_counted_equal(
     tmp_path: Path, two_calls: tuple[Path, list[dict]]
 ) -> None:
     images, answers = two_calls
-    lines = smoke.write_records("gpu", images, FIXTURE, answers, tmp_path / "out")
+    lines, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
+    )
     assert lines == [
         "gpu: 2 calls; status ok 2",
         "input tokens: 417 in 2",
-        "equal to the PC trial record (text bytes, stop reason, tokens): 2 of 2",
+        "equal to the PC trial record (reply bytes, stop reason, tokens; prompt, batches, prompt "
+        "token ids; output token ids of dish_a): 2 of 2",
         "dish_a and dish_a-2: equal",
         "seconds per call: mean 5.5, max 5.5",
     ]
+    assert failures == []
     record = json.loads((tmp_path / "out" / "dish_a-2.json").read_text())
     pc = json.loads(PC_RECORD.read_text())
+    # Measured from eval/prompts, not copied from the PC record.
+    assert (record["prompt_id"], record["prompt_sha256"]) == (
+        "p2",
+        sha256((config.PROMPTS_DIR / "p2.txt").read_bytes()),
+    )
+    assert record["prompt_sha256"] == pc["prompt_sha256"]
     pc_text = pc["response"]["content"][0]["text"]
     assert record["response"]["content"] == [{"type": "text", "text": pc_text}]
     assert (record["model"], record["dish_id"], record["runtime"]["device"]) == (
@@ -108,9 +131,81 @@ def test_a_changed_byte_is_counted_and_named(
     text = bytearray.fromhex(answers[1]["text_hex"])
     text[5] ^= 1
     answers[1]["text_hex"] = text.hex()
-    lines = smoke.write_records("cpu", images, FIXTURE, answers, tmp_path / "out")
-    assert lines[2].endswith(": 1 of 2; differ: dish_a-2")
+    lines, failures = smoke.write_records(
+        "cpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
+    )
+    assert lines[2].endswith(": 1 of 2; differ: dish_a-2 (reply)")
     assert lines[3] == "dish_a and dish_a-2: differ"
+    assert failures == []
+
+
+def test_other_output_ids_of_the_fixture_dish_are_counted(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    answers[0]["output_ids"] = [7, 8, 10]
+    answers[1]["output_ids"] = [1]  # not the fixture's call, so not compared
+    lines, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
+    )
+    assert lines[2].endswith(": 1 of 2; differ: dish_a (output token ids differ from the server's)")
+    assert failures == []
+
+
+def test_other_batches_or_prompt_ids_fail(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    answers[0]["batch_pos_max"] = [-1, 9]
+    answers[1]["prompt_ids"] = [*BEFORE, -1, -1, -1, 20, 22]
+    lines, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
+    )
+    assert failures == [
+        "dish_a: batches [-1, 9] != [-1, 4, 9]",
+        "dish_a-2: prompt token ids differ from the server's tokenization of the text",
+    ]
+    assert lines[2].endswith(
+        ": 0 of 2; differ: dish_a (batches [-1, 9] != [-1, 4, 9]), "
+        "dish_a-2 (prompt token ids differ from the server's tokenization "
+        "of the text)"
+    )
+    (tmp_path / "answers.jsonl").write_text("".join(json.dumps(a) + "\n" for a in answers))
+    (tmp_path / "fixture.json").write_text(json.dumps(FIXTURE))
+    (tmp_path / "prompt.txt").write_bytes(PROMPT.encode())
+    args = ["--images", str(images), "--fixture", str(tmp_path / "fixture.json")]
+    args += ["--prompt", str(tmp_path / "prompt.txt"), "--answers", str(tmp_path / "answers.jsonl")]
+    assert smoke.main(["records", "--device", "gpu", *args, "--out", str(tmp_path / "o")]) == 1
+
+
+def test_a_pc_record_with_another_prompt_fails(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    calls = smoke.trial_calls()
+    for _, _, path in calls:
+        record = json.loads(path.read_text())
+        path.write_text(json.dumps({**record, "prompt_sha256": "0" * 64}))
+    _, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
+    )
+    assert len(failures) == 2
+    assert failures[0].startswith("dish_a: prompt ('p2', ")
+
+
+def test_a_prompt_file_other_than_the_fixtures_is_refused(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    with pytest.raises(ValueError, match="equal the fixture's prompt"):
+        smoke.write_records(
+            "gpu", images, FIXTURE, PROMPT.encode() + b" ", answers, tmp_path / "out"
+        )
+    without_p2 = {**FIXTURE, "prompt": PROMPT.replace(P2, "Describe the plate.")}
+    with pytest.raises(ValueError, match="p2.txt in the fixture's prompt"):
+        smoke.write_records(
+            "gpu", images, without_p2, without_p2["prompt"].encode(), answers, tmp_path / "out"
+        )
 
 
 def test_answers_out_of_order_are_refused(
@@ -118,7 +213,9 @@ def test_answers_out_of_order_are_refused(
 ) -> None:
     images, answers = two_calls
     with pytest.raises(ValueError, match="expected answers for"):
-        smoke.write_records("cpu", images, FIXTURE, answers[::-1], tmp_path / "out")
+        smoke.write_records(
+            "cpu", images, FIXTURE, PROMPT.encode(), answers[::-1], tmp_path / "out"
+        )
 
 
 def test_an_image_with_other_bytes_is_refused(

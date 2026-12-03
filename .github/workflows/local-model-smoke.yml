@@ -4,8 +4,9 @@ name: Local model smoke run
 # answers the trial of qwen3.5-4b-q4_k_m-a3 (10 dishes, then the first again) on the CPU and then
 # on the GPU, with the files of amendment 1. The records and counts against the PC records are the
 # job's artifacts; nothing is committed and nothing is uploaded elsewhere. Started by hand only.
-# The job fails when a run fails or its log shows the layers or the image encoder on another
-# device than the one the run is named for.
+# The job fails when a run fails, when its log shows the layers or the image encoder on another
+# device than the one the run is named for, or when the prompt, the batches or the prompt token ids
+# differ from the PC's (smoke.py); replies that differ from the PC's are counted, not failed.
 # The runner's CPU and GPU are not the phone's: the run shows whether the calls work there and how
 # far the replies move from the PC's.
 
@@ -127,10 +128,11 @@ jobs:
             fi
             # A "gpu" run that fell back to the CPU, or a "cpu" run on Metal, fails the job.
             python3 -m plate_eval.smoke placement --device "$device" --log "$out/$device.log" 2>&1 \
-              || echo "$device" >> "$out/wrong-device"
+              || echo "$device placement" >> "$out/failed-checks"
             python3 -m plate_eval.smoke records --device "$device" --images "$RUNNER_TEMP/images" \
-              --fixture App/LocalModel/Fixtures/fixture.json --answers "$out/$device.jsonl" \
-              --out "$out/records/$device"
+              --fixture App/LocalModel/Fixtures/fixture.json --prompt App/LocalModel/Fixtures/prompt.txt \
+              --answers "$out/$device.jsonl" --out "$out/records/$device" 2>&1 \
+              || echo "$device records" >> "$out/failed-checks"
             echo "peak RSS: $(awk '/maximum resident set size/ { print $1 }' "$out/$device.stderr") bytes"
             # Where the layers and the image encoder ran, and how the graph was split between devices.
             grep -E 'flash attention|graph splits|offloaded|mtmd_backends: using|GPU name' \
@@ -155,7 +157,7 @@ jobs:
               exit 1
             fi
           done
-          if [ -e "$RUNNER_TEMP/smoke/wrong-device" ]; then
-            echo "error: expected each run on the device it names; the log shows otherwise for: $(tr '\n' ' ' < "$RUNNER_TEMP/smoke/wrong-device")" >&2
+          if [ -e "$RUNNER_TEMP/smoke/failed-checks" ]; then
+            echo "error: expected every check to pass; failed (see the summary): $(tr '\n' ',' < "$RUNNER_TEMP/smoke/failed-checks")" >&2
             exit 1
           fi

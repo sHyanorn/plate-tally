@@ -27,7 +27,7 @@ from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, data, local, runner, sampler
+from plate_eval import answer_checks, config, data, local, runner, sampler
 from plate_eval.data import sha256
 
 CELL = config.QWEN_A3_CELL
@@ -232,7 +232,6 @@ def compare(fixture_data: dict, todo: local.Todo, answers: list[dict]) -> tuple[
         raise ValueError(
             f"expected answers for {[key for key, _, _ in todo]}, got {[a['key'] for a in answers]}"
         )
-    before, after = fixture_data["text_part_ids"]
     lines, n_differ = [], 0
     equal = dict.fromkeys(FIELDS, 0)
     for answer, (key, _, record_path) in zip(answers, todo, strict=True):
@@ -244,14 +243,8 @@ def compare(fixture_data: dict, todo: local.Todo, answers: list[dict]) -> tuple[
         if "content" in problems:
             offset = first_difference(want["content"], got["content"])
             problems[0] = f"content (first difference at byte {offset})"
-        if answer["batch_pos_max"] != fixture_data["batch_pos_max"]:
-            problems.append(f"batches {answer['batch_pos_max']} != {fixture_data['batch_pos_max']}")
-        ids = answer["prompt_ids"]
-        text_after = ids[len(ids) - ids[::-1].index(-1) :]  # after the last image token
-        if ids[: len(before)] != before or text_after[len(text_after) - len(after) :] != after:
-            problems.append("prompt token ids differ from the server's tokenization of the text")
-        if key == fixture_data["dish_id"] and answer["output_ids"] != fixture_data["output_ids"]:
-            problems.append("output token ids differ from the server's")
+        problems += answer_checks.input_problems(fixture_data, answer)
+        problems += answer_checks.output_problems(fixture_data, key, answer)
         if problems:
             n_differ += 1
             lines.append(f"  {key}: {'; '.join(problems)}")
