@@ -177,3 +177,55 @@ Everything else in the protocol and in amendment 1: the models and their files, 
 - How many of the 300 dishes an ended cell would have answered `ok` is not measured; the results show only that 16 of its first N records were not `ok`.
 - A cell that ends before its 20th record is never checked by rule 3. Rule 6 pauses the run before a later cell when the ended cell has an `error`, `refusal` or `substituted` record; when the ended cell is the last one, the run ends without a pause, and these records show only in its counts per status.
 - If the run is interrupted after the record that ends a cell is written and before rule 6 is checked on it, rule 6 is not checked for that cell, as a resumed run does not check it again; rule 4 has the same gap in amendment 1.
+
+## Amendment 3: Qwen3.5-4B with a leading empty thinking block removed
+
+Registered: 2026-12-03 (UTC). Approved by the owner: 2026-12-03 (UTC).
+
+### What had been seen
+
+The results of the four registered cells and of the two cells of amendment 1, and the report of amendment 1's trial, had been seen. `qwen3.5-4b-q4_k_m` ended under amendment 2 after 16 records, on the first 16 dishes of `eval/sample_ids.txt`, all `invalid` with reason `not_json`; its bar is not met (D022). After the run had ended, the form of its 16 run replies and 11 trial replies was checked, as D022 records: each is one text block that begins with `<think>`, two line feeds, `</think>` and two line feeds, followed by a fenced JSON object. With that block removed, all 16 run replies and all 11 trial replies pass the P2 rules. Their predicted totals were not kept, and when this amendment was written no kcal error of any reply of this model had been computed. So 16 of the 300 sample dishes already have replies of this model, under the settings of amendment 1, recorded and classified under the registered handling.
+
+### Question
+
+With the files, runtime, flags and request settings of amendment 1 and the response handling below, does Qwen3.5-4B meet the bar of amendment 1? One cell is added: `qwen3.5-4b-q4_k_m-a3`.
+
+### The cell
+
+`qwen3.5-4b-q4_k_m-a3` is `qwen3.5-4b-q4_k_m` of amendment 1 under a new cell id: the same two model files, checked by their SHA-256 before the first call; llama.cpp b12927 with the server flags of amendment 1 and the cell id as `--alias`; the request of amendment 1 with the cell id as `model` (prompt P2, `max_tokens` 600, `temperature` 0, `top_k` 1, a timeout of 600 seconds, one call at a time); the same 300 dishes and images, checked as amendment 1 says; the same metrics, bootstrap draws and bar, with M = 30 kcal, against `claude-sonnet-5-5` with P2. Its response handling differs from that of `qwen3.5-4b-q4_k_m` by the step below.
+
+### Response handling
+
+From this amendment on, the response handling of every cell but `qwen3.5-4b-q4_k_m` has one more step: the four registered cells, `gemma-4-e2b-it-q4_0` and this cell. It comes after the checks for an API error, another model, a refusal and the stop reason `max_tokens`, and before the text is stripped. The text blocks of the response are joined with no separator, as the protocol says. If the joined text begins, at its first character, with `<think>`, then zero or more whitespace characters, then `</think>`, that block and any of these whitespace characters directly after it are removed. Whitespace here means four characters: space (U+0020), tab (U+0009), line feed (U+000A) and carriage return (U+000D). The tags match only as written, in lower case. At most one block is removed. A text that does not begin this way, including one with any other character between the two tags, is left as it is. The rest then goes through the registered handling: it is stripped as the protocol says (the four characters above define only the step), one surrounding fence is accepted, and it must be one JSON object that passes the rules of its prompt. Nothing else in the reply is removed or repaired. A reply that holds only the block is `invalid` with reason `empty_text`. R is the number of a cell's records whose status was derived from their text and from which a block was removed.
+
+### Change from the protocol and amendment 1
+
+The protocol says: "A change to response handling after any call is an amendment that applies to all four cells, and the scores under the registered handling are published beside the scores under the amended handling." Calls have been made, so the step applies to the four registered cells, and to `gemma-4-e2b-it-q4_0`, which took the protocol's handling unchanged. It removes nothing from their records: none of their 1,511 records in `eval/raw` and `eval/trial` contains `<think>`. Their scores under the step therefore equal those under the registered handling, and the results section states this.
+
+`qwen3.5-4b-q4_k_m` is a cell of amendment 1, not one of the protocol's four. It has ended under amendment 2, makes no further call and keeps the registered handling; its results under it stand beside this cell's. Under the step its 16 records would pass the P2 rules, K would fall from 16 to 0, and the cell would no longer have ended: it would resume at its 17th dish, against amendment 2 and on 16 replies whose form had been seen, or stay at 16 records, undecided under the bar; and the kcal errors of those 16 replies would be computed.
+
+### Order, trial and run files
+
+The cells of amendment 1 make no further call: `gemma-4-e2b-it-q4_0` has 300 records and `qwen3.5-4b-q4_k_m` has ended. This cell comes after them. After this amendment is on main and before this cell's first call on a sample dish, it runs its own trial as amendment 1 describes: the 10 trial dishes of amendment 1, then `dish_1556575327` a second time, 11 calls recorded in `eval/trial/qwen3.5-4b-q4_k_m-a3/p2/` and not scored; as in amendment 1, only the protocol's PNG check applies to their images. Its report and its stop are as amendment 1 states: if the mean seconds per call over its 11 calls, times 300, is above 43,200 seconds, or rule 5 stops it, no sample dish is called and the owner decides. The report also gives R. Then the run calls the sample dishes in the order of `eval/sample_ids.txt`, starting with the 16 dishes above, and records them in `eval/raw/qwen3.5-4b-q4_k_m-a3/p2/`. No record of another cell is reused.
+
+The trial and the run of this cell each have their own run file, `eval/trial/run-local-amendment-3.json` and `eval/raw/run-local-amendment-3.json`, with what amendment 1 lists for this cell and the SHA-256 of the texts of amendments 1, 2 and 3. The run files of amendment 1 are not changed. The reproduction commands of amendment 1, with the code of this amendment, run this trial and this run.
+
+### Stop rules and the end of the run
+
+Rules 1 and 3 to 5 apply as amendments 1 and 2 state them, and this cell adds 0 USD. The early end of amendment 2 with rule 6 applies to this cell as to the cells of amendment 1: the cell ends once more than 15 of its records are not `ok`. No cell follows it, so rule 6 does not pause the run after it. The run of this amendment ends when the cell has 300 records or has ended under amendment 2, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The bar of this cell is applied once that run has ended.
+
+### What is reported
+
+The cells of amendment 1 keep their records, scores and outcomes; `qwen3.5-4b-q4_k_m` stays not met. In the section of `docs/evaluation-results.md` on the local cells, this cell is one more row of each table, after `qwen3.5-4b-q4_k_m`, with its differences from `claude-sonnet-5-5` with P2 and its bar. The section states its handling, its R, the date of its run, and that the step removed no block from the records of the four registered cells and of `gemma-4-e2b-it-q4_0`. Its records, its trial records and its run files are published, whatever the result is.
+
+### What this amendment does not change
+
+The protocol and amendments 1 and 2, except the response handling as stated above; the records and outcomes of their cells; the model files, the runtime and its flags, the request settings, the prompts, the images, the statuses, the metrics and the bootstrap draws, the bar with M = 30 kcal and its limit of 15 records not `ok`, the stop rules and the reproduction commands.
+
+### Limits
+
+- The step was chosen after the form of this model's replies had been seen. In amendment 1's trial, its two replies to `dish_1556575327` were equal byte for byte, so its replies in this cell to the first 16 sample dishes can repeat the recorded ones. If they do, whether they pass the P2 rules after the step was known before the run; their kcal errors were not.
+- Whether the model or the runtime's chat template produces the empty block is not determined.
+- A reply with text inside the block, or with any character before it, whitespace included, fails as registered.
+- This is a second measurement of Qwen3.5-4B against the same bar, at 95% and with no correction for the added comparison.
+- The limits of amendment 1 hold.
