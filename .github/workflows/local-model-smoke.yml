@@ -1,14 +1,19 @@
 name: Local model smoke run
 
 # M5.5: the client of App/LocalModel, linked to the macOS slice of the llama.cpp b12927 release,
-# answers the trial of qwen3.5-4b-q4_k_m-a3 (10 dishes, then the first again) on the CPU and then
-# on the GPU, with the files of amendment 1. The records and counts against the PC records are the
-# job's artifacts; nothing is committed and nothing is uploaded elsewhere. Started by hand only.
-# The job fails when a run fails, when its log shows the layers or the image encoder on another
-# device than the one the run is named for, or when the prompt, the batches or the prompt token ids
-# differ from the PC's (smoke.py); replies that differ from the PC's are counted, not failed.
-# The runner's CPU and GPU are not the phone's: the run shows whether the calls work there and how
-# far the replies move from the PC's.
+# answers the trial of qwen3.5-4b-q4_k_m-a3 with the files of amendment 1, in two jobs on one
+# runner at a time. The GPU job goes first with the longer limit and answers all 11 calls (10
+# dishes, then the first again), since the phone question needs the GPU path. The CPU job then
+# answers the first 2 dishes only, to show the CPU path works on the runner: run 47171945888 took
+# 7 to 12 minutes per CPU call and hit its 60-minute limit after 6 of 11. Each job writes and
+# uploads its own records, also when its run stops at the step's limit (then with the calls it
+# finished). The records and counts against the PC records are the artifacts; nothing is committed
+# and nothing is uploaded elsewhere. Started by hand only.
+# A job fails when its run fails or stops early, when its log shows the layers or the image
+# encoder on another device than the one the job is named for, or when the prompt, the batches or
+# the prompt token ids differ from the PC's (smoke.py); replies that differ from the PC's are
+# counted, not failed. The runner's CPU and GPU are not the phone's: the run shows whether the
+# calls work there and how far the replies move from the PC's.
 
 on:
   workflow_dispatch:
@@ -35,9 +40,27 @@ env:
 
 jobs:
   smoke:
-    name: Local model on the hosted runner
+    name: Local model on the hosted runner (${{ matrix.device }})
     runs-on: macos-26
-    timeout-minutes: 60
+    # Jobs are created in the order of the matrix, and max-parallel 1 starts the next one when the
+    # previous ends, whatever its result. The run step's limit leaves time to write and upload.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - device: gpu
+            calls: 11
+            job_minutes: 90
+            run_minutes: 80
+          - device: cpu
+            calls: 2
+            job_minutes: 60
+            run_minutes: 50
+    timeout-minutes: ${{ matrix.job_minutes }}
+    env:
+      DEVICE: ${{ matrix.device }}
+      CALLS: ${{ matrix.calls }}
     steps:
       # No step needs the token after the checkout, and third-party code runs in this job.
       - name: Check out
@@ -84,11 +107,12 @@ jobs:
       - name: Download the trial images
         run: |
           mkdir -p "$RUNNER_TEMP/images" "$RUNNER_TEMP/smoke"
-          python3 -m plate_eval.smoke images > "$RUNNER_TEMP/image-urls.tsv"
+          python3 -m plate_eval.smoke images --count "$CALLS" > "$RUNNER_TEMP/image-urls.tsv"
           while IFS="$(printf '\t')" read -r dish url; do
             curl --fail --silent --show-error --location --output "$RUNNER_TEMP/images/$dish.png" "$url"
           done < "$RUNNER_TEMP/image-urls.tsv"
-          python3 -m plate_eval.smoke calls --images "$RUNNER_TEMP/images" --out "$RUNNER_TEMP/smoke/calls.tsv"
+          python3 -m plate_eval.smoke calls --count "$CALLS" --images "$RUNNER_TEMP/images" \
+            --out "$RUNNER_TEMP/smoke/calls.tsv"
 
       - name: Build the client
         run: |
@@ -98,68 +122,70 @@ jobs:
             App/LocalModel/Sources/LocalModel/local_model.c App/LocalModel/Tools/check.c \
             -framework llama -Wl,-rpath,"$LLAMA_FRAMEWORKS" -o "$RUNNER_TEMP/check"
 
-      # Both runs go ahead whatever the other gives; a failed run fails the job in the last step.
-      - name: Run on the CPU, then on the GPU
+      # The client writes each answer when it is done, so a run stopped at the step's limit leaves
+      # the calls it finished; the next step writes them. Its exit code goes to a file for that step.
+      - name: Run the client
+        id: run
+        timeout-minutes: ${{ matrix.run_minutes }}
         run: |
           out="$RUNNER_TEMP/smoke"
-          run() {
-            device=$1
-            shift
-            date -u
-            set +e
-            /usr/bin/time -l "$RUNNER_TEMP/check" "$@" --log "$out/$device.log" \
-              "$RUNNER_TEMP/models/$MODEL_FILE" "$RUNNER_TEMP/models/$MMPROJ_FILE" - \
-              App/LocalModel/Fixtures/prompt.txt "$out/calls.tsv" "$out/$device.jsonl" \
-              2> "$out/$device.stderr"
-            echo $? > "$out/$device.exit"
-            set -e
-            echo "$device: check exited $(cat "$out/$device.exit")"
-            grep -v '^ ' "$out/$device.stderr" || true
-          }
-          run cpu --cpu
-          run gpu
+          flags=()
+          if [ "$DEVICE" = cpu ]; then
+            flags=(--cpu)
+          fi
+          date -u
+          set +e
+          /usr/bin/time -l "$RUNNER_TEMP/check" "${flags[@]}" --log "$out/$DEVICE.log" \
+            "$RUNNER_TEMP/models/$MODEL_FILE" "$RUNNER_TEMP/models/$MMPROJ_FILE" - \
+            App/LocalModel/Fixtures/prompt.txt "$out/calls.tsv" "$out/$DEVICE.jsonl" \
+            2> "$out/$DEVICE.stderr"
+          echo $? > "$out/$DEVICE.exit"
+          set -e
+          echo "$DEVICE: check exited $(cat "$out/$DEVICE.exit")"
+          grep -v '^ ' "$out/$DEVICE.stderr" || true
           date -u
 
+      # Also after the run step failed or hit its limit: the answers it finished become records.
       - name: Write the records and the summary
+        if: always() && steps.run.outcome != 'skipped'
         run: |
           out="$RUNNER_TEMP/smoke"
-          for device in cpu gpu; do
-            echo "## $device"
-            if [ "$(cat "$out/$device.exit")" != 0 ]; then
-              echo "check exited $(cat "$out/$device.exit"): $(grep -v '^ ' "$out/$device.stderr" | tail -n 1)"
-              continue
+          touch "$out/$DEVICE.jsonl" "$out/$DEVICE.log" "$out/$DEVICE.stderr"
+          {
+            echo "## $DEVICE"
+            if [ ! -e "$out/$DEVICE.exit" ]; then
+              echo "check did not finish: the run step stopped at its limit or was cancelled"
+              echo "$DEVICE run did not finish" >> "$out/failed-checks"
+            elif [ "$(cat "$out/$DEVICE.exit")" != 0 ]; then
+              echo "check exited $(cat "$out/$DEVICE.exit"): $(grep -v '^ ' "$out/$DEVICE.stderr" | tail -n 1)"
+              echo "$DEVICE run exited $(cat "$out/$DEVICE.exit")" >> "$out/failed-checks"
             fi
             # A "gpu" run that fell back to the CPU, or a "cpu" run on Metal, fails the job.
-            python3 -m plate_eval.smoke placement --device "$device" --log "$out/$device.log" 2>&1 \
-              || echo "$device placement" >> "$out/failed-checks"
-            python3 -m plate_eval.smoke records --device "$device" --images "$RUNNER_TEMP/images" \
-              --fixture App/LocalModel/Fixtures/fixture.json --prompt App/LocalModel/Fixtures/prompt.txt \
-              --answers "$out/$device.jsonl" --out "$out/records/$device" 2>&1 \
-              || echo "$device records" >> "$out/failed-checks"
-            echo "peak RSS: $(awk '/maximum resident set size/ { print $1 }' "$out/$device.stderr") bytes"
+            python3 -m plate_eval.smoke placement --device "$DEVICE" --log "$out/$DEVICE.log" 2>&1 \
+              || echo "$DEVICE placement" >> "$out/failed-checks"
+            python3 -m plate_eval.smoke records --count "$CALLS" --device "$DEVICE" \
+              --images "$RUNNER_TEMP/images" --fixture App/LocalModel/Fixtures/fixture.json \
+              --prompt App/LocalModel/Fixtures/prompt.txt --answers "$out/$DEVICE.jsonl" \
+              --out "$out/records/$DEVICE" 2>&1 \
+              || echo "$DEVICE records" >> "$out/failed-checks"
+            echo "peak RSS: $(awk '/maximum resident set size/ { print $1 }' "$out/$DEVICE.stderr") bytes"
             # Where the layers and the image encoder ran, and how the graph was split between devices.
             grep -E 'flash attention|graph splits|offloaded|mtmd_backends: using|GPU name' \
-              "$out/$device.log" | sort | uniq -c || true
-          done | tee "$out/summary.txt"
+              "$out/$DEVICE.log" | sort | uniq -c || true
+          } | tee "$out/summary.txt"
           { echo '```'; cat "$out/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the records, answers and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: local-model-smoke
+          name: local-model-smoke-${{ matrix.device }}
           path: ${{ runner.temp }}/smoke
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Fail if a run failed
+      - name: Fail if a check failed
         run: |
-          for device in cpu gpu; do
-            if [ "$(cat "$RUNNER_TEMP/smoke/$device.exit")" != 0 ]; then
-              echo "error: the $device run exited $(cat "$RUNNER_TEMP/smoke/$device.exit"), expected 0" >&2
-              exit 1
-            fi
-          done
           if [ -e "$RUNNER_TEMP/smoke/failed-checks" ]; then
             echo "error: expected every check to pass; failed (see the summary): $(tr '\n' ',' < "$RUNNER_TEMP/smoke/failed-checks")" >&2
             exit 1

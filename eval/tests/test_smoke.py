@@ -29,6 +29,7 @@ PC_RECORD = config.TRIAL_DIR / smoke.CELL.id / config.LOCAL_PROMPT / "dish_15565
 
 def test_trial_calls_are_the_trial_sessions() -> None:
     assert smoke.trial_calls() == local.trial_todo(config.QWEN_A3_CELL)
+    assert smoke.trial_calls(2) == local.trial_todo(config.QWEN_A3_CELL)[:2]
 
 
 def test_the_module_needs_no_package_beyond_the_standard_library() -> None:
@@ -46,6 +47,7 @@ def test_image_urls_name_each_trial_dish_once() -> None:
         "dish_1556575327",
         config.BASE_URL + "imagery/realsense_overhead/dish_1556575327/rgb.png",
     )
+    assert smoke.image_urls(2) == urls[:2]
 
 
 def answer_for(record: dict, key: str) -> dict:
@@ -84,7 +86,7 @@ def two_calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, li
         path.write_text(json.dumps(record))
         calls.append((key, "dish_a", path))
         answers.append(answer_for(record, key))
-    monkeypatch.setattr(smoke, "trial_calls", lambda: calls)
+    monkeypatch.setattr(smoke, "trial_calls", lambda count=None: calls[:count])
     return images, answers
 
 
@@ -96,7 +98,7 @@ def test_records_equal_to_the_pc_records_are_counted_equal(
         "gpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out"
     )
     assert lines == [
-        "gpu: 2 calls; status ok 2",
+        "gpu: 2 of 2 calls answered; status ok 2",
         "input tokens: 417 in 2",
         "equal to the PC trial record (reply bytes, stop reason, tokens; prompt, batches, prompt "
         "token ids; output token ids of dish_a): 2 of 2",
@@ -122,6 +124,40 @@ def test_records_equal_to_the_pc_records_are_counted_equal(
     # Amendment 3's handling applies, as to the PC record.
     assert parse.classify(record) == parse.classify(pc)
     assert parse.classify(record).block_removed
+
+
+def test_a_run_stopped_by_its_time_limit_writes_what_it_answered_and_fails(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    lines, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), answers[:1], tmp_path / "out"
+    )
+    assert lines[0] == "gpu: 1 of 2 calls answered; status ok 1"
+    assert lines[2].endswith(": 1 of 1")
+    assert not any(" and dish_a-2: " in line for line in lines)  # the repeat was not answered
+    assert failures == ["answered 1 of 2 calls"]
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["dish_a.json"]
+    lines, failures = smoke.write_records(
+        "gpu", images, FIXTURE, PROMPT.encode(), [], tmp_path / "none"
+    )
+    assert (lines, failures) == (["gpu: 0 of 2 calls answered"], ["answered 0 of 2 calls"])
+
+
+def test_a_count_takes_the_first_calls_only(
+    tmp_path: Path, two_calls: tuple[Path, list[dict]]
+) -> None:
+    images, answers = two_calls
+    assert smoke.write_calls(images, tmp_path / "calls.tsv", count=1) == 1
+    lines, failures = smoke.write_records(
+        "cpu", images, FIXTURE, PROMPT.encode(), answers[:1], tmp_path / "out", count=1
+    )
+    assert lines[0] == "cpu: 1 of 1 calls answered; status ok 1"
+    assert failures == []
+    with pytest.raises(ValueError, match="expected answers for"):
+        smoke.write_records(
+            "cpu", images, FIXTURE, PROMPT.encode(), answers, tmp_path / "out", count=1
+        )
 
 
 def test_a_changed_byte_is_counted_and_named(

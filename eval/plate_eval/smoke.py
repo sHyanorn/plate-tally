@@ -1,17 +1,20 @@
 """M5.5: the local client on the hosted macOS runner, on the trial dishes of qwen3.5-4b-q4_k_m-a3.
 
-    python3 -m plate_eval.smoke images
-    python3 -m plate_eval.smoke calls --images DIR --out FILE
-    python3 -m plate_eval.smoke records --device cpu|gpu --images DIR --fixture FILE \
+    python3 -m plate_eval.smoke images [--count N]
+    python3 -m plate_eval.smoke calls [--count N] --images DIR --out FILE
+    python3 -m plate_eval.smoke records [--count N] --device cpu|gpu --images DIR --fixture FILE \
         --prompt FILE --answers FILE --out DIR
     python3 -m plate_eval.smoke placement --device cpu|gpu --log FILE
 
-images: one "dish id<TAB>URL" line per trial dish, for the job to download. calls: the client's call
-list in the order of the trial session, each image refused unless its SHA-256 is the one in its PC
-record. records: the client's answers as records in the format of eval/trial, one file per call,
-and counts against the PC records in what the PC reproduction (M5.3) checked; no reply text is
+--count N takes the first N calls of the trial session (all 11 when left out). images: one
+"dish id<TAB>URL" line per trial dish, for the job to download. calls: the client's call list in
+the order of the trial session, each image refused unless its SHA-256 is the one in its PC record.
+records: the client's answers as records in the format of eval/trial, one file per call, and
+counts against the PC records in what the PC reproduction (M5.3) checked; no reply text is
 printed. It refuses a prompt file other than the fixture's, and exits 1 when the prompt, the
-client's batches or its prompt token ids differ from the PC's, since none depends on the device.
+client's batches or its prompt token ids differ from the PC's, since none depends on the device,
+or when the client answered fewer calls than the list holds (a run stopped by its time limit
+leaves the answers it finished, and those are still written and counted).
 placement: exit 1 unless the client's log shows every layer and the image encoder on the device
 the run is named for. Only the standard library and the modules that need nothing else are
 imported: the runner has Python but no uv and no SDK."""
@@ -38,18 +41,19 @@ ENCODER = re.compile(r"^mtmd_backends: using (\S+) backend$", re.M)
 METAL = re.compile(r"MTL\d+")  # ggml-metal-device.m 1316
 
 
-def trial_calls() -> list[Call]:
-    """local.trial_todo of the cell without the SDK it imports: each trial dish, the first again."""
+def trial_calls(count: int | None = None) -> list[Call]:
+    """local.trial_todo of the cell without the SDK it imports: each trial dish, the first again;
+    the first count of these when count is given."""
     sample = set(sampler.read_ids(config.SAMPLE_FILE))
     pool = sorted(sampler.read_ids(config.POOL_FILE))
     ids = [d for d in pool if d not in sample][: config.TRIAL_SIZE]
     keys = [(d, d) for d in ids] + [(ids[0] + config.TRIAL_REPEAT, ids[0])]
     root = config.TRIAL_DIR / CELL.id / config.LOCAL_PROMPT
-    return [(key, dish_id, root / f"{key}.json") for key, dish_id in keys]
+    return [(key, dish_id, root / f"{key}.json") for key, dish_id in keys][:count]
 
 
-def image_urls() -> list[tuple[str, str]]:
-    dish_ids = dict.fromkeys(dish_id for _, dish_id, _ in trial_calls())
+def image_urls(count: int | None = None) -> list[tuple[str, str]]:
+    dish_ids = dict.fromkeys(dish_id for _, dish_id, _ in trial_calls(count))
     return [(d, config.BASE_URL + config.image_path(d)) for d in dish_ids]
 
 
@@ -61,9 +65,9 @@ def checked_image(images: Path, dish_id: str, expected_sha256: str) -> bytes:
     return content
 
 
-def write_calls(images: Path, out: Path) -> int:
+def write_calls(images: Path, out: Path, count: int | None = None) -> int:
     lines = []
-    for key, dish_id, record_path in trial_calls():
+    for key, dish_id, record_path in trial_calls(count):
         record = json.loads(record_path.read_text())
         checked_image(images, dish_id, record["image_sha256"])
         lines.append(f"{key}\t{images / f'{dish_id}.png'}\n")
@@ -171,19 +175,30 @@ def same_reply(a: dict, b: dict) -> bool:
 
 
 def write_records(
-    device: str, images: Path, fixture: dict, prompt: bytes, answers: list[dict], out: Path
+    device: str,
+    images: Path,
+    fixture: dict,
+    prompt: bytes,
+    answers: list[dict],
+    out: Path,
+    count: int | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Writes one record per call to out. Returns the summary lines and the failures: a prompt or
-    an input to the model that differs from the PC's."""
-    calls = trial_calls()
-    if [a["key"] for a in answers] != [key for key, _, _ in calls]:
+    """Writes one record per answered call to out. Returns the summary lines and the failures: a
+    prompt or an input to the model that differs from the PC's, or calls left unanswered."""
+    calls = trial_calls(count)
+    keys = [key for key, _, _ in calls]
+    if [a["key"] for a in answers] != keys[: len(answers)]:
         raise ValueError(
-            f"expected answers for {[k for k, _, _ in calls]}, got {[a['key'] for a in answers]}"
+            f"expected answers for the first of {keys}, got {[a['key'] for a in answers]}"
         )
     measured = prompt_of(fixture, prompt)
     out.mkdir(parents=True, exist_ok=True)
     records, statuses, differ, failures = {}, Counter(), [], []
-    for answer, (key, dish_id, pc_path) in zip(answers, calls, strict=True):
+    if len(answers) < len(calls):
+        failures.append(f"answered {len(answers)} of {len(calls)} calls")
+    if not answers:
+        return [f"{device}: 0 of {len(calls)} calls answered"], failures
+    for answer, (key, dish_id, pc_path) in zip(answers, calls[: len(answers)], strict=True):
         pc = json.loads(pc_path.read_text())
         image = checked_image(images, dish_id, pc["image_sha256"])
         record = make_record(answer, pc, image, fixture["reply_prefix"], measured, device)
@@ -201,27 +216,29 @@ def write_records(
         if problems:
             differ.append(f"{key} ({'; '.join(problems)})")
         failures += [f"{key}: {p}" for p in wrong_input]
-    first, again = calls[0][0], calls[-1][0]
-    repeat = "equal" if same_reply(records[first], records[again]) else "differ"
     seconds = [r["elapsed_s"] for r in records.values()]
     inputs = Counter(r["response"]["usage"]["input_tokens"] for r in records.values())
     n = len(records)
     lines = [
-        f"{device}: {n} calls; status {', '.join(f'{s} {c}' for s, c in sorted(statuses.items()))}",
+        f"{device}: {n} of {len(calls)} calls answered; status "
+        + ", ".join(f"{s} {c}" for s, c in sorted(statuses.items())),
         f"input tokens: {', '.join(f'{t} in {c}' for t, c in sorted(inputs.items()))}",
         "equal to the PC trial record (reply bytes, stop reason, tokens; prompt, batches, prompt "
         f"token ids; output token ids of {fixture['dish_id']}): {n - len(differ)} of {n}"
         + (f"; differ: {', '.join(differ)}" if differ else ""),
-        f"{first} and {again}: {repeat}",
-        f"seconds per call: mean {sum(seconds) / n:.1f}, max {max(seconds):.1f}",
     ]
+    first, again = keys[0], keys[0] + config.TRIAL_REPEAT
+    if again in records:
+        repeat = "equal" if same_reply(records[first], records[again]) else "differ"
+        lines.append(f"{first} and {again}: {repeat}")
+    lines.append(f"seconds per call: mean {sum(seconds) / n:.1f}, max {max(seconds):.1f}")
     return lines, failures
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="plate_eval.smoke")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("images", help="the trial dishes' image URLs")
+    i = commands.add_parser("images", help="the trial dishes' image URLs")
     c = commands.add_parser("calls", help="write the client's call list")
     c.add_argument("--images", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)
@@ -232,15 +249,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     r.add_argument("--prompt", type=Path, required=True)
     r.add_argument("--answers", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
+    for command in (i, c, r):
+        command.add_argument("--count", type=int, help="the first N calls of the trial session")
     p = commands.add_parser("placement", help="exit 1 unless the run used the device it names")
     p.add_argument("--device", choices=("cpu", "gpu"), required=True)
     p.add_argument("--log", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "images":
-        print("".join(f"{dish_id}\t{url}\n" for dish_id, url in image_urls()), end="")
+        print("".join(f"{dish_id}\t{url}\n" for dish_id, url in image_urls(args.count)), end="")
         return 0
     if args.command == "calls":
-        print(f"{write_calls(args.images, args.out)} calls written to {args.out}")
+        print(f"{write_calls(args.images, args.out, args.count)} calls written to {args.out}")
         return 0
     if args.command == "placement":
         problems = placement_problems(args.device, args.log.read_text(errors="replace"))
@@ -252,7 +271,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     answers = [json.loads(x) for x in args.answers.read_text().splitlines() if x.strip()]
     fixture = json.loads(args.fixture.read_text())
     lines, failures = write_records(
-        args.device, args.images, fixture, args.prompt.read_bytes(), answers, args.out
+        args.device, args.images, fixture, args.prompt.read_bytes(), answers, args.out, args.count
     )
     print("\n".join(lines))
     for failure in failures:
