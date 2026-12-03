@@ -840,6 +840,27 @@ def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_comput
     assert section.count(mae) == 2  # on its own valid dishes and on the common ones
 
 
+def test_the_local_section_heads_the_differences_on_common_dishes(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = workspace(30)
+    registered = registered_scores(ids)
+    local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+    write_records(GEMMA, ids, "ok")
+    write_records(QWEN, ids, "ok")
+    assert scorer.score() == 0
+    section = config.RESULTS_MD.read_text()[len(registered) :]
+    heading = (
+        f"\n### Differences from {SONNET} p2 on common dishes\n\n"
+        "On the dishes valid in both cells. Not part of the bar.\n\n"
+    )
+    assert section.count(heading) == 1
+    first, second = section.split(heading)
+    assert f"\n### Differences from {SONNET} p2\n" in first
+    assert second.startswith("| Comparison |")
+    assert f"| {GEMMA} minus {SONNET} (p2) | MAE (kcal) |" in second
+
+
 def test_run_local_dry_run_starts_nothing_and_uses_no_network(
     workspace: Callable[[int], list[str]],
     monkeypatch: pytest.MonkeyPatch,

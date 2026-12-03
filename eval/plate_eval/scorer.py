@@ -633,6 +633,8 @@ def local_markdown(
         "",
         *difference_table(diffs, NOT_COMPUTED),
         "",
+        f"### Differences from {sonnet} on common dishes",
+        "",
         "On the dishes valid in both cells. Not part of the bar.",
         "",
         *difference_table(common, NOT_COMPUTED),
