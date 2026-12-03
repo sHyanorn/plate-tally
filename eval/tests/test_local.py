@@ -744,6 +744,43 @@ def test_the_run_file_holds_the_hash_of_each_amendment(
     assert one.endswith(b"Text one.") and two.endswith(b"Text two.")
 
 
+def registered_scores(ids: list[str]) -> str:
+    """Reference energies, the four registered cells and their scores. Returns the markdown."""
+    rows = "".join(f"{dish_id},{50 + 100 * i}.0,1,1,1,1\n" for i, dish_id in enumerate(ids))
+    (config.CACHE_DIR / "dish_metadata_cafe1.csv").write_text(rows)
+    (config.CACHE_DIR / "dish_metadata_cafe2.csv").write_text("")
+    assert runner.run(FakeClient(), sleep=lambda s: None) == 0
+    assert scorer.score() == 0
+    return config.RESULTS_MD.read_text()
+
+
+def local_cells_table() -> dict[str, dict[str, str]]:
+    """cells_local.tsv by model."""
+    lines = (config.RESULTS_DIR / "cells_local.tsv").read_text().splitlines()
+    header = lines[0].split("\t")
+    table = [dict(zip(header, line.split("\t"), strict=True)) for line in lines[1:]]
+    return {c["model"]: c for c in table}
+
+
+def test_the_bar_stays_pending_while_a_cell_is_neither_complete_nor_ended(
+    workspace: Callable[[int], list[str]], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ids = workspace(30)
+    registered_scores(ids)
+    local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
+    write_records(GEMMA, ids[:16], "invalid")  # ended
+    write_records(QWEN, ids[:10], "ok")  # 10 of 30 records, none ended it
+    assert scorer.score() == 0
+    cells = local_cells_table()
+    assert (cells[GEMMA]["bar"], cells[QWEN]["bar"]) == ("pending", "pending")
+
+
+def test_amendment_2_left_the_hash_of_amendment_1_as_registered() -> None:
+    # The SHA-256 of amendment 1's section on main 5cd4789, before amendment 2 was appended.
+    registered = "d60e9531326c600f9a4283b7f14dddcc0b712eefbc61cec5d9cab17e50daa925"
+    assert sha256(local.amendment_text(config.AMENDMENT_HEADINGS["amendment-1"])) == registered
+
+
 def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_computed(
     workspace: Callable[[int], list[str]],
     tmp_path: Path,
@@ -751,22 +788,13 @@ def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_comput
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     ids = workspace(30)
-    rows = "".join(f"{dish_id},{50 + 100 * i}.0,1,1,1,1\n" for i, dish_id in enumerate(ids))
-    (config.CACHE_DIR / "dish_metadata_cafe1.csv").write_text(rows)
-    (config.CACHE_DIR / "dish_metadata_cafe2.csv").write_text("")
-    assert runner.run(FakeClient(), sleep=lambda s: None) == 0
-    assert scorer.score() == 0
-    registered = config.RESULTS_MD.read_text()
-
+    registered = registered_scores(ids)
     local_setup(tmp_path, monkeypatch, ids, sonnet_records=False)
     write_records(GEMMA, ids[:16], "invalid")
     write_records(QWEN, ids, "ok")
     assert scorer.score() == 0
 
-    lines = (config.RESULTS_DIR / "cells_local.tsv").read_text().splitlines()
-    header = lines[0].split("\t")
-    table = [dict(zip(header, line.split("\t"), strict=True)) for line in lines[1:]]
-    cells = {c["model"]: c for c in table}
+    cells = local_cells_table()
     assert (cells[GEMMA]["bar"], cells[GEMMA]["n_recorded"]) == ("not met", "16")
     assert cells[QWEN]["bar"] == "met"
     assert "bar not met, ended under amendment 2" in capsys.readouterr().out
