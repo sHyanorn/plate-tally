@@ -1,0 +1,152 @@
+name: Local model smoke run
+
+# M5.5: the client of App/LocalModel, linked to the macOS slice of the llama.cpp b12927 release,
+# answers the trial of qwen3.5-4b-q4_k_m-a3 (10 dishes, then the first again) on the CPU and then
+# on the GPU, with the files of amendment 1. The records and counts against the PC records are the
+# job's artifacts; nothing is committed and nothing is uploaded elsewhere. Started by hand only.
+# The runner's CPU and GPU are not the phone's: the run shows whether the calls work there and how
+# far the replies move from the PC's.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  LLAMA_XCFRAMEWORK_URL: https://github.com/ggml-org/llama.cpp/releases/download/b12927/llama-b12927-xcframework.zip
+  LLAMA_XCFRAMEWORK_SHA256: e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d
+  # Amendment 1: ggml-org/Qwen3.5-4B-GGUF at its pinned revision.
+  MODEL_BASE_URL: https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/resolve/8d43d974efc48399cb58957ad49c8b26bf5a109c
+  MODEL_FILE: Qwen3.5-4B-Q4_K_M.gguf
+  MODEL_SHA256: 217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14
+  MMPROJ_FILE: mmproj-Qwen3.5-4B-BF16.gguf
+  MMPROJ_SHA256: aebc8a348f0be53d0eb7efc28fd2a42aa224c800a6c83fc9d42d5b96c7fa47c0
+  # The eval package's modules that need only the standard library (eval/plate_eval/smoke.py).
+  PYTHONPATH: eval
+
+jobs:
+  smoke:
+    name: Local model on the hosted runner
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode and check Python
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "error: expected $XCODE_APP, saw: $(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort | tr '\n' ' ')" >&2
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
+          python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else "error: expected Python 3.12 or later (eval/pyproject.toml), saw " + sys.version)'
+          python3 --version
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+
+      - name: Download llama.cpp b12927
+        run: |
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/llama-xcframework.zip" "$LLAMA_XCFRAMEWORK_URL"
+          echo "$LLAMA_XCFRAMEWORK_SHA256  $RUNNER_TEMP/llama-xcframework.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/llama-xcframework.zip" -d "$RUNNER_TEMP/llama-release"
+          slice="$(find "$RUNNER_TEMP/llama-release" -type d -name llama.xcframework)/macos-arm64_x86_64"
+          if [ ! -e "$slice/llama.framework/llama" ]; then
+            echo "error: expected $slice/llama.framework/llama; the release zip holds:" >&2
+            find "$RUNNER_TEMP/llama-release" -maxdepth 3 >&2
+            exit 1
+          fi
+          echo "LLAMA_FRAMEWORKS=$slice" >> "$GITHUB_ENV"
+
+      - name: Download the model files
+        run: |
+          mkdir "$RUNNER_TEMP/models"
+          for pair in "$MODEL_FILE $MODEL_SHA256" "$MMPROJ_FILE $MMPROJ_SHA256"; do
+            set -- $pair
+            curl --fail --silent --show-error --location \
+              --output "$RUNNER_TEMP/models/$1" "$MODEL_BASE_URL/$1"
+            echo "$2  $RUNNER_TEMP/models/$1" | shasum -a 256 -c -
+          done
+
+      # Each image is checked against the SHA-256 in its PC record before the list is written.
+      - name: Download the trial images
+        run: |
+          mkdir -p "$RUNNER_TEMP/images" "$RUNNER_TEMP/smoke"
+          python3 -m plate_eval.smoke images > "$RUNNER_TEMP/image-urls.tsv"
+          while IFS="$(printf '\t')" read -r dish url; do
+            curl --fail --silent --show-error --location --output "$RUNNER_TEMP/images/$dish.png" "$url"
+          done < "$RUNNER_TEMP/image-urls.tsv"
+          python3 -m plate_eval.smoke calls --images "$RUNNER_TEMP/images" --out "$RUNNER_TEMP/smoke/calls.tsv"
+
+      - name: Build the client
+        run: |
+          clang --version | head -n 1
+          clang -std=c11 -O2 -Wall -Wextra -F "$LLAMA_FRAMEWORKS" \
+            -I App/LocalModel/Sources/LocalModel/include \
+            App/LocalModel/Sources/LocalModel/local_model.c App/LocalModel/Tools/check.c \
+            -framework llama -Wl,-rpath,"$LLAMA_FRAMEWORKS" -o "$RUNNER_TEMP/check"
+
+      # Both runs go ahead whatever the other gives; a failed run fails the job in the last step.
+      - name: Run on the CPU, then on the GPU
+        run: |
+          out="$RUNNER_TEMP/smoke"
+          run() {
+            device=$1
+            shift
+            date -u
+            set +e
+            /usr/bin/time -l "$RUNNER_TEMP/check" "$@" --log "$out/$device.log" \
+              "$RUNNER_TEMP/models/$MODEL_FILE" "$RUNNER_TEMP/models/$MMPROJ_FILE" - \
+              App/LocalModel/Fixtures/prompt.txt "$out/calls.tsv" "$out/$device.jsonl" \
+              2> "$out/$device.stderr"
+            echo $? > "$out/$device.exit"
+            set -e
+            echo "$device: check exited $(cat "$out/$device.exit")"
+            grep -v '^ ' "$out/$device.stderr" || true
+          }
+          run cpu --cpu
+          run gpu
+          date -u
+
+      - name: Write the records and the summary
+        run: |
+          out="$RUNNER_TEMP/smoke"
+          for device in cpu gpu; do
+            echo "## $device"
+            if [ "$(cat "$out/$device.exit")" != 0 ]; then
+              echo "check exited $(cat "$out/$device.exit"): $(grep -v '^ ' "$out/$device.stderr" | tail -n 1)"
+              continue
+            fi
+            python3 -m plate_eval.smoke records --device "$device" --images "$RUNNER_TEMP/images" \
+              --fixture App/LocalModel/Fixtures/fixture.json --answers "$out/$device.jsonl" \
+              --out "$out/records/$device"
+            echo "peak RSS: $(awk '/maximum resident set size/ { print $1 }' "$out/$device.stderr") bytes"
+            # Where the layers and the image encoder ran, and how the graph was split between devices.
+            grep -E 'flash attention|graph splits|offloaded|mtmd_backends: using|GPU name' \
+              "$out/$device.log" | sort | uniq -c || true
+          done | tee "$out/summary.txt"
+          { echo '```'; cat "$out/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the records, answers and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: local-model-smoke
+          path: ${{ runner.temp }}/smoke
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Fail if a run failed
+        run: |
+          for device in cpu gpu; do
+            if [ "$(cat "$RUNNER_TEMP/smoke/$device.exit")" != 0 ]; then
+              echo "error: the $device run exited $(cat "$RUNNER_TEMP/smoke/$device.exit"), expected 0" >&2
+              exit 1
+            fi
+          done

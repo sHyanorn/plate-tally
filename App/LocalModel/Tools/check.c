@@ -10,13 +10,14 @@
 // llama.cpp's log to FILE instead of stderr. Exit 0: every call answered; 1: a call failed;
 // 2: the model, the prompt or the list could not be read.
 
-#define _POSIX_C_SOURCE 200809L // strtok_r
+#define _POSIX_C_SOURCE 200809L // strtok_r, gmtime_r
 
 #include "local_model.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 enum { MAX_TOKENS = 600 }; // the protocol's max_tokens
 
@@ -63,10 +64,11 @@ static void put_ids(FILE *out, const char *name, const int32_t *ids, int32_t n) 
     fputc(']', out);
 }
 
-static void put_result(FILE *out, const char *key, const lm_result *r) {
+static void put_result(FILE *out, const char *key, const char *started_utc, const lm_result *r) {
     // Keys are dish ids and trial keys: letters, digits, '_' and '-', nothing to escape.
-    fprintf(out, "{\"key\":\"%s\",\"stop_reason\":\"%s\",\"prompt_tokens\":%d,\"output_tokens\":%d",
-            key, r->stop_reason, r->prompt_tokens, r->output_tokens);
+    fprintf(out, "{\"key\":\"%s\",\"started_utc\":\"%s\",\"stop_reason\":\"%s\"", key, started_utc,
+            r->stop_reason);
+    fprintf(out, ",\"prompt_tokens\":%d,\"output_tokens\":%d", r->prompt_tokens, r->output_tokens);
     fprintf(out, ",\"image_ms\":%.3f,\"prompt_ms\":%.3f,\"generate_ms\":%.3f", r->image_ms,
             r->prompt_ms, r->generate_ms);
     put_ids(out, "batch_pos_max", r->batch_pos_max, r->n_batches);
@@ -140,6 +142,10 @@ int main(int argc, char **argv) {
             status = 1;
             break;
         }
+        char started_utc[32];
+        const time_t now = time(NULL);
+        struct tm tm;
+        strftime(started_utc, sizeof(started_utc), "%Y-%m-%dT%H:%M:%S+00:00", gmtime_r(&now, &tm));
         lm_result r;
         const int rc = lm_run(m, (const uint8_t *)image, image_len, prompt, prompt_len, MAX_TOKENS,
                               &r, err, sizeof(err));
@@ -149,7 +155,7 @@ int main(int argc, char **argv) {
             status = 1;
             break;
         }
-        put_result(out, line, &r);
+        put_result(out, line, started_utc, &r);
         fprintf(stderr, "%s: %d prompt tokens, %d output tokens, %s, %.1f s\n", line,
                 r.prompt_tokens, r.output_tokens, r.stop_reason,
                 (r.prompt_ms + r.generate_ms) / 1000.0);

@@ -1,0 +1,176 @@
+"""M5.5: the local client on the hosted macOS runner, on the trial dishes of qwen3.5-4b-q4_k_m-a3.
+
+    python3 -m plate_eval.smoke images
+    python3 -m plate_eval.smoke calls --images DIR --out FILE
+    python3 -m plate_eval.smoke records --device cpu|gpu --images DIR --fixture FILE \
+        --answers FILE --out DIR
+
+images: one "dish id<TAB>URL" line per trial dish, for the job to download. calls: the client's call
+list in the order of the trial session, each image refused unless its SHA-256 is the one in its PC
+record. records: the client's answers as records in the format of eval/trial, one file per call,
+and counts against the PC records; no reply text is printed. Only the standard library and the
+modules that need nothing else are imported: the runner has Python but no uv and no SDK."""
+
+import argparse
+import json
+import sys
+from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+
+from plate_eval import config, data, parse, sampler
+
+CELL = config.QWEN_A3_CELL
+Call = tuple[str, str, Path]  # (record key, dish id, PC trial record)
+
+
+def trial_calls() -> list[Call]:
+    """local.trial_todo of the cell without the SDK it imports: each trial dish, the first again."""
+    sample = set(sampler.read_ids(config.SAMPLE_FILE))
+    pool = sorted(sampler.read_ids(config.POOL_FILE))
+    ids = [d for d in pool if d not in sample][: config.TRIAL_SIZE]
+    keys = [(d, d) for d in ids] + [(ids[0] + config.TRIAL_REPEAT, ids[0])]
+    root = config.TRIAL_DIR / CELL.id / config.LOCAL_PROMPT
+    return [(key, dish_id, root / f"{key}.json") for key, dish_id in keys]
+
+
+def image_urls() -> list[tuple[str, str]]:
+    dish_ids = dict.fromkeys(dish_id for _, dish_id, _ in trial_calls())
+    return [(d, config.BASE_URL + config.image_path(d)) for d in dish_ids]
+
+
+def checked_image(images: Path, dish_id: str, expected_sha256: str) -> bytes:
+    path = images / f"{dish_id}.png"
+    content = path.read_bytes()
+    if (found := data.sha256(content)) != expected_sha256:
+        raise ValueError(f"{path}: expected sha256 {expected_sha256}, got {found}")
+    return content
+
+
+def write_calls(images: Path, out: Path) -> int:
+    lines = []
+    for key, dish_id, record_path in trial_calls():
+        record = json.loads(record_path.read_text())
+        checked_image(images, dish_id, record["image_sha256"])
+        lines.append(f"{key}\t{images / f'{dish_id}.png'}\n")
+    out.write_text("".join(lines))
+    return len(lines)
+
+
+def make_record(answer: dict, pc: dict, image: bytes, reply_prefix: str, device: str) -> dict:
+    """The answer as llama-server would have recorded it: the reply starts with the empty thinking
+    block of the generation prompt (reproduce.py), and the token counts are the client's."""
+    width, height = data.png_size(image)
+    elapsed_ms = answer["prompt_ms"] + answer["generate_ms"]
+    text = reply_prefix + bytes.fromhex(answer["text_hex"]).decode()
+    return {
+        "dish_id": pc["dish_id"],
+        "model": CELL.id,
+        "prompt_id": pc["prompt_id"],
+        "prompt_sha256": pc["prompt_sha256"],
+        "image_sha256": data.sha256(image),
+        "image_width": width,
+        "image_height": height,
+        "request": None,  # the client takes the fixture's chat prompt, not an API request
+        "attempts": [],
+        "response": {
+            "model": CELL.id,
+            "content": [{"type": "text", "text": text}],
+            "stop_reason": answer["stop_reason"],
+            "usage": {
+                "input_tokens": answer["prompt_tokens"],
+                "output_tokens": answer["output_tokens"],
+            },
+            "timings": {
+                "prompt_n": answer["prompt_tokens"],
+                "prompt_ms": answer["prompt_ms"],
+                "predicted_n": answer["output_tokens"],
+                "predicted_ms": answer["generate_ms"],
+            },
+        },
+        "error": None,
+        "started_utc": answer["started_utc"],
+        "elapsed_s": round(elapsed_ms / 1000, 3),
+        "runtime": {
+            "client": "App/LocalModel",
+            "llama_cpp": config.LLAMA_CPP_RELEASE,
+            "device": device,
+            "image_ms": answer["image_ms"],
+        },
+    }
+
+
+def same_reply(a: dict, b: dict) -> bool:
+    """Equal in what the PC reproduction compared: text bytes, stop reason and token counts."""
+    ra, rb = a["response"], b["response"]
+    return (
+        parse.joined_text(ra["content"]).encode() == parse.joined_text(rb["content"]).encode()
+        and ra["stop_reason"] == rb["stop_reason"]
+        and ra["usage"]["input_tokens"] == rb["usage"]["input_tokens"]
+        and ra["usage"]["output_tokens"] == rb["usage"]["output_tokens"]
+    )
+
+
+def write_records(
+    device: str, images: Path, fixture: dict, answers: list[dict], out: Path
+) -> list[str]:
+    """Writes one record per call to out and returns the summary lines."""
+    calls = trial_calls()
+    if [a["key"] for a in answers] != [key for key, _, _ in calls]:
+        raise ValueError(
+            f"expected answers for {[k for k, _, _ in calls]}, got {[a['key'] for a in answers]}"
+        )
+    out.mkdir(parents=True, exist_ok=True)
+    records, statuses, differ = {}, Counter(), []
+    for answer, (key, dish_id, pc_path) in zip(answers, calls, strict=True):
+        pc = json.loads(pc_path.read_text())
+        image = checked_image(images, dish_id, pc["image_sha256"])
+        record = make_record(answer, pc, image, fixture["reply_prefix"], device)
+        (out / f"{key}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        records[key] = record
+        statuses[parse.classify(record).status] += 1
+        if not same_reply(record, pc):
+            differ.append(key)
+    first, again = calls[0][0], calls[-1][0]
+    repeat = "equal" if same_reply(records[first], records[again]) else "differ"
+    seconds = [r["elapsed_s"] for r in records.values()]
+    inputs = Counter(r["response"]["usage"]["input_tokens"] for r in records.values())
+    n = len(records)
+    return [
+        f"{device}: {n} calls; status {', '.join(f'{s} {c}' for s, c in sorted(statuses.items()))}",
+        f"input tokens: {', '.join(f'{t} in {c}' for t, c in sorted(inputs.items()))}",
+        f"equal to the PC trial record (text bytes, stop reason, tokens): {n - len(differ)} of {n}"
+        + (f"; differ: {', '.join(differ)}" if differ else ""),
+        f"{first} and {again}: {repeat}",
+        f"seconds per call: mean {sum(seconds) / n:.1f}, max {max(seconds):.1f}",
+    ]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="plate_eval.smoke")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("images", help="the trial dishes' image URLs")
+    c = commands.add_parser("calls", help="write the client's call list")
+    c.add_argument("--images", type=Path, required=True)
+    c.add_argument("--out", type=Path, required=True)
+    r = commands.add_parser("records", help="the client's answers as records, with counts")
+    r.add_argument("--device", choices=("cpu", "gpu"), required=True)
+    r.add_argument("--images", type=Path, required=True)
+    r.add_argument("--fixture", type=Path, required=True)
+    r.add_argument("--answers", type=Path, required=True)
+    r.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "images":
+        print("".join(f"{dish_id}\t{url}\n" for dish_id, url in image_urls()), end="")
+        return 0
+    if args.command == "calls":
+        print(f"{write_calls(args.images, args.out)} calls written to {args.out}")
+        return 0
+    answers = [json.loads(x) for x in args.answers.read_text().splitlines() if x.strip()]
+    fixture = json.loads(args.fixture.read_text())
+    print("\n".join(write_records(args.device, args.images, fixture, answers, args.out)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
