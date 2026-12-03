@@ -97,8 +97,8 @@ def get_json(path: str) -> dict:
 def wait_until_serving(
     process: subprocess.Popen, alias: str, sleep: Callable[[float], None] = time.sleep
 ) -> None:
-    """Returns once the model is loaded and the server lists the alias. /v1/models answers
-    while the model loads, so /health decides: it answers 503 until the model is loaded."""
+    """Returns once the model is loaded and the server lists the alias. /health decides: it
+    answers 503 until the model is loaded, while some builds answer /v1/models during loading."""
     deadline = time.monotonic() + config.SERVER_START_TIMEOUT_S
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -302,8 +302,9 @@ def preflight(
                 f"expected the trial to come first, {done} of its {len(expected)} records exist"
             )
     ids = runner.checked_sample()
-    # --version prints "version: <build number> (<short commit>)"
-    build = f"version: {config.LLAMA_CPP_RELEASE.removeprefix('b')} ({config.LLAMA_CPP_COMMIT[:7]}"
+    # b12927 prints "version: 1.1.0-dev (build 12927, commit 765002119)"
+    release = config.LLAMA_CPP_RELEASE.removeprefix("b")
+    build = f"build {release}, commit {config.LLAMA_CPP_COMMIT[:7]}"
     if build not in version:
         raise runner.Refused(
             f"expected llama-server {config.LLAMA_CPP_RELEASE}, commit {config.LLAMA_CPP_COMMIT}; "

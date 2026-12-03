@@ -26,8 +26,10 @@ P2 = runner.load_prompts()["p2"]
 IMAGE = png(tag="x")
 GIB = 2**30
 PEAK = 123 * 2**20
-# What llama-server --version of the registered build prints.
-VERSION = f"version: 12927 ({config.LLAMA_CPP_COMMIT[:8]})\nbuilt with cc for x86_64-linux-gnu"
+# What llama-server --version of the registered build printed on the owner's PC.
+VERSION = (
+    "version: 1.1.0-dev (build 12927, commit 765002119)\nbuilt with GNU 11.4.0 for Linux x86_64"
+)
 
 
 def plenty() -> int:
@@ -116,8 +118,8 @@ class FakeProcess:
 
 
 def fake_urlopen(loading: int, asked: list[str]) -> Callable[..., io.BytesIO]:
-    """llama-server's answers: /v1/models lists the alias even while the model loads, /health
-    answers 503 to its first `loading` requests, then 200."""
+    """llama-server's answers: /health answers 503 to its first `loading` requests, then 200.
+    /v1/models always lists the alias, as some builds do while the model loads."""
 
     def urlopen(url: str, timeout: float) -> io.BytesIO:
         path = url.removeprefix(config.LOCAL_BASE_URL)
@@ -326,7 +328,7 @@ def test_a_server_of_another_build_is_refused(
     models = local_setup(tmp_path, monkeypatch, workspace(30))
     started: list[str] = []
     client = FakeClient()
-    other = "version: 12926 (1a2b3c4d)"
+    other = "version: 1.1.0-dev (build 12926, commit 1a2b3c4d5)"
     assert run(models, client, trial=True, started=started, version=other) == config.EXIT_REFUSED
     assert started == []
     assert client.calls == []
