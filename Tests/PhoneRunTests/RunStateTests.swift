@@ -265,6 +265,24 @@ private func halted(_ step: Step) -> Halt? {
         #expect(!write && events.isEmpty && run.state.interruptions == 1)
     }
 
+    /// The call returned while the app was active, and the app left the foreground before its record was written:
+    /// not interrupted, the record is written, and the calls wait for Start.
+    @Test func leavingTheForegroundBetweenTheReturnAndTheRecordInterruptsNothing() throws {
+        var run = RunDriver()
+        guard case .call(let call) = run.next(start: true) else {
+            Issue.record("expected a call")
+            return
+        }
+        let (write, returned) = run.state.callReturned(active: true, at: run.tick())
+        #expect(write && returned.isEmpty)
+        run.append(run.state.leftForeground(at: run.tick()))
+        #expect(run.log.isEmpty && run.state.interruptions == 0)
+        run.append(run.state.recorded(try record(call), sha256: "digest", at: run.tick()))
+        #expect(names(run.log) == ["record"] && run.state.records[call.path] != nil)
+        #expect(run.next() == .idle && run.replayed.interruptions == 0)
+        #expect(run.next(start: true) == .call(CallPlan.trial[1]))
+    }
+
     @Test func aProcessEndInTheForegroundPausesAtOnce() throws {
         var run = RunDriver()
         try run.trial()

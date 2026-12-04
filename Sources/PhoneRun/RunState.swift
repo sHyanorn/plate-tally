@@ -66,6 +66,9 @@ public struct RunState: Sendable {
     private var runCallMade: Bool
     private var trialLoadSeconds: [Double] = []
     private var inFlightCounted = false
+    /// The call in flight returned while the app was active and waits for its record: leaving the foreground no
+    /// longer interrupts it.
+    private var inFlightReturned = false
     private var needsStart = true
 
     /// The state after the run file's events, with the records on disk by path.
@@ -177,6 +180,7 @@ public struct RunState: Sendable {
         out += closeHolds(at: date)
         inFlight = call
         inFlightCounted = false
+        inFlightReturned = false
         return (.call(call), out)
     }
 
@@ -233,6 +237,7 @@ public struct RunState: Sendable {
             pausing = false
             return (false, out)
         }
+        inFlightReturned = true
         return (true, out)
     }
 
@@ -294,12 +299,13 @@ public struct RunState: Sendable {
     // MARK: The owner and the app
 
     /// The app left the foreground: a call in flight is interrupted and counted now, a wait ends, and the
-    /// calls go on only after Start.
+    /// calls go on only after Start. A call that has returned while the app was active is not interrupted: its
+    /// record is written.
     public mutating func leftForeground(at date: Date) -> [Logged] {
         var out = closeHolds(at: date)
         needsStart = true
         pausing = false
-        if let call = inFlight, !inFlightCounted {
+        if let call = inFlight, !inFlightCounted, !inFlightReturned {
             inFlightCounted = true
             out += interrupt(.leftForeground, phase: call.phase, dish: call.dish.id, at: date)
         }
