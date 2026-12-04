@@ -40,7 +40,7 @@ extension Estimation {
         case "max_tokens": throw .cutOff(outputTokens: usage.outputTokens)
         default: break
         }
-        let text = message.content.filter { $0.type == "text" }.compactMap(\.text).joined()
+        let text = withoutEmptyThink(message.content.filter { $0.type == "text" }.compactMap(\.text).joined())
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw .emptyText }
         let json = unfence(text)
@@ -51,6 +51,20 @@ extension Estimation {
             throw .notJSON(error, text: json)
         }
         return try validated(value)
+    }
+
+    /// The step of amendment 3 of the evaluation, which the replies of Qwen3.5-4B need: one empty thinking
+    /// block at the first character, and the whitespace right after it, is removed. Whitespace here is U+0020,
+    /// U+0009, U+000A and U+000D only. The text is compared scalar by scalar, as the evaluation's regular
+    /// expression compares code points: as Swift Characters, "\r\n" is one, and ">" followed by a combining
+    /// mark is not ">".
+    static func withoutEmptyThink(_ text: String) -> String {
+        let whitespace: Set<Unicode.Scalar> = [" ", "\t", "\n", "\r"]
+        let scalars = text.unicodeScalars
+        guard scalars.starts(with: "<think>".unicodeScalars) else { return text }
+        let inside = scalars.dropFirst(7).drop(while: whitespace.contains)
+        guard inside.starts(with: "</think>".unicodeScalars) else { return text }
+        return String(inside.dropFirst(8).drop(while: whitespace.contains))
     }
 
     /// Removes one surrounding code fence: a first line of three backticks with an optional

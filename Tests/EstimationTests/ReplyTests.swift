@@ -245,3 +245,80 @@ extension Result {
         #expect(try rejection(text) == .wrongKeys)
     }
 }
+
+private let block = "<think>\n\n</think>\n\n"
+private let fenced = "```json\n\(items(rice))\n```"
+
+/// The step of amendment 3, case by case as eval/tests/test_parse.py tests it. Each test holds a reply the step
+/// must change and one it must leave as it is, so it fails without the step and with a wider one.
+@Suite struct EmptyThinkTests {
+    @Test func theBlockIsRemovedOnlyAtTheFirstCharacter() throws {
+        #expect(try accepted(block + fenced).count == 1)
+        #expect(try accepted(block + items(rice)).count == 1)
+        #expect(try rejection(" " + block + fenced) == .notJSON)
+        #expect(try rejection("\n" + block + fenced) == .notJSON)
+    }
+
+    @Test func whitespaceIsOnlySpaceTabLineFeedAndCarriageReturn() throws {
+        #expect(try accepted("<think></think>" + fenced).count == 1)
+        #expect(try accepted("<think> \t\r\n</think> \t\r\n" + fenced).count == 1)
+        #expect(try rejection("<think>\u{A0}</think>" + fenced) == .notJSON)
+        #expect(try rejection("<think>\u{B}</think>" + fenced) == .notJSON)
+    }
+
+    @Test func theTagsMatchOnlyInLowerCase() throws {
+        #expect(try accepted(block + fenced).count == 1)
+        #expect(try rejection("<THINK>\n\n</THINK>\n\n" + fenced) == .notJSON)
+        #expect(try rejection("<Think>\n\n</Think>\n\n" + fenced) == .notJSON)
+    }
+
+    @Test func aBlockWithTextInsideIsKept() throws {
+        #expect(try accepted("<think></think>" + fenced).count == 1)
+        #expect(try rejection("<think>x</think>" + fenced) == .notJSON)
+        #expect(scalars(Estimation.withoutEmptyThink("<think>x</think>" + fenced)) == scalars("<think>x</think>" + fenced))
+    }
+
+    @Test func aReplyOfOnlyTheBlockIsEmptyText() throws {
+        #expect(try rejection(block) == .emptyText)
+        #expect(try rejection("<think>x</think>") == .notJSON)
+    }
+
+    @Test func carriageReturnLineFeedIsWhitespace() throws {
+        #expect(try accepted("<think>\r\n\r\n</think>\r\n\r\n" + fenced).count == 1)
+        #expect(try rejection("\r\n<think>\r\n\r\n</think>\r\n\r\n" + fenced) == .notJSON)
+    }
+
+    @Test func atMostOneBlockIsRemoved() throws {
+        #expect(try accepted(block + fenced).count == 1)
+        #expect(try rejection(block + block + fenced) == .notJSON)
+    }
+
+    @Test func aFenceAfterTheBlockIsRemovedAndNothingElse() throws {
+        #expect(try accepted(block + fenced).count == 1)
+        #expect(try rejection("```json\n\(block)\(items(rice))\n```") == .notJSON)
+        #expect(try rejection(block + fenced + " more") == .notJSON)
+    }
+
+    @Test func theStepReadsTheJoinedTextBlocks() throws {
+        let split = try response(blocks: [
+            ["type": "text", "text": "<think>\n\n"], ["type": "text", "text": "</think>\n\n" + fenced],
+        ])
+        #expect(try Estimation.read(status: 200, body: split).items.get().count == 1)
+        let other = try response(blocks: [
+            ["type": "text", "text": "<think>\n\n"], ["type": "thinking", "thinking": "</think>"],
+            ["type": "text", "text": fenced],
+        ])
+        #expect(try Estimation.read(status: 200, body: other).items.failure?.reason == .notJSON)
+    }
+
+    /// What remains of each text after the match of EMPTY_THINK in eval/plate_eval/parse.py (Python 3.13).
+    @Test(arguments: [
+        ("<think></think>\u{301}x", "\u{301}x"), ("<think></think> \u{301}x", "\u{301}x"),
+        ("<think>\u{301}</think>x", "<think>\u{301}</think>x"), ("<think>\r\n</think>\r\nx", "x"),
+    ])
+    func theStepComparesScalars(text: String, rest: String) {
+        #expect(scalars(Estimation.withoutEmptyThink(text)) == scalars(rest))
+    }
+}
+
+private func scalars(_ text: String) -> [Unicode.Scalar] { Array(text.unicodeScalars) }
