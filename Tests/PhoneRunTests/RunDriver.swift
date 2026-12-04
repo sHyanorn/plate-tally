@@ -105,6 +105,7 @@ func names(_ events: [Logged]) -> [String] {
         case .confirm: "confirm"
         case .end: "end"
         case .notRun: "not_run"
+        case .droppedLine: "dropped_line"
         }
     }
 }

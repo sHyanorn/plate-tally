@@ -20,7 +20,7 @@ private let fixtureExport = "eval/tests/fixtures/phone/export/qwen3.5-4b-q4_k_m-
             clock += 1
             return clock
         }
-        var state = RunState(log: try folder.log() ?? [], records: [:])
+        var state = RunState(log: try folder.log(at: clock) ?? [], records: [:])
         try folder.append(state.launch(marker: try folder.marker(), at: at()))
 
         let build = BuildInfo(
@@ -78,7 +78,7 @@ private let fixtureExport = "eval/tests/fixtures/phone/export/qwen3.5-4b-q4_k_m-
         #expect(state.exportable)
 
         // The run file holds the fixture's events in its order, and the presses of Start.
-        let log = try #require(try folder.log())
+        let log = try #require(try folder.log(at: clock))
         #expect(names(log).filter { $0 != "start" } == names(fixtureLog))
         #expect(RunState(log: log, records: state.records).end == .owner)
 

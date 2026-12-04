@@ -543,6 +543,22 @@ def test_entries_the_manifest_does_not_list_are_ignored_and_named(
     assert phone.check(flat)[1] == []
 
 
+def test_an_unterminated_last_line_of_the_run_file_is_dropped(
+    eval_copy: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Ruling 24: a process end during an append leaves it. A line with its line feed that is not
+    # JSON still refuses the import (BROKEN, "a run file line that is not JSON").
+    files = export_files()
+    torn = b'{"event": "unl'
+    run_file = {phone.RUN_FILE: files[phone.RUN_FILE] + torn}
+    path = write_zip(tmp_path / "export.zip", with_manifest(files | run_file))
+    assert phone.import_export(path) == 0
+    out = capsys.readouterr().out
+    assert f"dropped, the unterminated last line of {phone.RUN_FILE}: {torn.decode()!r}\n" in out
+    run = json.loads((config.RAW_DIR / "run-local-amendment-4.json").read_text())
+    assert run["build_run_file"] == files[phone.RUN_FILE].decode().splitlines()
+
+
 def test_a_listed_file_held_twice_or_a_second_manifest_refuses_the_import(tmp_path: Path) -> None:
     files = export_files()
     twice = write_zip(tmp_path / "twice.zip", files)

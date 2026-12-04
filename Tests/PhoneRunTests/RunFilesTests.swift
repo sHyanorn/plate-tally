@@ -35,11 +35,24 @@ private func temporaryFolder() -> RunFolder {
             .wait(.heat, seconds: 120, .thermal(.critical)), .wait(.battery, seconds: 3.5, .battery(level: 0.27, charging: false)),
             .stop(.trialTime, .meanSeconds(75)), .confirm(.time), .end(.earlyEnd), .end(.complete),
             .notRun(reason: "expected 33/33 layers offloaded, the log says 0/33"),
+            .droppedLine(text: #"{"event":"rec"#, bytes: 13),
         ]
         for event in events {
             #expect(try RunLog.read(RunLog.line(Logged(event, at: at))) == [Logged(event, at: at)])
         }
-        #expect(throws: PhoneRunError.self) { try RunLog.read(Data(#"{"event": "lunch", "utc": "x"}"#.utf8)) }
+        #expect(throws: PhoneRunError.self) { try RunLog.read(Data(#"{"event": "lunch", "utc": "x"}"#.utf8 + [10])) }
+    }
+
+    /// Ruling 24: a process end during an append leaves a last line without its line feed. It is not read; a line
+    /// with its line feed that is not an event still is refused.
+    @Test func anUnterminatedLastLineIsNotRead() throws {
+        let at = Date(timeIntervalSince1970: 1_796_289_869)
+        let lines = try RunLog.line(Logged(.start, at: at)) + RunLog.line(Logged(.unload, at: at))
+        let cut = try RunLog.line(Logged(.end(.owner), at: at)).prefix(20)
+        #expect(RunLog.torn(lines).isEmpty && RunLog.torn(lines + cut) == cut)
+        #expect(try RunLog.read(lines + cut) == [Logged(.start, at: at), Logged(.unload, at: at)])
+        #expect(try RunLog.read(cut) == [])
+        #expect(throws: PhoneRunError.self) { try RunLog.read(lines + cut + [10]) }
     }
 }
 
@@ -78,11 +91,29 @@ private func temporaryFolder() -> RunFolder {
 
     @Test func theRunFileIsAppendedTo() throws {
         let folder = temporaryFolder()
-        #expect(try folder.log() == nil)
         let at = Date(timeIntervalSince1970: 1_796_289_869)
+        #expect(try folder.log(at: at) == nil)
         try folder.append([Logged(.start, at: at)])
         try folder.append([Logged(.unload, at: at), Logged(.end(.owner), at: at)])
-        #expect(try folder.log() == [Logged(.start, at: at), Logged(.unload, at: at), Logged(.end(.owner), at: at)])
+        #expect(try folder.log(at: at) == [Logged(.start, at: at), Logged(.unload, at: at), Logged(.end(.owner), at: at)])
+    }
+
+    /// Ruling 24: at launch the unterminated last line is cut from the file and a dropped_line event with its bytes
+    /// takes its place, so the next append starts a line of its own and the run goes on.
+    @Test func anUnterminatedLastLineIsCutAndRecordedAtLaunch() throws {
+        let folder = temporaryFolder()
+        let at = Date(timeIntervalSince1970: 1_796_289_869)
+        let launch = at + 60
+        try folder.append([Logged(.start, at: at)])
+        let handle = try FileHandle(forWritingTo: folder.runFile)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(#"{"event":"rec"#.utf8))
+        try handle.close()
+        let dropped = Logged(.droppedLine(text: #"{"event":"rec"#, bytes: 13), at: launch)
+        #expect(try folder.log(at: launch) == [Logged(.start, at: at), dropped])
+        #expect(try Data(contentsOf: folder.runFile) == RunLog.line(Logged(.start, at: at)) + RunLog.line(dropped))
+        try folder.append([Logged(.unload, at: launch)])
+        #expect(try folder.log(at: launch + 1) == [Logged(.start, at: at), dropped, Logged(.unload, at: launch)])
     }
 }
 

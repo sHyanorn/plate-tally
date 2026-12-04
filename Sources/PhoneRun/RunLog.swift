@@ -92,6 +92,9 @@ public enum Event: Equatable, Sendable {
     case confirm(Rule)
     case end(EndCause)
     case notRun(reason: String)
+    /// A last line without its line feed, which a process end during an append left, cut from the run file at the
+    /// next launch: its bytes as text and their number.
+    case droppedLine(text: String, bytes: Int)
 }
 
 /// An event and the time it was written.
@@ -105,7 +108,7 @@ public struct Logged: Equatable, Sendable {
     }
 }
 
-/// The run file: one JSON object per line, each with "event" and "utc", only ever appended to.
+/// The run file: one JSON object per line, each with "event" and "utc", appended to (RunFolder).
 public enum RunLog {
     public static let name = "run.jsonl"
 
@@ -113,9 +116,16 @@ public enum RunLog {
         try PhoneRecord.encoded(logged) + Data("\n".utf8)
     }
 
+    /// The bytes after the last line feed: a line that a process end during an append left unterminated.
+    public static func torn(_ data: Data) -> Data {
+        guard let last = data.lastIndex(of: UInt8(ascii: "\n")) else { return data }
+        return data[(last + 1)...]
+    }
+
+    /// The events of the lines that end with a line feed; an unterminated last line (`torn`) is not read.
     public static func read(_ data: Data) throws(PhoneRunError) -> [Logged] {
         var events: [Logged] = []
-        for (n, line) in data.split(separator: UInt8(ascii: "\n")).enumerated() {
+        for (n, line) in data.dropLast(torn(data).count).split(separator: UInt8(ascii: "\n")).enumerated() {
             do {
                 events.append(try JSONDecoder().decode(Logged.self, from: Data(line)))
             } catch {
@@ -167,6 +177,7 @@ extension Logged: Codable {
         case "confirm": event = .confirm(try value("rule"))
         case "end": event = .end(try value("cause"))
         case "not_run": event = .notRun(reason: try value("reason"))
+        case "dropped_line": event = .droppedLine(text: try value("text"), bytes: try value("bytes"))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: Key("event"), in: values, debugDescription: "no event \(name)")
@@ -228,6 +239,10 @@ extension Logged: Codable {
         case .notRun(let reason):
             try put("not_run", "event")
             try put(reason, "reason")
+        case .droppedLine(let text, let bytes):
+            try put("dropped_line", "event")
+            try put(text, "text")
+            try put(bytes, "bytes")
         }
     }
 }

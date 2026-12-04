@@ -54,7 +54,7 @@ public struct InFlight: Codable, Equatable, Sendable {
 }
 
 /// The build's folder: the records, the run file and the in-flight marker. Records are written once and never
-/// replaced; the run file is only appended to.
+/// replaced; the run file is only appended to, but for an unterminated last line, cut at launch (`log(at:)`).
 public struct RunFolder: Sendable {
     public let root: URL
 
@@ -100,11 +100,24 @@ public struct RunFolder: Sendable {
         }
     }
 
-    /// The run file's events, or nil when there is no run file.
-    public func log() throws(PhoneRunError) -> [Logged]? {
+    /// The run file's events, or nil when there is no run file. An unterminated last line, which a process end
+    /// during an append leaves, is cut from the file, so that the next line does not join it, and a dropped_line
+    /// event with its bytes is appended in its place.
+    public func log(at date: Date) throws(PhoneRunError) -> [Logged]? {
         guard FileManager.default.fileExists(atPath: runFile.path) else { return nil }
         let data = try attempt("the run file cannot be read", RunLog.name) { try Data(contentsOf: runFile) }
-        return try RunLog.read(data)
+        let events = try RunLog.read(data)
+        let torn = RunLog.torn(data)
+        guard !torn.isEmpty else { return events }
+        try attempt("the run file cannot be written", RunLog.name) {
+            let handle = try FileHandle(forWritingTo: runFile)
+            try handle.truncate(atOffset: UInt64(data.count - torn.count))
+            try handle.synchronize()
+            try handle.close()
+        }
+        let dropped = Logged(.droppedLine(text: String(decoding: torn, as: UTF8.self), bytes: torn.count), at: date)
+        try append([dropped])
+        return events + [dropped]
     }
 
     /// The bytes of every record, by path.

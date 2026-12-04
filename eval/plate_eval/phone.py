@@ -26,7 +26,9 @@ ios_version); models (sha256 by file name, at each check of the model files); lo
 the client's log lines placement, flash_attention and graph_splits); interrupted (kind
 left_foreground or process_end, phase trial or run, dish_id); stop and pause (rule: 3, 7, 8, 9
 or trial_time; reading); wait (rule, seconds, reading); end (cause: complete, amendment-2 or
-owner); not_run (reason). The run files keep every event as written."""
+owner); not_run (reason). The run files keep every event as written. A last line of run.jsonl
+without its line feed, which a process end during an append leaves, is dropped and named in the
+report; the build cuts it at its next launch and appends a dropped_line event (text, bytes)."""
 
 import argparse
 import json
@@ -165,11 +167,18 @@ def check_records(files: dict[str, bytes]) -> tuple[dict[str, dict], list[str]]:
     return records, problems
 
 
+def run_file_lines(content: bytes) -> tuple[list[str], bytes]:
+    """The run file's lines that end with a line feed, and the bytes after the last line feed:
+    a line that a process end during an append left unterminated, which is dropped."""
+    end = content.rfind(b"\n") + 1
+    return content[:end].decode(errors="replace").split("\n")[:-1], content[end:]
+
+
 def read_events(files: dict[str, bytes]) -> tuple[list[dict], list[str]]:
     if RUN_FILE not in files:
         return [], [f"run file: expected {RUN_FILE} in the export, saw none"]
     events, problems = [], []
-    for n, line in enumerate(files[RUN_FILE].decode(errors="replace").splitlines(), 1):
+    for n, line in enumerate(run_file_lines(files[RUN_FILE])[0], 1):
         try:
             event = json.loads(line)
         except ValueError as e:
@@ -231,6 +240,10 @@ def print_checks(export: Export, problems: list[str]) -> None:
         print(f"failed check: {problem}")
     if export.ignored:
         print(f"ignored, not listed in {MANIFEST}: {', '.join(export.ignored)}")
+    if torn := run_file_lines(export.files.get(RUN_FILE, b""))[1]:
+        print(
+            f"dropped, the unterminated last line of {RUN_FILE}: {torn.decode(errors='replace')!r}"
+        )
 
 
 def run_info(export: Export, trial: bool) -> dict:
@@ -255,7 +268,7 @@ def run_info(export: Export, trial: bool) -> dict:
         "interrupted": [e for e in export.events if e["event"] == "interrupted"],
         "sha256": data.experiment_hashes(CELL.amendment, trial),
         "manifest": export.files[MANIFEST].decode().splitlines(),
-        "build_run_file": export.files[RUN_FILE].decode().splitlines(),
+        "build_run_file": run_file_lines(export.files[RUN_FILE])[0],
     }
 
 
