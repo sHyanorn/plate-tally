@@ -225,34 +225,6 @@ class LocalGuard(runner.Guard):
         return None
 
 
-def amendment_text(heading: str) -> bytes:
-    """One amendment, from its heading to the next amendment. Amendments are appended to one
-    file, and a later one must not change what defines these cells."""
-    text = config.AMENDMENTS_FILE.read_text()
-    start = text.find(heading)
-    if start == -1:
-        raise ValueError(f"expected a {heading!r} heading in {config.AMENDMENTS_FILE}, found none")
-    end = text.find("\n## Amendment ", start + len(heading))
-    return text[start : None if end == -1 else end].rstrip().encode()
-
-
-def experiment_hashes(amendment: str, trial: bool) -> dict[str, str]:
-    """sha256 of what defines the cells of an amendment, under the names used in its run file.
-    The trial of amendment 1 ran before amendment 2, so its run file holds amendment 1 only
-    (amendment 2, What is published)."""
-    paths = {
-        "evaluation-protocol.md": config.PROTOCOL_FILE,
-        f"{config.LOCAL_PROMPT}.txt": config.PROMPTS_DIR / f"{config.LOCAL_PROMPT}.txt",
-        "pool_ids.txt": config.POOL_FILE,
-        "sample_ids.txt": config.SAMPLE_FILE,
-    }
-    hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
-    return hashes | {
-        f"evaluation-amendments.md#{key}": sha256(amendment_text(config.AMENDMENT_HEADINGS[key]))
-        for key in config.RUN_FILE_AMENDMENTS[amendment, trial]
-    }
-
-
 def amendments() -> list[str]:
     """The amendments that define local cells, in the order of their cells."""
     return list(dict.fromkeys(c.amendment for c in config.LOCAL_CELLS))
@@ -277,7 +249,7 @@ def run_info(root: Path, model_files: dict[str, str], version: str, amendment: s
         "sdk_version": anthropic.__version__,
         "llama_cpp_release": config.LLAMA_CPP_RELEASE,
         "llama_server_version": version,
-        "sha256": experiment_hashes(amendment, trial),
+        "sha256": data.experiment_hashes(amendment, trial),
         "model_files": {name: sha for name, sha in model_files.items() if name in names},
         "server_args": {c.id: server_args(c, Path("<models>")) for c in cells},
         "request": {"max_tokens": config.MAX_TOKENS, **config.LOCAL_SAMPLING},

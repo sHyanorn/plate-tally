@@ -1,4 +1,5 @@
-"""Nutrition5k download, cache and parsing. Read-only GET and HEAD against the public bucket."""
+"""Nutrition5k download, cache and parsing, and the hashes of the files that define an
+experiment. Read-only GET and HEAD against the public bucket."""
 
 import csv
 import hashlib
@@ -115,3 +116,31 @@ def parse_reference(texts: list[str]) -> dict[str, float]:
 
 def load_reference() -> dict[str, float]:
     return parse_reference(metadata_texts())
+
+
+def amendment_text(heading: str) -> bytes:
+    """One amendment, from its heading to the next amendment. Amendments are appended to one
+    file, and a later one must not change what defines these cells."""
+    text = config.AMENDMENTS_FILE.read_text()
+    start = text.find(heading)
+    if start == -1:
+        raise ValueError(f"expected a {heading!r} heading in {config.AMENDMENTS_FILE}, found none")
+    end = text.find("\n## Amendment ", start + len(heading))
+    return text[start : None if end == -1 else end].rstrip().encode()
+
+
+def experiment_hashes(amendment: str, trial: bool) -> dict[str, str]:
+    """sha256 of what defines the cells of an amendment, under the names used in its run file.
+    The trial of amendment 1 ran before amendment 2, so its run file holds amendment 1 only
+    (amendment 2, What is published)."""
+    paths = {
+        "evaluation-protocol.md": config.PROTOCOL_FILE,
+        f"{config.LOCAL_PROMPT}.txt": config.PROMPTS_DIR / f"{config.LOCAL_PROMPT}.txt",
+        "pool_ids.txt": config.POOL_FILE,
+        "sample_ids.txt": config.SAMPLE_FILE,
+    }
+    hashes = {name: sha256(path.read_bytes()) for name, path in paths.items()}
+    return hashes | {
+        f"evaluation-amendments.md#{key}": sha256(amendment_text(config.AMENDMENT_HEADINGS[key]))
+        for key in config.RUN_FILE_AMENDMENTS[amendment, trial]
+    }

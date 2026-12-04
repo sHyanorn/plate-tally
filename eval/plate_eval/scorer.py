@@ -221,7 +221,7 @@ def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
         if not run_info.exists():
             continue
         recorded = json.loads(run_info.read_text())["sha256"]
-        hashes = local.experiment_hashes(amendment, trial=False)
+        hashes = data.experiment_hashes(amendment, trial=False)
         changed = [n for n, d in hashes.items() if recorded.get(n) != d]
         if changed:
             raise ValueError(

@@ -824,7 +824,7 @@ def test_the_run_file_holds_the_hash_of_each_amendment(
     models = ready(tmp_path, monkeypatch, workspace(30))
     assert run(models, FakeClient()) == 0
     hashes = json.loads(local.run_file(config.RAW_DIR, "amendment-1").read_text())["sha256"]
-    one, two, three = (local.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
+    one, two, three = (data.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
     assert hashes["evaluation-amendments.md#amendment-1"] == sha256(one)
     assert hashes["evaluation-amendments.md#amendment-2"] == sha256(two)
     assert "evaluation-amendments.md#amendment-3" not in hashes
@@ -847,7 +847,7 @@ def write_local_run_file(
 ) -> None:
     """What score reads of a run file: its date, by default a day other than the registered
     run's, and the hashes of what defines the cells of its amendment."""
-    info = {"utc": utc, "sha256": local.experiment_hashes(amendment, trial=False)}
+    info = {"utc": utc, "sha256": data.experiment_hashes(amendment, trial=False)}
     data.atomic_write(local.run_file(config.RAW_DIR, amendment), json.dumps(info).encode())
 
 
@@ -881,7 +881,7 @@ def test_later_amendments_left_the_hashes_of_amendments_1_and_2_as_registered() 
         "amendment-2": "0d4406ee01f93b69f81f1a999eaf67d8adc822a312e7adaa014e630b8ef0d093",
     }
     for key, digest in registered.items():
-        assert sha256(local.amendment_text(config.AMENDMENT_HEADINGS[key])) == digest
+        assert sha256(data.amendment_text(config.AMENDMENT_HEADINGS[key])) == digest
 
 
 def test_score_gives_an_ended_cell_not_met_and_shows_what_it_lacks_as_not_computed(
