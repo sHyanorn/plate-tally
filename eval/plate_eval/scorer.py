@@ -4,10 +4,12 @@ import json
 import warnings
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 
-from plate_eval import config, data, local, runner, sampler
+from plate_eval import config, data, local, runner, sampler, smoke
 from plate_eval.parse import classify, usage_tokens
 
 METRICS = (
@@ -212,6 +214,19 @@ def load_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
     return read_cells(ids, [(model, prompt_id) for _, model, prompt_id in config.CELLS])
 
 
+def checked_run_file(path: Path, amendment: str) -> dict:
+    """The run file of an amendment's cells, refused when a file it hashes has changed since."""
+    info = json.loads(path.read_text())
+    hashes = data.experiment_hashes(amendment, trial=False)
+    changed = [n for n, d in hashes.items() if info["sha256"].get(n) != d]
+    if changed:
+        raise ValueError(
+            f"expected the files hashed in {path} to be unchanged, "
+            f"{', '.join(changed)} changed since the run"
+        )
+    return info
+
+
 def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
     """The raw records of the local cells whose amendment has a run file, refused like those of
     the protocol. A record cannot exist without it: run-local writes it before the first call."""
@@ -220,14 +235,7 @@ def load_local_records(ids: list[str]) -> dict[tuple[str, str, str], dict]:
         run_info = local.run_file(config.RAW_DIR, amendment)
         if not run_info.exists():
             continue
-        recorded = json.loads(run_info.read_text())["sha256"]
-        hashes = data.experiment_hashes(amendment, trial=False)
-        changed = [n for n, d in hashes.items() if recorded.get(n) != d]
-        if changed:
-            raise ValueError(
-                f"expected the files hashed in {run_info} to be unchanged, "
-                f"{', '.join(changed)} changed since the run"
-            )
+        checked_run_file(run_info, amendment)
         cells += [(c.id, config.LOCAL_PROMPT) for c in local.amendment_cells(amendment)]
     return read_cells(ids, cells)
 
@@ -524,19 +532,23 @@ def ended_early(counts: dict) -> bool:
     return counts["n_recorded"] - counts["n_valid"] > config.BAR_MAX_NOT_OK
 
 
+def seconds_stats(seconds: list[float]) -> dict:
+    """Mean, median and 90th percentile of the seconds per call, as amendment 1 computes them."""
+    if not seconds:
+        return {"seconds_mean": "n/a", "seconds_median": "n/a", "seconds_p90": "n/a"}
+    return {
+        "seconds_mean": float(np.mean(seconds)),
+        "seconds_median": float(np.median(seconds)),
+        "seconds_p90": float(np.percentile(seconds, 90)),  # linear interpolation
+    }
+
+
 def time_and_memory(cell_id: str, ids: list[str], records: dict) -> dict:
     """Seconds per call over the records that made a request, and the server's peak memory."""
     made = [records.get((cell_id, config.LOCAL_PROMPT, d)) for d in ids]
     seconds = [r["elapsed_s"] for r in made if r is not None and r["request"] is not None]
     peaks = [s["peak_rss_bytes"] for s in local.sessions(config.RAW_DIR, cell_id)]
-    stats = {"seconds_mean": "n/a", "seconds_median": "n/a", "seconds_p90": "n/a"}
-    if seconds:
-        stats = {
-            "seconds_mean": float(np.mean(seconds)),
-            "seconds_median": float(np.median(seconds)),
-            "seconds_p90": float(np.percentile(seconds, 90)),  # linear interpolation
-        }
-    return stats | {"peak_rss_bytes": max(peaks) if peaks else "n/a"}
+    return seconds_stats(seconds) | {"peak_rss_bytes": max(peaks) if peaks else "n/a"}
 
 
 def local_markdown(
@@ -765,6 +777,196 @@ def score_local(
     return local_markdown(counts, local_point, local_samples, diffs, common, dates, len(ids), step)
 
 
+def run_end(events: list[dict], counts: dict) -> str | None:
+    """How the phone cell's run ended (amendment 4, The bar), from its records and the build's
+    run file; None while it has not. not_run: the cell stopped as not run, before its first call
+    on a sample dish."""
+    if any(e["event"] == "not_run" for e in events):
+        return "not_run"
+    if ended_early(counts):
+        return "amendment-2"
+    if not counts["partial"]:
+        return "complete"
+    # The owner's decision after a stop or a pause is only in the run file.
+    if any(e["event"] == "end" and e.get("cause") == "owner" for e in events):
+        return "owner"
+    return None
+
+
+def usability(end: str | None, seconds: list[float], events: list[dict]) -> str:
+    """Amendment 4, Usability condition, over the elapsed_s of the run's records. A pause under
+    rule 7 or the trial's time check counts when it fired at any time before the end."""
+    if end is None:
+        return "pending"
+    if end == "not_run":
+        return "not run"
+    slow = sum(s > config.USABLE_SECONDS for s in seconds)
+    process_end = any(
+        e["event"] == "interrupted" and e.get("kind") == "process_end" and e.get("phase") == "run"
+        for e in events
+    )
+    if len(seconds) == config.SAMPLE_SIZE and slow <= config.USABLE_MAX_SLOW and not process_end:
+        return "met"
+    timed_out = any(
+        e["event"] in ("stop", "pause") and e.get("rule") in ("7", "trial_time") for e in events
+    )
+    # N is below 300 here unless more than 30 are slow or the process ended during a call.
+    if slow > config.USABLE_MAX_SLOW or process_end or timed_out:
+        return "not met"
+    return "undecided"
+
+
+def equal_replies(records: dict[str, dict], root: Path) -> int:
+    """How many replies equal the record of the same call of qwen3.5-4b-q4_k_m-a3 under root,
+    byte for byte with the same stop reason and token counts."""
+    a3 = root / config.QWEN_A3_CELL.id / config.LOCAL_PROMPT
+    equal = 0
+    for key, record in records.items():
+        path = a3 / f"{key}.json"
+        if record["response"] is not None and path.exists():
+            other = json.loads(path.read_text())
+            equal += other["response"] is not None and smoke.same_reply(record, other)
+    return equal
+
+
+def phone_readings(records: list[dict]) -> dict:
+    """Seconds, tokens and the phone's readings over these records (amendment 4, What is
+    reported); "n/a" where no record has a value."""
+
+    def mean_max(name: str, values: list[float]) -> dict:
+        if not values:
+            return {f"{name}_mean": "n/a", f"{name}_max": "n/a"}
+        return {f"{name}_mean": sum(values) / len(values), f"{name}_max": max(values)}
+
+    usage = [usage_tokens(r) for r in records if r["response"] is not None]
+    devices = [r["device"] for r in records]
+    levels = [d["battery_level"] for d in devices]
+    return {
+        "records": len(records),
+        "statuses": dict(Counter(classify(r).status for r in records)),
+        **mean_max("seconds", [r["elapsed_s"] for r in records]),
+        **mean_max("input_tokens", [a for a, _ in usage]),
+        **mean_max("output_tokens", [b for _, b in usage]),
+        "lowest_available_memory_before": min(
+            (d["available_memory_before"] for d in devices), default="n/a"
+        ),
+        "highest_footprint_after": max((d["footprint_after"] for d in devices), default="n/a"),
+        "thermal_states": dict(Counter(d["thermal_state"] for d in devices)),
+        "battery_levels": [min(levels), max(levels)] if levels else "n/a",
+        "charging": dict(Counter("charging" if d["charging"] else "not charging" for d in devices)),
+        "ios_versions": sorted({d["ios_version"] for d in devices}),
+    }
+
+
+def phone_loads(events: list[dict], before: datetime | None = None) -> list[dict]:
+    """Each load of the model (before a time, if given): its seconds, how its placement differs
+    from every layer and the image encoder on Metal, and its flash attention and graph split
+    lines."""
+    return [
+        {
+            "utc": e["utc"],
+            "seconds": e["seconds"],
+            "placement_problems": smoke.placement_problems("gpu", "\n".join(e["placement"])),
+            "flash_attention": e["flash_attention"],
+            "graph_splits": e["graph_splits"],
+        }
+        for e in events
+        if e["event"] == "load" and (before is None or datetime.fromisoformat(e["utc"]) < before)
+    ]
+
+
+def phone_trial(events: list[dict]) -> dict:
+    """Amendment 4: the trial report, completed on the PC from the trial's records and the run
+    file. Its loads are those before the build wrote its trial report, after the 11th call; all
+    of them when it wrote none, since the run then never started."""
+    report = next((e for e in events if e["event"] == "trial_report"), None)
+    keys = [key for key, _, _ in smoke.trial_calls()]
+    root = config.TRIAL_DIR / config.QWEN_PHONE_CELL.id / config.LOCAL_PROMPT
+    paths = {key: root / f"{key}.json" for key in keys}
+    records = {k: json.loads(p.read_text()) for k, p in paths.items() if p.exists()}
+    replies = [records.get(k, {}).get("response") for k in (keys[0], keys[-1])]
+    repeat = "n/a" if None in replies else smoke.same_reply(records[keys[0]], records[keys[-1]])
+    return phone_readings(list(records.values())) | {
+        "loads": phone_loads(events, report and datetime.fromisoformat(report["utc"])),
+        "repeated_dish_equal": repeat,
+        "equal_to_a3": equal_replies(records, config.TRIAL_DIR),
+        "report_of_the_build": report,
+    }
+
+
+def score_phone(
+    ids: list[str],
+    ref: np.ndarray,
+    cells: dict[Cell, CellData],
+    point: dict[Cell, dict[str, float]],
+    samples: dict[Cell, dict[str, np.ndarray]],
+    draws: np.ndarray,
+) -> None:
+    """Amendment 4: the phone cell once the import has written its run file, with the bar, the
+    usability condition and what is reported beside them. Writes per_call_phone.tsv,
+    cells_phone.tsv, differences_phone.tsv, differences_phone_common.tsv and phone.json;
+    docs/evaluation-results.md is written without the cell."""
+    cell = config.QWEN_PHONE_CELL
+    path = config.RAW_DIR / config.LOCAL_RUN_FILES[cell.amendment]
+    if not path.exists():
+        return
+    lines = checked_run_file(path, cell.amendment)["build_run_file"]
+    events = [json.loads(line) for line in lines]
+    key = (cell.id, config.LOCAL_PROMPT)
+    records = read_cells(ids, [key])
+    rows, phone_cell, counts = summarise_cell(*key, ids, ref, records)
+    phone_point, phone_samples = bootstrap({key: phone_cell}, draws)
+    partial = frozenset({key}) if counts["partial"] else frozenset()
+    pairs = [(key, config.SONNET_P2, f"{cell.id} minus {config.SONNET_P2[0]} ({key[1]})")]
+    diffs = differences(point | phone_point, samples | phone_samples, partial, pairs)
+    common = common_differences(cells | {key: phone_cell}, draws, partial, pairs)
+    mae = next(d for d in diffs if d["metric"] == "mae")
+    run = {d: records[(*key, d)] for d in ids if (*key, d) in records}
+    seconds = [r["elapsed_s"] for r in run.values()]
+    end = run_end(events, counts)
+    n, not_ok = counts["n_recorded"], counts["n_recorded"] - counts["n_valid"]
+    bar = bar_verdict(end is not None, n, not_ok, mae["low"], mae["high"])
+    if end == "not_run":  # amendment 4: its bar and usability condition are not applied
+        bar = "not run"
+    counts |= seconds_stats(seconds) | {
+        "seconds_at_most_60": sum(s <= config.USABLE_SECONDS for s in seconds),
+        "r": sum(classify(r).block_removed for r in run.values()),
+        "equal_to_a3": equal_replies(run, config.RAW_DIR),
+        "mae_difference": mae["difference"],
+        "mae_difference_low": mae["low"],
+        "mae_difference_high": mae["high"],
+        "end": end or "n/a",
+        "bar": bar,
+        "usability": usability(end, seconds, events),
+    }
+    owner = [e["utc"] for e in events if e["event"] == "end" and e.get("cause") == "owner"]
+    report = {
+        "cell": cell.id,
+        **{name: counts[name] for name in ("end", "bar", "usability", "r", "equal_to_a3")},
+        "owner_ended_utc": owner[0] if owner else None,
+        "run": phone_readings(list(run.values())),
+        "waits": [e for e in events if e["event"] == "wait"],
+        "loads": phone_loads(events),
+        "interrupted": dict(
+            Counter(f"{e['kind']}, {e['phase']}" for e in events if e["event"] == "interrupted")
+        ),
+        "stops_and_pauses": [e for e in events if e["event"] in ("stop", "pause")],
+        "trial": phone_trial(events),
+    }
+    (config.RESULTS_DIR / "per_call_phone.tsv").write_text(tsv([CALL_COLUMNS, *rows]))
+    cell_rows = cell_table({key: counts}, phone_point, phone_samples)
+    (config.RESULTS_DIR / "cells_phone.tsv").write_text(tsv(cell_rows))
+    (config.RESULTS_DIR / "differences_phone.tsv").write_text(difference_tsv(diffs))
+    (config.RESULTS_DIR / "differences_phone_common.tsv").write_text(difference_tsv(common))
+    content = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    (config.RESULTS_DIR / "phone.json").write_text(content)
+    print(
+        f"{cell.id} p2: valid {counts['n_valid']}/{counts['n_sampled']}, records "
+        f"{counts['n_recorded']}, reasons {counts['reasons'] or 'none'}, end {counts['end']}, "
+        f"bar {bar}, usability {counts['usability']}"
+    )
+
+
 def score() -> int:
     ids = sampler.read_ids(config.SAMPLE_FILE)
     reference = data.load_reference()
@@ -818,5 +1020,6 @@ def score() -> int:
     if local_records:  # the registered part of the markdown stays as it was
         counts_s_t = (removed, len(stepped))
         markdown += score_local(ids, ref, local_records, cells, point, samples, draws, counts_s_t)
+    score_phone(ids, ref, cells, point, samples, draws)
     config.RESULTS_MD.write_text(markdown)
     return 0

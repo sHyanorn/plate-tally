@@ -11,9 +11,10 @@ import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from plate_eval import cli, config, data, phone, smoke
+from plate_eval import cli, config, data, phone, sampler, scorer, smoke
 from plate_eval.data import sha256
 from plate_eval.parse import classify
 
@@ -166,11 +167,13 @@ def tree(root: Path) -> dict[str, bytes]:
 
 @pytest.fixture
 def eval_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """eval/trial and eval/raw in tmp_path, with the records whose images the import compares."""
-    for name, model in (("TRIAL_DIR", A3), ("RAW_DIR", SONNET)):
+    """eval/trial and eval/raw in tmp_path, with the records of qwen3.5-4b-q4_k_m-a3 and the
+    Sonnet P2 records, which the import and the scorer compare with."""
+    for name, model in (("TRIAL_DIR", A3), ("RAW_DIR", SONNET), ("RAW_DIR", A3)):
         root = tmp_path / name.removesuffix("_DIR").lower()
         shutil.copytree(getattr(config, name) / model, root / model)
-        monkeypatch.setattr(config, name, root)
+    for name in ("TRIAL_DIR", "RAW_DIR"):
+        monkeypatch.setattr(config, name, tmp_path / name.removesuffix("_DIR").lower())
     return tmp_path
 
 
@@ -538,3 +541,273 @@ def test_a_listed_file_that_is_neither_a_record_nor_the_run_file_is_named_and_no
         "\nnot placed, neither a record nor the run file: notes.txt\n"
     )
     assert not list(tmp_path.rglob("notes.txt"))
+
+
+# Scoring (amendment 4, The bar, Usability condition, What is reported).
+
+
+def seconds_events(*events: tuple[str, str, str]) -> list[dict]:
+    """Run file events from (event, field, value): interrupted with its kind and phase, or a stop
+    or pause with its rule."""
+    out = []
+    for event, a, b in events:
+        fields = {"kind": a, "phase": b} if event == "interrupted" else {"rule": a}
+        out.append({"event": event, "utc": "2026-12-05T00:00:00+00:00", **fields})
+    return out
+
+
+@pytest.mark.parametrize(
+    ("end", "seconds", "events", "verdict"),
+    [
+        (None, [1.0] * 300, [], "pending"),
+        ("not_run", [], [], "not run"),
+        ("complete", [60.0] * 300, [], "met"),  # at most 60.0 s, inclusive
+        ("complete", [60.001] * 30 + [1.0] * 270, [], "met"),
+        ("complete", [60.001] * 31 + [1.0] * 269, [], "not met"),
+        ("complete", [1.0] * 300, [("interrupted", "process_end", "run")], "not met"),
+        ("complete", [1.0] * 300, [("interrupted", "process_end", "trial")], "met"),
+        ("complete", [1.0] * 300, [("interrupted", "left_foreground", "run")], "met"),
+        ("complete", [1.0] * 300, [("pause", "7", "")], "met"),  # paused, then went on to 300
+        ("owner", [1.0] * 120, [("stop", "8", "")], "undecided"),
+        ("amendment-2", [1.0] * 40, [], "undecided"),
+        ("owner", [1.0] * 120, [("pause", "7", ""), ("stop", "8", "")], "not met"),
+        ("owner", [], [("stop", "trial_time", "")], "not met"),
+        ("owner", [60.001] * 31 + [1.0] * 89, [("stop", "3", "")], "not met"),
+        ("owner", [1.0] * 120, [("interrupted", "process_end", "run")], "not met"),
+    ],
+)
+def test_the_usability_condition(
+    end: str | None, seconds: list[float], events: list[tuple[str, str, str]], verdict: str
+) -> None:
+    assert scorer.usability(end, seconds, seconds_events(*events)) == verdict
+
+
+@pytest.mark.parametrize(
+    ("records", "valid", "events", "end"),
+    [
+        (300, 299, [], "complete"),
+        (40, 24, [], "amendment-2"),
+        (300, 284, [], "amendment-2"),
+        (120, 120, [{"event": "end", "cause": "owner"}], "owner"),
+        (120, 120, [{"event": "stop", "rule": "8"}], None),
+        (0, 0, [{"event": "not_run", "reason": "placement"}], "not_run"),
+    ],
+)
+def test_the_end_of_the_run_comes_from_the_records_or_the_run_file(
+    records: int, valid: int, events: list[dict], end: str | None
+) -> None:
+    counts = {"n_recorded": records, "n_valid": valid, "partial": records < 300}
+    assert scorer.run_end(events, counts) == end
+
+
+def test_a_reply_equal_to_qwen_a3s_has_its_bytes_its_stop_reason_and_its_token_counts() -> None:
+    files = export_files()
+    records = {name.split("/")[1][:-5]: json.loads(files[name]) for name in (RUN_1, RUN_2)}
+    assert scorer.equal_replies(records, config.RAW_DIR) == 2
+    first, second = records.values()
+    first["response"]["content"][0]["text"] += " "
+    second["response"]["usage"]["output_tokens"] += 1
+    assert scorer.equal_replies(records, config.RAW_DIR) == 0
+    first.update(response=None, error={"type": "LocalModelError", "message": "lm_run: failed"})
+    assert scorer.equal_replies(records, config.RAW_DIR) == 0
+
+
+def read_tsv(path: Path) -> list[dict[str, str]]:
+    header, *lines = path.read_text().splitlines()
+    return [dict(zip(header.split("\t"), line.split("\t"), strict=True)) for line in lines]
+
+
+# Read before a fixture repoints the paths: the committed results and the reference energies
+# that eval/results/per_call.tsv repeats for each dish.
+COMMITTED = {p.name: p.read_bytes() for p in sorted(config.RESULTS_DIR.iterdir())}
+COMMITTED_MD = config.RESULTS_MD.read_bytes()
+# D, L and U of qwen3.5-4b-q4_k_m-a3 in eval/results/cells_local.tsv: 16.8 [6.0, 28.4] (D024).
+MAE_DIFFERENCE_A3 = ("16.84318996397029", "6.0313090716602105", "28.446085149966425")
+REFERENCE = {
+    row["dish_id"]: float(row["ref_kcal"])
+    for row in read_tsv(config.RESULTS_DIR / "per_call.tsv")
+    if (row["model"], row["prompt"]) == config.SONNET_P2
+}
+
+
+def reference_cache(monkeypatch: pytest.MonkeyPatch, cache: Path) -> None:
+    """The metadata files with those reference energies; the network closed."""
+    monkeypatch.setattr(config, "CACHE_DIR", cache)
+    monkeypatch.setattr(config, "EXPECTED_SHA256", {})
+    monkeypatch.setattr(data, "http_get", lambda url: pytest.fail(f"no download: {url}"))
+    cache.mkdir()
+    rows = "".join(f"{d},{kcal!r},1,1,1,1\n" for d, kcal in REFERENCE.items())
+    (cache / "dish_metadata_cafe1.csv").write_text(rows)
+    (cache / "dish_metadata_cafe2.csv").write_text("")
+
+
+def run_file_lines(events: list[dict]) -> bytes:
+    return "".join(json.dumps(e, sort_keys=True) + "\n" for e in events).encode()
+
+
+def a3_as_phone(end: dict) -> Files:
+    """Every record of qwen3.5-4b-q4_k_m-a3, its 11 trial calls and 300 run calls, as the phone's
+    export would hold it, with the fixture's device readings and its run file up to the first
+    record, then the given end."""
+    fixture = export_files()
+    device = json.loads(fixture[RUN_1])["device"]
+    keys = [("trial", key) for key, _, _ in smoke.trial_calls()]
+    keys += [("raw", d) for d in sampler.read_ids(config.SAMPLE_FILE)]
+    files = {}
+    for folder, key in keys:
+        record = a3_record(f"{folder}/{key}.json") | {"model": PHONE, "request": None}
+        record["response"]["model"] = PHONE
+        outcome = classify(record)
+        record |= {"device": device, "status": outcome.status, "reason": outcome.reason}
+        files[f"{folder}/{key}.json"] = dumps(record)
+    events = [json.loads(line) for line in fixture[phone.RUN_FILE].decode().splitlines()]
+    start = [e for e in events if e["event"] in ("build", "models", "load")][:4]
+    return with_manifest(files | {phone.RUN_FILE: run_file_lines([*start, end])})
+
+
+def test_the_records_of_qwen_a3_imported_as_the_phone_cell_score_as_qwen_a3(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("TRIAL_DIR", "RAW_DIR"):
+        root = tmp_path / name.removesuffix("_DIR").lower()
+        shutil.copytree(getattr(config, name), root)
+        monkeypatch.setattr(config, name, root)
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(config, "RESULTS_MD", tmp_path / "evaluation-results.md")
+    reference_cache(monkeypatch, tmp_path / "cache")
+    end = {"event": "end", "utc": "2026-12-05T00:00:00+00:00", "cause": "complete"}
+    path = write_zip(tmp_path / "a3.zip", a3_as_phone(end))
+    assert phone.import_export(path) == 0
+    assert scorer.score() == 0
+
+    # The other cells' results and the results document are as committed.
+    results = {p.name: p.read_bytes() for p in config.RESULTS_DIR.iterdir()}
+    phone_files = ["cells_phone.tsv", "differences_phone.tsv", "differences_phone_common.tsv"]
+    phone_files += ["per_call_phone.tsv", "phone.json"]
+    assert {n: c for n, c in results.items() if n not in phone_files} == COMMITTED
+    assert sorted(set(results) - set(COMMITTED)) == sorted(phone_files)
+    assert config.RESULTS_MD.read_bytes() == COMMITTED_MD
+    assert capsys.readouterr().out.endswith(
+        f"{PHONE} p2: valid 299/300, records 300, reasons max_tokens:1, end complete, bar met, "
+        "usability met\n"
+    )
+
+    # Every number of qwen3.5-4b-q4_k_m-a3 that applies, as computed for it.
+    (row,) = read_tsv(config.RESULTS_DIR / "cells_phone.tsv")
+    a3 = next(r for r in read_tsv(config.RESULTS_DIR / "cells_local.tsv") if r["model"] == A3)
+    shared = set(row) & set(a3) - {"model"}
+    assert {"n_valid", "seconds_p90", "mae_difference_high", "bar", "within_30_high"} < shared
+    assert {k: row[k] for k in shared} == {k: a3[k] for k in shared}
+    assert (row["mae_difference"], row["mae_difference_low"], row["mae_difference_high"]) == (
+        MAE_DIFFERENCE_A3
+    )
+    seconds = [json.loads(c)["elapsed_s"] for n, c in a3_as_phone(end).items() if "raw/" in n]
+    assert {k: row[k] for k in set(row) - set(a3)} == {
+        "seconds_at_most_60": str(sum(s <= 60.0 for s in seconds)),
+        "r": "299",
+        "equal_to_a3": "300",
+        "end": "complete",
+        "usability": "met",
+    }
+
+    def relabelled_rows(name: str) -> list[dict[str, str]]:
+        rows = read_tsv(config.RESULTS_DIR / name)
+        return [{k: v.replace(A3, PHONE) for k, v in r.items()} for r in rows if A3 in str(r)]
+
+    assert read_tsv(config.RESULTS_DIR / "per_call_phone.tsv") == relabelled_rows(
+        "per_call_local.tsv"
+    )
+    for name in ("differences_phone.tsv", "differences_phone_common.tsv"):
+        local_name = name.replace("phone", "local")
+        assert read_tsv(config.RESULTS_DIR / name) == relabelled_rows(local_name)
+
+    report = json.loads((config.RESULTS_DIR / "phone.json").read_text())
+    trial = report["trial"]
+    assert (trial["records"], trial["statuses"], trial["equal_to_a3"]) == (11, {"ok": 11}, 11)
+    a3_trial = [a3_record(f"trial/{key}.json") for key, _, _ in smoke.trial_calls()]
+    assert trial["seconds_mean"] == sum(r["elapsed_s"] for r in a3_trial) / 11
+    assert trial["repeated_dish_equal"] is smoke.same_reply(a3_trial[0], a3_trial[-1])
+    assert [load["placement_problems"] for load in trial["loads"]] == [[]]
+    assert report["run"]["records"] == 300 and report["run"]["statuses"] == {
+        "ok": 299,
+        "invalid": 1,
+    }
+
+
+@pytest.fixture
+def fixture_scored(
+    eval_copy: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[list[dict] | None], tuple[dict[str, str], dict]]:
+    """Imports the fixture's export, then scores the phone cell against Sonnet P2 alone, with the
+    build's run file as given (the fixture's when None). Returns its row of cells_phone.tsv and
+    phone.json."""
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path / "results")
+    config.RESULTS_DIR.mkdir()
+    assert phone.import_export(write_zip(tmp_path / "export.zip", export_files())) == 0
+    ids = sampler.read_ids(config.SAMPLE_FILE)
+    ref = np.array([REFERENCE[d] for d in ids])
+    _, sonnet, _ = scorer.summarise_cell(
+        *config.SONNET_P2, ids, ref, scorer.read_cells(ids, [config.SONNET_P2])
+    )
+    draws = scorer.draw_indices(len(ids), config.BOOTSTRAP_SEED, config.BOOTSTRAP_RESAMPLES)
+    point, samples = scorer.bootstrap({config.SONNET_P2: sonnet}, draws)
+    run_file = config.RAW_DIR / "run-local-amendment-4.json"
+
+    def score(events: list[dict] | None = None) -> tuple[dict[str, str], dict]:
+        if events is not None:
+            info = json.loads(run_file.read_text())
+            info["build_run_file"] = run_file_lines(events).decode().splitlines()
+            run_file.write_text(json.dumps(info))
+        scorer.score_phone(ids, ref, {config.SONNET_P2: sonnet}, point, samples, draws)
+        (row,) = read_tsv(config.RESULTS_DIR / "cells_phone.tsv")
+        return row, json.loads((config.RESULTS_DIR / "phone.json").read_text())
+
+    return score
+
+
+def test_a_run_the_owner_ended_after_a_stop_is_scored_from_its_run_file(
+    fixture_scored: Callable[[list[dict] | None], tuple[dict[str, str], dict]],
+) -> None:
+    row, report = fixture_scored(None)
+    assert (row["n_recorded"], row["n_valid"], row["partial"], row["failure_share"]) == (
+        "2",
+        "2",
+        "true",
+        "n/a",
+    )
+    assert (row["end"], row["bar"], row["usability"]) == ("owner", "undecided", "undecided")
+    assert (row["r"], row["equal_to_a3"], row["seconds_at_most_60"]) == ("2", "2", "2")
+    assert report["owner_ended_utc"] == "2026-12-03T09:30:08+00:00"
+    assert [s["rule"] for s in report["stops_and_pauses"]] == ["8"]
+    assert report["interrupted"] == {"left_foreground, run": 1}
+    assert [(load["seconds"], load["placement_problems"]) for load in report["loads"]] == [
+        (41.0, []),
+        (12.5, []),
+    ]
+    assert report["loads"][0]["flash_attention"] == [
+        "resolve_fused_ops: Flash Attention not supported, set to disabled"
+    ]
+    assert report["run"]["lowest_available_memory_before"] == 2_520_000_000
+    assert report["run"]["ios_versions"] == ["0.0"]
+    trial = report["trial"]
+    assert [load["seconds"] for load in trial["loads"]] == [41.0]  # before the trial's report
+    assert (trial["records"], trial["equal_to_a3"], trial["repeated_dish_equal"]) == (11, 11, True)
+    assert trial["report_of_the_build"]["event"] == "trial_report"
+
+
+def test_without_the_owners_end_the_bar_and_the_condition_stay_pending(
+    fixture_scored: Callable[[list[dict] | None], tuple[dict[str, str], dict]],
+) -> None:
+    events = [json.loads(line) for line in export_files()[phone.RUN_FILE].decode().splitlines()]
+    row, report = fixture_scored([e for e in events if e["event"] != "end"])
+    assert (row["end"], row["bar"], row["usability"]) == ("n/a", "pending", "pending")
+    assert report["owner_ended_utc"] is None
+    pause = {"event": "pause", "utc": "2026-12-03T09:25:09+00:00", "rule": "7"}
+    row, _ = fixture_scored([*events[:-2], pause, *events[-2:]])
+    assert (row["end"], row["bar"], row["usability"]) == ("owner", "undecided", "not met")
+    process_end = {"event": "interrupted", "kind": "process_end", "phase": "run"}
+    row, report = fixture_scored([*events, process_end | {"utc": events[-1]["utc"]}])
+    assert row["usability"] == "not met"
+    assert report["interrupted"] == {"left_foreground, run": 1, "process_end, run": 1}
+    row, _ = fixture_scored([{"event": "not_run", "reason": "placement"}, *events])
+    assert (row["end"], row["bar"], row["usability"]) == ("not_run", "not run", "not run")

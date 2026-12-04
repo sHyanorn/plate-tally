@@ -206,6 +206,9 @@ PHONE_SETTINGS = {
     "top_k": 1,
     "max_tokens": MAX_TOKENS,
 }
+# Amendment 4, Usability condition: at most 30 of the 300 records above 60.0 seconds.
+USABLE_SECONDS = 60.0
+USABLE_MAX_SLOW = 30
 
 
 def image_tokens(width: int, height: int) -> int:
