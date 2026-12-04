@@ -107,7 +107,7 @@ final class StubProtocol: URLProtocol {
 
 @Suite struct EngineTests {
     /// The client of App/LocalModel, linked from the simulator slice: a load of files that do not exist fails
-    /// with llama.cpp's reason and writes its log.
+    /// with the client's message and writes its log.
     @Test func aLoadOfMissingFilesFailsWithTheClientsMessage() async throws {
         let log = temporaryFile()
         let engine = LlamaEngine(logFile: log)
@@ -116,7 +116,7 @@ final class StubProtocol: URLProtocol {
             Issue.record("expected a failed load, saw \(outcome)")
             return
         }
-        #expect(message.contains("gguf"))
+        #expect(message.hasPrefix("could not load the model"))
         #expect(FileManager.default.fileExists(atPath: log.path))
     }
 
