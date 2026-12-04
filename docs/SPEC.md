@@ -116,7 +116,7 @@ Source: vendor pricing page, read 2026-11-22. The prices live in one table in th
 
 ## Architecture
 
-Logic lives in a Swift package at the repository root (Package.swift, Sources/, Tests/) with no UI code. A SwiftUI app target in App/ sits on top.
+Logic lives in a Swift package at the repository root (Package.swift, Sources/, Tests/) with no UI code. Two SwiftUI app targets in App/ sit on top: the app, and the measurement build of amendment 4 (D027).
 
 | Module     | Content                                                                   |
 |------------|---------------------------------------------------------------------------|
@@ -126,8 +126,9 @@ Logic lives in a Swift package at the repository root (Package.swift, Sources/, 
 | Ledger     | Meal records, daily totals, edit and recompute, the forms of an item and of the converter. |
 | Cost       | Price table, per-call cost from usage, day and month totals, call limit.  |
 | Tally      | State of the app: meals, call log and settings in their files, clock, one analysis, transport seam (D015). |
+| PhoneRun   | The measurement build's logic: the cell's files and dishes, downloads, the order of calls, stop rules, records, run file, export manifest, screen texts. |
 
-Every other module uses Core. Tally uses all the others.
+Every other module uses Core. Tally uses all the others but PhoneRun. PhoneRun uses Estimation, and only the measurement build links it.
 
 The app target holds what needs the platform: the screens (day view, photo capture or pick, analysis, item list with editing, converter, settings for language, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call), and the keychain.
 
@@ -153,4 +154,4 @@ While the app is not active, a blank cover in the background colour lies over th
 
 What Anthropic does with the photo is governed by its terms for the API. This project has no control over it. Do not photograph anything you do not want sent.
 
-The measurement build (D027) is a second app. It holds no key and no profile, meal or photo of the author's. When the author presses Start, it downloads the two model files of amendment 4 from huggingface.co, following a redirect only to a host under hf.co, and the 310 dish images of the trial and the sample from the public Nutrition5k bucket at storage.googleapis.com. It downloads over Wi-Fi only, not over a personal hotspot or a network in Low Data Mode; without such a network a download waits. Its requests ask for these files and send nothing else, and these hosts see the phone's IP address and which files it asks for. The downloads, 3,831,772,502 bytes, stay in Application Support/PhoneRun/downloads, excluded from the device's backups, until the app is deleted. Its records and run file stay in Application Support/PhoneRun/run, which the backups include, and otherwise leave the phone only when the author exports them through the share sheet.
+The measurement build (D027) is a second app. It holds no key and no profile, meal or photo of the author's. When the author presses Start, it downloads the two model files of amendment 4 from huggingface.co, following a redirect only to a host under hf.co, and the 310 dish images of the trial and the sample from the public Nutrition5k bucket at storage.googleapis.com. It downloads over Wi-Fi only, not over a personal hotspot or a network in Low Data Mode; without such a network a download waits. Each request asks for one of these files and carries the headers the system adds by default, among them a user agent that names the app, its build number and the versions of the system's network library and kernel. These hosts see that, the phone's IP address and which files it asks for. The downloads, 3,831,772,502 bytes, stay in Application Support/PhoneRun/downloads, excluded from the device's backups, until the app is deleted. Its records and run file stay in Application Support/PhoneRun/run, which the backups include, and otherwise leave the phone only when the author exports them through the share sheet.

@@ -38,7 +38,7 @@ jobs:
   build:
     name: Unsigned build on macOS
     runs-on: macos-26
-    # The simulator slice of llama.cpp adds about 5 minutes to a build of about 20.
+    # The simulator slice of llama.cpp takes about 9 minutes of a job of about 32 (run 47279497994).
     timeout-minutes: 60
     steps:
       # No step needs the token after the checkout, and third-party code runs in this job.
