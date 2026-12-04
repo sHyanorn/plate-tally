@@ -35,8 +35,7 @@ final class URLSessionDownloader: NSObject, Downloader, URLSessionDownloadDelega
     func fetch(_ url: URL, to file: URL, progress: @escaping @MainActor @Sendable (FetchProgress) -> Void) async
         -> FetchOutcome
     {
-        // Sent to the cancellation handler; a task is safe to cancel from any thread.
-        nonisolated(unsafe) let task = session.downloadTask(with: url)
+        let task = session.downloadTask(with: url)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 lock.withLock {

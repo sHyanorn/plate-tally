@@ -81,7 +81,7 @@ final class StubProtocol: URLProtocol {
             let request = URLRequest(url: URL(string: target)!)
             let decided = await delegate.urlSession?(
                 session, task: task, willPerformHTTPRedirection: response, newRequest: request)
-            return decided??.url == request.url
+            return decided?.url == request.url
         }
         #expect(await follows("https://us.aws.cdn.hf.co/xet/file"))
         #expect(await !follows("https://example.com/file"))
