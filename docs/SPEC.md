@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D024).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D027).
 
 ## Purpose
 
@@ -53,7 +53,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 ### Non-functional
 
 - R21. Only the analysis of a new photo needs the network. Energy, browsing and editing records, recomputation after edits and cost totals work offline.
-- R22. The only network destination the app contacts is the Anthropic API. There is no analytics and no account.
+- R22. The only network destination the app contacts is the Anthropic API. There is no analytics and no account. The measurement build (D027), a second app for the measurement of amendment 4, contacts only huggingface.co and the hosts under hf.co that it redirects to, for the two model files, and storage.googleapis.com, for the dish images, over Wi-Fi only.
 - R23. The key is stored only in the keychain and is sent only to the Anthropic API. It is never written to a record, a log, a file or a build.
 - R24. The Swift package builds and its tests pass on Linux, without network and without a key. No test and no CI job calls a paid API.
 - R25. Energy is a pure function of its inputs. The same input gives the same output.
@@ -136,6 +136,7 @@ Build and release:
 - The project file is generated in CI from a text spec, App/project.yml. It is never committed (D008). The generator is XcodeGen, pinned by version and checksum (D010).
 - CI on Linux runs the repository checks and the package tests.
 - CI on a hosted macOS runner builds the app and its tests for an iPhone simulator, archives the app for a device without signing, and runs the app's unit and UI tests and the package tests on the simulator (D016). Signing and upload to TestFlight are not built yet (G2.3).
+- The same job builds the measurement build (App/PhoneRun, D027), a second app that runs amendment 4 on the author's phone: it builds that app and its tests for the simulator, runs its unit and UI tests, checks the export its unit tests write with the PC importer, and archives it for a device without signing. The job fails when the llama binary in either unsigned archive differs from the device binary of the llama.cpp b12927 release.
 - No model API key is ever in the repository, a workflow or a build (D007). Signing and upload in CI will use secrets.
 
 ## Privacy
@@ -151,3 +152,5 @@ No profile, record or other setting is sent. The profile, activity factor, meal 
 While the app is not active, a blank cover in the background colour lies over the analysis and the draft meal, the screens that show the photo, to keep the photo out of the picture of the screen that the system keeps for the app switcher.
 
 What Anthropic does with the photo is governed by its terms for the API. This project has no control over it. Do not photograph anything you do not want sent.
+
+The measurement build (D027) is a second app. It holds no key and no profile, meal or photo of the author's. When the author presses Start, it downloads the two model files of amendment 4 from huggingface.co, following a redirect only to a host under hf.co, and the 310 dish images of the trial and the sample from the public Nutrition5k bucket at storage.googleapis.com. It downloads over Wi-Fi only, not over a personal hotspot or a network in Low Data Mode; without such a network a download waits. Its requests ask for these files and send nothing else, and these hosts see the phone's IP address and which files it asks for. The downloads, 3,831,772,502 bytes, stay in Application Support/PhoneRun/downloads, excluded from the device's backups, until the app is deleted. Its records and run file stay in Application Support/PhoneRun/run, which the backups include, and otherwise leave the phone only when the author exports them through the share sheet.
