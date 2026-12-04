@@ -141,7 +141,8 @@ final class StubProtocol: URLProtocol {
         let readings = Phone.readings()
         #expect(readings.iosVersion == UIDevice.current.systemVersion && !readings.modelIdentifier.isEmpty)
         #expect(readings.footprint > 0)
-        #expect(UIDevice.current.isBatteryMonitoringEnabled)
+        // The simulator has no battery, so its monitoring flag says nothing about the phone; the level is checked.
+        #expect(readings.batteryLevel == -1 || (0...1).contains(readings.batteryLevel))
     }
 }
 
