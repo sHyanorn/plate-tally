@@ -1,0 +1,53 @@
+{
+  "attempts": [],
+  "device": {
+    "available_memory_after": 2615000000,
+    "available_memory_before": 2640000000,
+    "battery_level": 0.81,
+    "charging": false,
+    "footprint_after": 3848000000,
+    "footprint_before": 3818000000,
+    "ios_version": "0.0",
+    "model_identifier": "iPhone0,0",
+    "thermal_state": "fair"
+  },
+  "dish_id": "dish_1558031302",
+  "elapsed_s": 18.623,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "e02a69276b08fb8c76a0c2ce0947bb8c0a7872272cdcbfa4035267994f3a25f6",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-phone",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "reason": "",
+  "request": null,
+  "response": {
+    "content": [
+      {
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": [{\"name\": \"potato\", \"grams\": 150, \"kcal\": 100}]}\n```",
+        "type": "text"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-phone",
+    "stop_reason": "end_turn",
+    "timings": {
+      "predicted_ms": 2644.57,
+      "predicted_n": 34,
+      "prompt_ms": 15950.813,
+      "prompt_n": 417
+    },
+    "usage": {
+      "input_tokens": 417,
+      "output_tokens": 34
+    }
+  },
+  "runtime": {
+    "client": "App/LocalModel",
+    "device": "gpu",
+    "image_ms": 1090.0,
+    "llama_cpp": "b12927"
+  },
+  "started_utc": "2026-12-03T09:22:28+00:00",
+  "status": "ok"
+}

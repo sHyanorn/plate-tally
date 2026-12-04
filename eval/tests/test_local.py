@@ -456,8 +456,11 @@ def test_a_restart_of_the_run_refuses_an_edited_amendment_2(
 
 
 AMENDMENT_OF_RUN_FILE = {name: a for a, name in config.LOCAL_RUN_FILES.items()}
-COMMITTED_RUN_FILES = sorted(  # read before a fixture repoints the paths
-    p for directory in (config.RAW_DIR, config.TRIAL_DIR) for p in directory.glob("run-local*.json")
+COMMITTED_RUN_FILES = sorted(  # read before a fixture repoints the paths; run-local wrote these
+    p
+    for directory in (config.RAW_DIR, config.TRIAL_DIR)
+    for p in directory.glob("run-local*.json")
+    if AMENDMENT_OF_RUN_FILE[p.name] in local.amendments()
 )
 
 

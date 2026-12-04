@@ -1,0 +1,53 @@
+{
+  "attempts": [],
+  "device": {
+    "available_memory_after": 2735000000,
+    "available_memory_before": 2760000000,
+    "battery_level": 0.84,
+    "charging": false,
+    "footprint_after": 3842000000,
+    "footprint_before": 3812000000,
+    "ios_version": "0.0",
+    "model_identifier": "iPhone0,0",
+    "thermal_state": "nominal"
+  },
+  "dish_id": "dish_1557937758",
+  "elapsed_s": 25.816,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "ca8532a191382aec476a864ee3efedb5df752085d9170492f0d0058e43bcf16e",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-phone",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "reason": "",
+  "request": null,
+  "response": {
+    "content": [
+      {
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": [{\"name\": \"sweet potato\", \"grams\": 25, \"kcal\": 30}, {\"name\": \"scrambled eggs\", \"grams\": 40, \"kcal\": 35}, {\"name\": \"blackberries\", \"grams\": 15, \"kcal\": 10}, {\"name\": \"raspberries\", \"grams\": 25, \"kcal\": 10}, {\"name\": \"strawberries\", \"grams\": 30, \"kcal\": 15}]}\n```",
+        "type": "text"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-phone",
+    "stop_reason": "end_turn",
+    "timings": {
+      "predicted_ms": 9922.738,
+      "predicted_n": 124,
+      "prompt_ms": 15861.894,
+      "prompt_n": 417
+    },
+    "usage": {
+      "input_tokens": 417,
+      "output_tokens": 124
+    }
+  },
+  "runtime": {
+    "client": "App/LocalModel",
+    "device": "gpu",
+    "image_ms": 1060.0,
+    "llama_cpp": "b12927"
+  },
+  "started_utc": "2026-12-03T09:21:25+00:00",
+  "status": "ok"
+}

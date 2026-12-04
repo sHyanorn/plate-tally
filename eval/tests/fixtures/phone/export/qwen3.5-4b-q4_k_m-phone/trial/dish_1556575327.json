@@ -1,0 +1,53 @@
+{
+  "attempts": [],
+  "device": {
+    "available_memory_after": 2975000000,
+    "available_memory_before": 3000000000,
+    "battery_level": 0.9,
+    "charging": false,
+    "footprint_after": 3830000000,
+    "footprint_before": 3800000000,
+    "ios_version": "0.0",
+    "model_identifier": "iPhone0,0",
+    "thermal_state": "nominal"
+  },
+  "dish_id": "dish_1556575327",
+  "elapsed_s": 25.81,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "eb24ab97c8a29d093d0f6f66df303a0bd7a1040c9608a8b967df3f02743b8d22",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-phone",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "reason": "",
+  "request": null,
+  "response": {
+    "content": [
+      {
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": [{\"name\": \"brussels sprouts\", \"grams\": 45, \"kcal\": 30}, {\"name\": \"celery\", \"grams\": 30, \"kcal\": 8}, {\"name\": \"olives\", \"grams\": 25, \"kcal\": 25}]}\n```",
+        "type": "text"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-phone",
+    "stop_reason": "end_turn",
+    "timings": {
+      "predicted_ms": 6634.048,
+      "predicted_n": 77,
+      "prompt_ms": 18737.726,
+      "prompt_n": 417
+    },
+    "usage": {
+      "input_tokens": 417,
+      "output_tokens": 77
+    }
+  },
+  "runtime": {
+    "client": "App/LocalModel",
+    "device": "gpu",
+    "image_ms": 1000.0,
+    "llama_cpp": "b12927"
+  },
+  "started_utc": "2026-12-03T09:19:11+00:00",
+  "status": "ok"
+}

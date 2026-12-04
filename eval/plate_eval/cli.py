@@ -6,7 +6,7 @@ from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, local, runner, sampler, scorer
+from plate_eval import config, local, phone, runner, sampler, scorer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -26,6 +26,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_local.add_argument("--trial", action="store_true", help="the trial outside the sample")
     run_local.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
     run_local.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
+    import_phone = commands.add_parser(
+        "import-phone", help="check the phone export of amendment 4 and place its records"
+    )
+    import_phone.add_argument("zip", type=Path, help="the export of the measurement build")
     commands.add_parser("score", help="score the raw records")
     args = parser.parse_args(argv)
 
@@ -35,6 +39,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return sampler.cmd_sample(args.check)
     if args.command == "score":
         return scorer.score()
+    if args.command == "import-phone":
+        return phone.import_export(args.zip)
     if args.command == "run-local":
         if args.dry_run:
             print(local.dry_run_report())

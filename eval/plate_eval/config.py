@@ -187,6 +187,25 @@ PHONE_CLIENT_SHA256 = {
 PHONE_PROMPT_SHA256 = "0c5745e41ad03e3923441624a3386099fb1c38ff5e5d6012fe33e089522eae81"
 LLAMA_XCFRAMEWORK_SHA256 = "e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d"
 LLAMA_DEVICE_BINARY_SHA256 = "163c8b71e01b414047ae436cc44e5fff7d11eb9f8b513893556e0c94eafe71b5"
+# Amendment 4, Settings: what the client sets, for the cell's run files.
+PHONE_SETTINGS = {
+    "context_tokens": 4096,
+    "sequences": 1,
+    "n_batch": 2048,
+    "n_ubatch": 512,
+    "n_outputs_max": 1,
+    "cpu_threads": 4,
+    "n_gpu_layers": -1,
+    "image_encoder": "gpu",
+    "flash_attention": "auto",
+    "kv_cache": "f16",
+    "model_file": "memory-mapped",
+    "warmup": "BOS and EOS decoded once at load, then the memory cleared",
+    "batch_pos_max": [-1, 4, 132],
+    "temperature": 0,
+    "top_k": 1,
+    "max_tokens": MAX_TOKENS,
+}
 
 
 def image_tokens(width: int, height: int) -> int:

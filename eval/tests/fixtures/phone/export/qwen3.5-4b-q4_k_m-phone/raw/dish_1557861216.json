@@ -1,0 +1,53 @@
+{
+  "attempts": [],
+  "device": {
+    "available_memory_after": 2535000000,
+    "available_memory_before": 2560000000,
+    "battery_level": 0.79,
+    "charging": false,
+    "footprint_after": 3852000000,
+    "footprint_before": 3822000000,
+    "ios_version": "0.0",
+    "model_identifier": "iPhone0,0",
+    "thermal_state": "fair"
+  },
+  "dish_id": "dish_1557861216",
+  "elapsed_s": 19.934,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "e8070b03dc07d5f65bdef10b0ef7738c01413e9ce113c5a5255dd0e7aa353275",
+  "image_width": 640,
+  "model": "qwen3.5-4b-q4_k_m-phone",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "reason": "",
+  "request": null,
+  "response": {
+    "content": [
+      {
+        "text": "<think>\n\n</think>\n\n```json\n{\"items\": []}\n```",
+        "type": "text"
+      }
+    ],
+    "model": "qwen3.5-4b-q4_k_m-phone",
+    "stop_reason": "end_turn",
+    "timings": {
+      "predicted_ms": 763.728,
+      "predicted_n": 11,
+      "prompt_ms": 18887.873,
+      "prompt_n": 417
+    },
+    "usage": {
+      "input_tokens": 417,
+      "output_tokens": 11
+    }
+  },
+  "runtime": {
+    "client": "App/LocalModel",
+    "device": "gpu",
+    "image_ms": 1110.0,
+    "llama_cpp": "b12927"
+  },
+  "started_utc": "2026-12-03T09:24:29+00:00",
+  "status": "ok"
+}
