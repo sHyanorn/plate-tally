@@ -338,12 +338,6 @@ BROKEN = [
         1,
     ),
     (
-        "a file not listed",
-        lambda f: f | {"notes.txt": b"x"},
-        "manifest: expected the SHA-256 of every file, it has none for notes.txt",
-        1,
-    ),
-    (
         "a listed file missing",
         without(RUN_2, manifest=False),
         f"manifest: expected {RUN_2} in the export, it is not there",
@@ -355,7 +349,12 @@ BROKEN = [
         "manifest: expected line 15 to read '<sha256>  <path>', saw 'no hash here'",
         1,
     ),
-    ("no manifest", without(M, manifest=False), f"manifest: expected {M} in the export", 1),
+    (
+        "no manifest",
+        without(M, manifest=False),
+        f"manifest: expected one {M} in the zip, saw none",
+        1,
+    ),
     (
         "dish_id",
         edit_record(RUN_1, lambda r: r.update(dish_id="dish_1557862345")),
@@ -514,22 +513,48 @@ def test_each_failed_check_refuses_the_import_and_nothing_is_written(
     assert capsys.readouterr().out.endswith(f"{path}: {count} failed checks\n")
 
 
-def test_a_zip_of_two_directories_or_with_a_file_twice_is_refused(
-    eval_copy: Path, tmp_path: Path
+def test_entries_the_manifest_does_not_list_are_ignored_and_named(
+    eval_copy: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # Ruling 23: what a share sheet or an archiver adds, and a file not listed, even a record.
     files = export_files()
-    two = write_zip(tmp_path / "two.zip", files)
-    with zipfile.ZipFile(two, "a") as z:
-        z.writestr(f"other/{phone.RUN_FILE}", files[phone.RUN_FILE])
-    _, problems = phone.check(two)
-    assert problems[0] == (
-        f"manifest: expected one directory holding every file, the zip has ['other', '{PHONE}']"
-    )
+    unlisted_record = f"raw/{sampler.read_ids(config.SAMPLE_FILE)[2]}.json"
+    extra = {
+        f"{PHONE}/notes.txt": b"x",
+        f"{PHONE}/{unlisted_record}": files[RUN_2],
+        f"{PHONE}/.DS_Store": b"\0",
+        f"__MACOSX/{PHONE}/._{phone.RUN_FILE}": b"\0",
+        f"other/{phone.RUN_FILE}": b"{\n",
+    }
+    path = write_zip(tmp_path / "export.zip", files)
+    with zipfile.ZipFile(path, "a") as z:
+        for name, content in extra.items():
+            z.writestr(name, content)
+    assert phone.import_export(path) == 0
+    out = capsys.readouterr().out
+    assert f"ignored, not listed in {phone.MANIFEST}: {', '.join(sorted(extra))}\n" in out
+    assert "imported 11 trial records and 2 run records of " in out
+    assert sorted(tree(config.RAW_DIR / PHONE)) == ["p2/" + RUN_1[4:], "p2/" + RUN_2[4:]]
+    # The export's files without their directory are read the same way.
+    flat = tmp_path / "flat.zip"
+    with zipfile.ZipFile(flat, "w") as z:
+        for name, content in files.items():
+            z.writestr(name, content)
+    assert phone.check(flat)[1] == []
+
+
+def test_a_listed_file_held_twice_or_a_second_manifest_refuses_the_import(tmp_path: Path) -> None:
+    files = export_files()
     twice = write_zip(tmp_path / "twice.zip", files)
     with zipfile.ZipFile(twice, "a") as z, pytest.warns(UserWarning, match="Duplicate name"):
         z.writestr(f"{PHONE}/{RUN_1}", files[RUN_1])
     _, problems = phone.check(twice)
     assert problems == [f"manifest: expected each file once, the zip holds {PHONE}/{RUN_1} twice"]
+    two = write_zip(tmp_path / "two.zip", files)
+    with zipfile.ZipFile(two, "a") as z:
+        z.writestr(f"copy/{M}", files[M])
+    _, problems = phone.check(two)
+    assert problems == [f"manifest: expected one {M} in the zip, saw copy/{M}, {PHONE}/{M}"]
 
 
 def test_a_listed_file_that_is_neither_a_record_nor_the_run_file_is_named_and_not_placed(

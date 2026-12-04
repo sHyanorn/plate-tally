@@ -10,10 +10,13 @@ files; check writes nothing. A failed check exits 2, says what was expected and 
 and nothing is written. Only the standard library is imported: the macOS runner that checks an
 export written in the simulator has Python but no uv and no SDK.
 
-The export is one zip holding one directory with:
+The export is one zip holding one directory, named after the cell, with:
 - SHA256SUMS: "<sha256>  <path>" for every other file, as shasum writes it;
 - run.jsonl: the build's run file, one JSON object per line, each with "event" and "utc";
 - trial/<key>.json and raw/<dish id>.json: the records of the trial and of the run.
+The import reads the directory that holds SHA256SUMS and the files it lists; every other entry
+of the zip (a file not listed, another top-level entry, the __MACOSX/ and .DS_Store entries that
+a share sheet or an archiver adds) is ignored and named in the import's report.
 A record has the form that smoke.py writes, with "request" null, plus "status" and "reason" as
 the build derived them and "device": model_identifier, ios_version, available_memory_before,
 available_memory_after, footprint_before, footprint_after, thermal_state, battery_level,
@@ -46,31 +49,17 @@ MANIFEST_LINE = re.compile(r"([0-9a-f]{64}) [ *](.+)")  # shasum's text and bina
 
 
 class Export(NamedTuple):
-    files: dict[str, bytes]  # by path in the export's directory
+    files: dict[str, bytes]  # the manifest and the files it lists, by path in its directory
     records: dict[str, dict]  # trial/<key>.json and raw/<dish id>.json
     events: list[dict]  # the lines of the run file
+    ignored: list[str]  # the zip's other entries, by path in the zip
 
 
-def read_zip(path: Path) -> tuple[dict[str, bytes], list[str]]:
-    """The files of the zip by their path in its one directory, and how the zip differs from one
-    directory that holds every file once."""
-    with zipfile.ZipFile(path) as z:
-        infos = [i for i in z.infolist() if not i.is_dir()]
-        tops = sorted({i.filename.split("/")[0] for i in infos})
-        if len(tops) != 1 or any("/" not in i.filename for i in infos):
-            return {}, [f"manifest: expected one directory holding every file, the zip has {tops}"]
-        files = {i.filename.removeprefix(f"{tops[0]}/"): z.read(i) for i in infos}
-    twice = sorted(n for n, k in Counter(i.filename for i in infos).items() if k > 1)
-    return files, [f"manifest: expected each file once, the zip holds {n} twice" for n in twice]
-
-
-def check_manifest(files: dict[str, bytes]) -> list[str]:
-    """The manifest holds the SHA-256 of every other file, and each file has it."""
-    if MANIFEST not in files:
-        return [f"manifest: expected {MANIFEST} in the export, saw none"]
+def read_manifest(content: bytes) -> tuple[dict[str, str], list[str]]:
+    """The SHA-256 of each path the manifest lists, and its lines of another form."""
     listed: dict[str, str] = {}
     problems = []
-    for n, line in enumerate(files[MANIFEST].decode(errors="replace").splitlines(), 1):
+    for n, line in enumerate(content.decode(errors="replace").splitlines(), 1):
         match = MANIFEST_LINE.fullmatch(line)
         if match is None:
             problems.append(f"manifest: expected line {n} to read '<sha256>  <path>', saw {line!r}")
@@ -78,17 +67,37 @@ def check_manifest(files: dict[str, bytes]) -> list[str]:
             problems.append(f"manifest: expected each path once, {match[2]} is listed twice")
         else:
             listed[match[2]] = match[1]
+    return listed, problems
+
+
+def read_export(path: Path) -> tuple[dict[str, bytes], list[str], list[str]]:
+    """The manifest and the files it lists, by path in the directory that holds the manifest;
+    the zip's other entries; and the failed checks of the manifest: a listed file missing, held
+    twice or with another SHA-256."""
+    with zipfile.ZipFile(path) as z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        held = Counter(i.filename for i in infos)
+        manifests = sorted(
+            n for n in held if n.split("/")[-1] == MANIFEST and not n.startswith("__MACOSX/")
+        )
+        if len(manifests) != 1:
+            saw = ", ".join(manifests) or "none"
+            return {}, sorted(held), [f"manifest: expected one {MANIFEST} in the zip, saw {saw}"]
+        root = manifests[0].removesuffix(MANIFEST)
+        listed, problems = read_manifest(z.read(manifests[0]))
+        wanted = {root + name: name for name in (MANIFEST, *listed)}
+        files = {wanted[i.filename]: z.read(i) for i in infos if i.filename in wanted}
+    problems += [
+        f"manifest: expected each file once, the zip holds {n} twice"
+        for n in sorted(wanted)
+        if held[n] > 1
+    ]
     for name, digest in listed.items():
         if name not in files:
             problems.append(f"manifest: expected {name} in the export, it is not there")
         elif (seen := sha256(files[name])) != digest:
             problems.append(f"manifest: expected {name} to have SHA-256 {digest}, saw {seen}")
-    unlisted = sorted(set(files) - set(listed) - {MANIFEST})
-    if unlisted:
-        problems.append(
-            f"manifest: expected the SHA-256 of every file, it has none for {', '.join(unlisted)}"
-        )
-    return problems
+    return files, sorted(set(held) - set(wanted)), problems
 
 
 def expected_records() -> dict[str, tuple[str, Path]]:
@@ -208,11 +217,20 @@ def check_run_file(events: list[dict]) -> list[str]:
 
 def check(path: Path) -> tuple[Export, list[str]]:
     """The export and every failed check of amendment 4; none when it may be imported."""
-    files, problems = read_zip(path)
-    problems += check_manifest(files)
+    files, ignored, problems = read_export(path)
+    if MANIFEST not in files:  # nothing is listed, so the export holds nothing
+        return Export(files, {}, [], ignored), problems
     records, found = check_records(files)
     events, unread = read_events(files)
-    return Export(files, records, events), problems + found + unread + check_run_file(events)
+    export = Export(files, records, events, ignored)
+    return export, problems + found + unread + check_run_file(events)
+
+
+def print_checks(export: Export, problems: list[str]) -> None:
+    for problem in problems:
+        print(f"failed check: {problem}")
+    if export.ignored:
+        print(f"ignored, not listed in {MANIFEST}: {', '.join(export.ignored)}")
 
 
 def run_info(export: Export, trial: bool) -> dict:
@@ -259,8 +277,7 @@ def import_export(path: Path) -> int:
     """Exit code: 0 imported; 2 a check failed; 1 the cell has records or run files already.
     Nothing is written unless the code is 0, and nothing is ever replaced."""
     export, problems = check(path)
-    for problem in problems:
-        print(f"failed check: {problem}")
+    print_checks(export, problems)
     if problems:
         print(f"import refused: {len(problems)} failed checks of {path}; nothing was written")
         return config.EXIT_REFUSED
@@ -292,9 +309,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     check_command = commands.add_parser("check", help="make the import's checks, write nothing")
     check_command.add_argument("zip", type=Path, help="the export of the measurement build")
     args = parser.parse_args(argv)
-    _, problems = check(args.zip)
-    for problem in problems:
-        print(f"failed check: {problem}")
+    export, problems = check(args.zip)
+    print_checks(export, problems)
     print(f"{args.zip}: {len(problems)} failed checks" if problems else f"{args.zip}: passed")
     return config.EXIT_REFUSED if problems else 0
 
