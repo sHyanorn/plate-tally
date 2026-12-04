@@ -460,12 +460,22 @@ public final class Runner {
             do throws(PhoneRunError) { try folder.write(marker: marker.marked()) } catch { return failed(error) }
         }
         guard append(events), keep else { return false }
+        let record: PhoneRecord
+        let bytes: Data
         do throws(PhoneRunError) {
-            let record = try PhoneRecord.make(
+            record = try PhoneRecord.make(
                 call: call, png: image.png, pngSHA256: image.sha256, result: result, prefix: prefix,
                 started: started, elapsed: elapsed, before: before, after: effects.readings())
-            let bytes = try record.encoded()
+            bytes = try record.encoded()
             try folder.write(record: bytes, path: call.path)
+        } catch {
+            // The call returned in the foreground and has no record. Without its marker the next launch counts no
+            // process end, and the resumed run calls the dish again. A marker that cannot be removed still counts
+            // one.
+            try? folder.removeMarker()
+            return failed(error)
+        }
+        do throws(PhoneRunError) {
             try self.write(state!.recorded(record, sha256: effects.digest(bytes), at: effects.now()))
             try folder.removeMarker()
             self.marker = nil

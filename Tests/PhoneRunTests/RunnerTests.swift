@@ -307,6 +307,28 @@ let lowMemory = 900_000_000
         #expect(bench.events.last == "end")
     }
 
+    @Test func aRecordThatCannotBeWrittenCountsNoProcessEndAndItsDishIsCalledAgain() async throws {
+        let bench = try Bench()
+        try bench.place()
+        // A folder where the second record goes makes its write fail.
+        let blocked = bench.root.appendingPathComponent("run/\(CallPlan.trial[1].path)")
+        bench.engine.during[2] = { try! FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: true) }
+        let runner = bench.runner()
+        runner.start()
+        await runner.settle()
+        #expect(runner.screen.actions.isEmpty && runner.screen.lines.first?.hasPrefix("Files unreadable: ") == true)
+        #expect(try bench.folder.marker() == nil)
+
+        try FileManager.default.removeItem(at: blocked)
+        let again = bench.runner()
+        #expect(again.screen == Screen(lines: ["Trial: 1 of 11"], actions: [.start]))
+        bench.engine.during[3] = { bench.phone.set(memory: lowMemory) }
+        again.start()
+        await again.settle()
+        #expect(bench.events == ["build", "start", "load", "models", "record", "start", "load", "models", "record", "stop"])
+        #expect(FileManager.default.fileExists(atPath: blocked.path))
+    }
+
     @Test func rule10WaitsAndReadsTheThermalStateAgain() async throws {
         let bench = try Bench()
         try bench.place()
