@@ -26,9 +26,13 @@ ios_version); models (sha256 by file name, at each check of the model files); lo
 the client's log lines placement, flash_attention and graph_splits); interrupted (kind
 left_foreground or process_end, phase trial or run, dish_id); stop and pause (rule: 3, 7, 8, 9
 or trial_time; reading); wait (rule, seconds, reading); end (cause: complete, amendment-2 or
-owner); not_run (reason). The run files keep every event as written. A last line of run.jsonl
-without its line feed, which a process end during an append leaves, is dropped and named in the
-report; the build cuts it at its next launch and appends a dropped_line event (text, bytes)."""
+owner); not_run (reason). The run files keep every event as written, also those the PC does not
+read: start, unload, refused (reason), record (path, sha256), confirm (rule) and battery_unknown
+(reading: battery_level and charging), which the build writes before a call made while the
+battery level was unknown (-1), since rule 11 does not read an unknown level. A last line of
+run.jsonl without its line feed, which a process end during an append leaves, is dropped and
+named in the report; the build cuts it at its next launch and appends a dropped_line event (text,
+bytes)."""
 
 import argparse
 import json

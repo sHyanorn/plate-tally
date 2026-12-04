@@ -94,6 +94,9 @@ targets:
       # The chat prompt that gave the PC's replies, passed to the client byte for byte.
       - path: LocalModel/Fixtures/prompt.txt
         buildPhase: resources
+      # llama.cpp's MIT licence, from the b12927 checkout that CI makes before the project is generated.
+      - path: ../llama.cpp/LICENSE
+        buildPhase: resources
     dependencies:
       - package: PlateTallyKit
         product: PhoneRun
@@ -119,7 +122,12 @@ targets:
   PlateTallyPhoneRunTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [PhoneRunUnitTests]
+    sources:
+      - PhoneRunUnitTests
+      # The export fixture of eval/plate_eval/phone.py, as the folder `phone`.
+      - path: ../eval/tests/fixtures/phone
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: PlateTallyPhoneRun
     settings:
