@@ -172,19 +172,25 @@ public struct RunState: Sendable {
             return (.held(.heat(since: heatSince!)), out)
         }
         out += closeHeat(at: date)
-        let low = !readings.charging && Self.batteryPercent(readings.batteryLevel) < Self.batteryFloorPercent
+        let unknown = readings.batteryLevel < 0
+        let low = !readings.charging && !unknown
+            && Self.batteryPercent(readings.batteryLevel) < Self.batteryFloorPercent
         if low || (battery != nil && !start) {
             battery = battery ?? (date, readings.batteryLevel)
             return (.held(.battery(since: battery!.since, level: battery!.level)), out)
         }
         out += closeHolds(at: date)
+        if unknown {
+            out.append(log(.batteryUnknown(.battery(level: readings.batteryLevel, charging: readings.charging)), date))
+        }
         inFlight = call
         inFlightCounted = false
         inFlightReturned = false
         return (.call(call), out)
     }
 
-    /// The battery level in whole percent, as UIDevice reports it; an unknown level (-1) is below every floor.
+    /// The battery level in whole percent, as UIDevice reports it. Rule 11 does not read an unknown level (-1): it
+    /// is not below 30%, and the run file records it before the call.
     public static func batteryPercent(_ level: Double) -> Int { Int((level * 100).rounded()) }
 
     private static func seconds(_ from: Date, _ to: Date) -> Double {

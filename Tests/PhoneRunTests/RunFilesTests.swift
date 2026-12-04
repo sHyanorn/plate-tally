@@ -33,6 +33,7 @@ private func temporaryFolder() -> RunFolder {
             .stop(.errorShare, .errors(2, calls: 25)), .pause(.time, .meanSeconds(63.2)),
             .stop(.memory, .availableMemory(902_000_000)), .pause(.interruptions, .interrupted(4, processEnd: false)),
             .wait(.heat, seconds: 120, .thermal(.critical)), .wait(.battery, seconds: 3.5, .battery(level: 0.27, charging: false)),
+            .batteryUnknown(.battery(level: -1, charging: false)),
             .stop(.trialTime, .meanSeconds(75)), .confirm(.time), .end(.earlyEnd), .end(.complete),
             .notRun(reason: "expected 33/33 layers offloaded, the log says 0/33"),
             .droppedLine(text: #"{"event":"rec"#, bytes: 13),

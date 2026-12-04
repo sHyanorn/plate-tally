@@ -88,6 +88,8 @@ public enum Event: Equatable, Sendable {
     case stop(Rule, Reading)
     case pause(Rule, Reading)
     case wait(Rule, seconds: Double, Reading)
+    /// A call made without rule 11's check: the battery level was unknown (-1). The battery reading.
+    case batteryUnknown(Reading)
     /// The owner confirmed on the screen that the run goes on after a stop or a pause.
     case confirm(Rule)
     case end(EndCause)
@@ -174,6 +176,7 @@ extension Logged: Codable {
         case "stop": event = .stop(try value("rule"), try value("reading"))
         case "pause": event = .pause(try value("rule"), try value("reading"))
         case "wait": event = .wait(try value("rule"), seconds: try value("seconds"), try value("reading"))
+        case "battery_unknown": event = .batteryUnknown(try value("reading"))
         case "confirm": event = .confirm(try value("rule"))
         case "end": event = .end(try value("cause"))
         case "not_run": event = .notRun(reason: try value("reason"))
@@ -229,6 +232,9 @@ extension Logged: Codable {
             try put("wait", "event")
             try put(rule, "rule")
             try put(seconds, "seconds")
+            try put(reading, "reading")
+        case .batteryUnknown(let reading):
+            try put("battery_unknown", "event")
             try put(reading, "reading")
         case .confirm(let rule):
             try put("confirm", "event")

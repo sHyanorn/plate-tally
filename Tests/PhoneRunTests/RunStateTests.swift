@@ -398,9 +398,16 @@ private func halted(_ step: Step) -> Halt? {
         #expect(names(run.log).suffix(2) == ["wait", "wait"])
     }
 
-    @Test func anUnknownLevelHolds() {
+    /// Ruling 25: an unknown level (-1, battery monitoring off) is not below 30%. The call is made, and the run file
+    /// records the reading before it.
+    @Test func anUnknownLevelDoesNotHoldAndIsRecorded() throws {
         var run = RunDriver()
-        #expect(run.next(readings(battery: -1), start: true) == .held(.battery(since: run.clock, level: -1)))
+        #expect(run.next(readings(battery: -1), start: true) == .call(CallPlan.trial[0]))
+        #expect(run.log.map(\.event) == [.batteryUnknown(.battery(level: -1, charging: false))])
+        try run.finish()
+        try run.call(readings: readings(battery: -1, charging: true))
+        #expect(names(run.log) == ["battery_unknown", "record", "battery_unknown", "record"])
+        #expect(run.state.halt == nil && run.state.progress.trial == 2)
     }
 }
 

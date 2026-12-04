@@ -102,6 +102,7 @@ func names(_ events: [Logged]) -> [String] {
         case .stop: "stop"
         case .pause: "pause"
         case .wait: "wait"
+        case .batteryUnknown: "battery_unknown"
         case .confirm: "confirm"
         case .end: "end"
         case .notRun: "not_run"
