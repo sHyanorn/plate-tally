@@ -341,11 +341,14 @@ public final class Runner {
         for item in missing {
             guard !Task.isCancelled else { return false }
             let modelBytes = Downloads.models.filter { $0 != item && placed($0.name) }.compactMap(\.bytes).reduce(0, +)
+            // A report sent before Pause or leaving the foreground cancelled the fetch can arrive after the work has
+            // ended; it leaves the screen as it is.
             let show: @MainActor @Sendable (FetchProgress) -> Void = { [weak self, images] progress in
+                guard let self, self.busy == .working else { return }
                 switch progress {
-                case .waitingForWiFi: self?.activity = ScreenText.waitingForWiFi
+                case .waitingForWiFi: self.activity = ScreenText.waitingForWiFi
                 case .bytes(let bytes):
-                    self?.activity = item.isModel
+                    self.activity = item.isModel
                         ? ScreenText.downloadingModel(bytes: modelBytes + bytes) : ScreenText.downloadingImages(images)
                 }
             }

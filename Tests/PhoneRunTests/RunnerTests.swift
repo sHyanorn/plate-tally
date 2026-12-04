@@ -60,6 +60,10 @@ private func loadLog(device: String) -> String {
     /// Served once with other bytes.
     var wrong: Set<String> = []
     var status: [String: Int] = [:]
+    /// Runs during the fetch of this file, which then ends as cancelled if the work was cancelled.
+    var during: [String: @MainActor () -> Void] = [:]
+    /// The progress callback of the last fetch, which a test calls after the work has ended.
+    var lastProgress: (@MainActor @Sendable (FetchProgress) -> Void)?
 
     func fetch(_ url: URL, to file: URL, progress: @escaping @MainActor @Sendable (FetchProgress) -> Void) async
         -> FetchOutcome
@@ -69,6 +73,9 @@ private func loadLog(device: String) -> String {
         if let code = status.removeValue(forKey: item.name) { return .status(code) }
         progress(.waitingForWiFi)
         progress(.bytes(10))
+        lastProgress = progress
+        during[item.name]?()
+        if Task.isCancelled { return .cancelled }
         let bytes = standIn(item, sha256: wrong.remove(item.name) == nil ? nil : String(repeating: "0", count: 64))
         try! bytes.write(to: file)
         return .done
@@ -283,6 +290,20 @@ let lowMemory = 900_000_000
         await runner.settle()
         #expect(bench.engine.calls == 1 && runner.screen == Screen(lines: ["Trial: 1 of 11"], actions: [.start]))
         #expect(!bench.events.contains("pause"))
+    }
+
+    @Test func aDownloadReportAfterPauseLeavesTheIdleScreenAsItIs() async throws {
+        let bench = try Bench()
+        let runner = bench.runner()
+        bench.downloader.during[Cell.model.name] = { runner.pause() }
+        runner.start()
+        await runner.settle()
+        let idle = Screen(lines: ["Trial: 0 of 11"], actions: [.start])
+        #expect(runner.screen == idle && bench.downloader.fetched == [Cell.model.name])
+        // A report the fetch sent before Pause cancelled it, run after the work has ended.
+        let late = try #require(bench.downloader.lastProgress)
+        late(.bytes(8 << 20))
+        #expect(runner.screen == idle)
     }
 
     @Test func aProcessEndDuringACallPausesAtTheNextLaunchUntilTheOwnerDecides() async throws {
