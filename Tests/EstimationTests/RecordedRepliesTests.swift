@@ -3,7 +3,7 @@ import Testing
 
 @testable import Estimation
 
-/// One row of eval/results/per_call.tsv, the evaluation's verdict on one recorded call.
+/// One row of eval/results/per_call.tsv or per_call_local.tsv, the evaluation's verdict on one recorded call.
 private struct EvaluationRow {
     let status: String
     let reason: String
@@ -12,9 +12,9 @@ private struct EvaluationRow {
     let outputTokens: Int
 }
 
-/// The rows of one model and prompt, by dish id.
-private func evaluationRows(model: String, prompt: String) throws -> [String: EvaluationRow] {
-    let file = repoRoot().appendingPathComponent("eval/results/per_call.tsv")
+/// The P2 rows of one model in one table, by dish id.
+private func evaluationRows(table: String, model: String) throws -> [String: EvaluationRow] {
+    let file = repoRoot().appendingPathComponent("eval/results/\(table)")
     let lines = String(decoding: try Data(contentsOf: file), as: UTF8.self)
         .split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
     let header = try #require(lines.first)
@@ -24,7 +24,7 @@ private func evaluationRows(model: String, prompt: String) throws -> [String: Ev
     let (inputAt, outputAt) = (try column("input_tokens"), try column("output_tokens"))
 
     var rows: [String: EvaluationRow] = [:]
-    for fields in lines.dropFirst() where fields[modelAt] == model && fields[promptAt] == prompt {
+    for fields in lines.dropFirst() where fields[modelAt] == model && fields[promptAt] == "p2" {
         rows[String(fields[dishAt])] = EvaluationRow(
             status: String(fields[statusAt]), reason: String(fields[reasonAt]),
             predictedKcal: Double(fields[kcalAt]),
@@ -33,41 +33,56 @@ private func evaluationRows(model: String, prompt: String) throws -> [String: Ev
     return rows
 }
 
-/// The body of each recorded response of one model and prompt, by dish id.
-private func recordedResponses(model: String, prompt: String) throws -> [String: Data] {
-    let folder = repoRoot().appendingPathComponent("eval/raw/\(model)/\(prompt)")
+/// The body of each recorded P2 response of one model, by dish id.
+private func recordedResponses(model: String) throws -> [String: Data] {
+    let folder = repoRoot().appendingPathComponent("eval/raw/\(model)/p2")
     var bodies: [String: Data] = [:]
     for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     where file.pathExtension == "json" {
         let record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        let message = try #require(record["response"] as? [String: Any])
+        let message = try #require(record["response"] as? [String: Any], "\(file.lastPathComponent) has no response")
         bodies[file.deletingPathExtension().lastPathComponent] = try JSONSerialization.data(withJSONObject: message)
     }
     return bodies
 }
 
 @Suite struct RecordedRepliesTests {
-    /// The 300 replies recorded for the chosen model and prompt in the evaluation (D009), each judged
-    /// by the rules of the app and compared with the evaluation's row for the same dish: 295 valid, 4
-    /// with prose before the object, 1 with the wrong keys.
-    @Test func eachRecordedReplyIsJudgedAsTheEvaluationJudgedIt() throws {
-        let rows = try evaluationRows(model: "claude-sonnet-5-5", prompt: "p2")
-        let bodies = try recordedResponses(model: "claude-sonnet-5-5", prompt: "p2")
+    /// The 1,200 recorded P2 replies that amendment 4 names, 300 per cell, each judged by the rules of the app
+    /// and compared with the evaluation's row for the same dish. qwen3.5-4b-q4_k_m is not among them: it keeps
+    /// the registered handling, without the step of amendment 3, and its 16 replies fail there as not_json.
+    @Test(arguments: [
+        ("claude-haiku-5-5", "per_call.tsv", ["ok": 300]),
+        ("claude-sonnet-5-5", "per_call.tsv", ["ok": 295, "not_json": 4, "wrong_keys": 1]),
+        ("gemma-4-e2b-it-q4_0", "per_call_local.tsv", ["ok": 294, "max_tokens": 5, "too_many_items": 1]),
+        ("qwen3.5-4b-q4_k_m-a3", "per_call_local.tsv", ["ok": 299, "max_tokens": 1]),
+    ])
+    func eachRecordedReplyIsJudgedAsTheEvaluationJudgedIt(model: String, table: String, expected: [String: Int])
+        throws
+    {
+        let rows = try evaluationRows(table: table, model: model)
+        let bodies = try recordedResponses(model: model)
         #expect(bodies.count == 300 && Set(bodies.keys) == Set(rows.keys))
 
+        var counts: [String: Int] = [:]
         for (dish, body) in bodies {
             let row = try #require(rows[dish], "no row for \(dish)")
             let reply = try Estimation.read(status: 200, body: body)
             switch reply.items {
             case .success(let items):
-                #expect(row.status == "ok" && row.reason == "", "\(dish): status \(row.status)")
-                #expect(row.predictedKcal == items.reduce(0) { $0 + $1.kcal }, "\(dish): kcal")
+                counts["ok", default: 0] += 1
+                let total = items.reduce(0) { $0 + $1.kcal }
+                #expect(row.status == "ok" && row.reason == "", "\(dish): the evaluation has \(row.status) \(row.reason)")
+                #expect(row.predictedKcal == total, "\(dish): kcal \(String(describing: row.predictedKcal)) there, \(total) here")
             case .failure(let error):
-                #expect(row.status == "invalid" && row.reason == error.reason.rawValue, "\(dish): \(error.reason)")
+                counts[error.reason.rawValue, default: 0] += 1
+                #expect(
+                    row.status == "invalid" && row.reason == error.reason.rawValue,
+                    "\(dish): \(error.reason.rawValue) here, \(row.status) \(row.reason) there")
                 #expect(row.predictedKcal == nil, "\(dish): kcal")
             }
             #expect(row.inputTokens == reply.usage.inputTokens, "\(dish): input tokens")
             #expect(row.outputTokens == reply.usage.outputTokens, "\(dish): output tokens")
         }
+        #expect(counts == expected)
     }
 }

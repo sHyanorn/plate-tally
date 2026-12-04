@@ -81,7 +81,7 @@ Not commitments.
 Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on the author's phone. The app keeps the hosted model until a measurement on that phone shows it does.
 
 - [ ] M5.1 Plan of the milestone, ending in a measurement on that phone.
-- [ ] M5.2 Reply handling in the package: remove a leading empty thinking block (amendment 3), and judge the 1,200 recorded P2 replies of four cells as the evaluation did.
+- [x] M5.2 Reply handling in the package: remove a leading empty thinking block (amendment 3), and judge the 1,200 recorded P2 replies of four cells as the evaluation did.
 - [ ] M5.3 Local client: the llama.cpp b12927 calls in one C file, reproducing recorded replies of qwen3.5-4b-q4_k_m-a3 byte for byte on the PC.
 - [ ] M5.4 Link llama.cpp b12927 in the app (the release XCFramework for the device, a simulator slice built from the same commit by its build script) and build it on the hosted macOS runner; record the size it adds and the SHA-256 of each slice.
 - [x] M5.5 Smoke run on the hosted macOS runner: the CPU path on trial dishes, compared with the PC records (the runner's paravirtual GPU cannot run the model).
