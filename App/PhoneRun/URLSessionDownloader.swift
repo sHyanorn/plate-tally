@@ -38,10 +38,18 @@ final class URLSessionDownloader: NSObject, Downloader, URLSessionDownloadDelega
         let task = session.downloadTask(with: url)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                lock.withLock {
+                // Checked under the lock that didCompleteWithError takes: a cancellation before the check never
+                // starts the task, whose completion then finds no entry; one after it finds the entry.
+                let cancelled = lock.withLock {
+                    if Task.isCancelled { return true }
                     pending[task.taskIdentifier] = Pending(file: file, progress: progress, continuation: continuation)
+                    return false
                 }
-                task.resume()
+                if cancelled {
+                    continuation.resume(returning: .cancelled)
+                } else {
+                    task.resume()
+                }
             }
         } onCancel: {
             task.cancel()

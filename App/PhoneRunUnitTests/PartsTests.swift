@@ -69,6 +69,21 @@ final class StubProtocol: URLProtocol {
         #expect(await downloader.fetch(missing, to: temporaryFile()) { _ in } == .status(503))
     }
 
+    /// Pause or leaving the foreground can cancel the run's work before the download is registered; the fetch
+    /// still returns.
+    @Test func aFetchCancelledBeforeItStartsReturnsCancelled() async {
+        let configuration = URLSessionDownloader.configuration()
+        configuration.protocolClasses = [StubProtocol.self]
+        let downloader = URLSessionDownloader(configuration: configuration)
+        let url = URL(string: "https://storage.googleapis.com/test/found.png")!
+        StubProtocol.responses = [url: (200, Data("image bytes".utf8))]
+        let fetch = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await downloader.fetch(url, to: temporaryFile()) { _ in }
+        }
+        #expect(await fetch.value == .cancelled)
+    }
+
     /// Called through the delegate protocol, as URLSession calls it, so a signature that misses the protocol's
     /// method fails here.
     @Test func redirectsAreFollowedOnlyFromHuggingFaceToItsHosts() async throws {
