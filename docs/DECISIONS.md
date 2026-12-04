@@ -148,6 +148,8 @@ Alternatives: Leave thinking out. Request a fallback. Read the JSON with the sta
 
 Update 2026-11-24: "The usage of every reply that has one is returned with the result, so a failed call is costed." now also holds for a status other than 200 and a broken envelope, and a token count below 0 is no usage. "It rejects a repeated key, as the evaluation did" now means a key with the same scalars (D019).
 
+Update 2026-12-04: "Otherwise the text blocks are joined and trimmed" now has the step of amendment 3 between the join and the trim (D026).
+
 ## D013: Record formats
 
 Date: 2026-11-23
@@ -341,3 +343,15 @@ Rationale: D024 kept the hosted model until a measurement on the phone shows tha
 The costs. One phone, one build, one run: the seconds, memory and heat describe this run. This is the third measurement of Qwen3.5-4B against the same bar, at 95% and with no correction for the added comparisons. The status and kcal error of every reply of `qwen3.5-4b-q4_k_m-a3` are public, so for each phone reply equal to the PC's they were known before the run. The build does not separate the system's termination for memory from a crash; both count against the condition. The app's own photos and image path are not measured.
 
 Alternatives: Take the PC's result as the phone's. Measure on the hosted runner, whose CPU took 399 to 691 seconds a call and whose paravirtual GPU could not run the model. A pause after the trial for a report on the PC, after which the run could be dropped once the trial report had been seen. Rule 7 at 14,400 seconds, which would pause runs that can still meet the condition. Counting the model's load in the first call after each load.
+
+## D026: Reply handling removes a leading empty thinking block, as amendment 3 does
+
+Date: 2026-12-04
+
+Decision: The package's reply handling has the step of amendment 3 for every reply, the hosted model's included. After the checks for refusal and max_tokens and before the trim, if the joined text begins at its first character with `<think>`, then zero or more of space (U+0020), tab (U+0009), LF (U+000A) and CR (U+000D), then `</think>`, that block and any of these four characters directly after it are removed, once. The text is compared one Unicode scalar at a time. A reply that holds only the block is empty_text. In D012, "Otherwise the text blocks are joined and trimmed" now has this step between the join and the trim. For each of the 1,200 recorded P2 replies of `claude-haiku-5-5`, `claude-sonnet-5-5`, `gemma-4-e2b-it-q4_0` and `qwen3.5-4b-q4_k_m-a3`, the package gives the scorer's status, reason code, predicted total and token counts. The 16 replies of `qwen3.5-4b-q4_k_m` are not compared: that cell keeps the registered handling.
+
+Rationale: Amendment 4 gives the phone cell the step of amendment 3, and each of its reply texts begins with the empty block that ends the chat prompt (amendment 4, Response handling). Amendment 4 also has the measurement build derive the status of each record with the app's own reply handling, and makes no call on the phone until that handling gives the scorer's status and reason for these 1,200 replies. The scorer applies the step to every cell but `qwen3.5-4b-q4_k_m`, and it removed a block from 299 of the 300 replies of `qwen3.5-4b-q4_k_m-a3` (D024); without the step the package judges those 299 not_json. None of the 1,200 records of the hosted models contains `<think>`, so the step changes the judgement of none of their replies, and one handling serves every model. The evaluation matches the block with a regular expression over code points. Swift groups a scalar with the combining marks after it into one Character, and reads CR LF as one Character. A comparison on Characters would therefore keep a block with CR LF inside it, or one followed by a combining mark, which the evaluation removes.
+
+The costs. A hosted reply that begins with an empty thinking block is now judged on the text after it; under D012's handling it was not_json. None of the recorded ones begins so. With the step the package accepts the 16 replies of `qwen3.5-4b-q4_k_m`, which the scorer judges not_json under the registered handling. The four kinds of input on which D014, as updated by D019, says the parser and the evaluation differ still differ. The 600 replies of the two local cells are judged as the evaluation judged them, so none of these differences changes a status or a total there.
+
+Alternatives: The step for the on-device model only, which would judge a hosted reply that begins with the block differently from the evaluation. A comparison on Characters. The step after the trim, which would also remove a block after leading whitespace, a reply the evaluation keeps not_json.

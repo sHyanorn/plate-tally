@@ -28,7 +28,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 - R3. The sent image carries no metadata (location, time, device).
 - R4. One analysis is one request: the image and a fixed prompt. The app never sends the profile or past records.
 - R5. The response must be a JSON object with one key, `items`: a list of at most 20 objects with exactly the keys `name`, `grams`, `kcal`. `name` is a string of 1 to 100 Unicode scalars after surrounding whitespace is removed. `grams` is a number from 1 to 2,000. `kcal` is a number from 0 to 5,000.
-- R6. Validation rejects. Surrounding whitespace and one surrounding code fence are removed before parsing; nothing else is repaired, trimmed or guessed. A response that fails R5 is shown as an error with its reason code (D012).
+- R6. Validation rejects. Before parsing, a reply that begins with `<think>`, then only space, tab, LF or CR, then `</think>`, loses that block and any of those characters after it, once. Then surrounding whitespace and one surrounding code fence are removed. Nothing else is repaired, trimmed or guessed. A response that fails R5 is shown as an error with its reason code (D012, D026).
 - R7. The app never retries on its own. A new call happens only when the user asks.
 - R8. Each item keeps the kcal that the model gave for its grams. The meal's energy is the sum of its items. The app has no food table (D011).
 - R9. The kcal of an item is the model's estimate until the user types another number. The screen marks the kcal of items, meals and the day as estimates with the sign ≈; a figure of exactly 0 shows as 0 kcal without it (D015). In the form of an existing item the sign stands before the energy until the user types in it.
