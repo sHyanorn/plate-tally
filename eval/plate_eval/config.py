@@ -79,15 +79,23 @@ AMENDMENT_HEADINGS = {
     "amendment-1": "## Amendment 1:",
     "amendment-2": "## Amendment 2:",
     "amendment-3": "## Amendment 3:",
+    "amendment-4": "## Amendment 4:",
 }
 TRIAL_DIR = EVAL_DIR / "trial"
-# The run file of the cells of each amendment, in RAW_DIR, and in TRIAL_DIR for its trial.
-LOCAL_RUN_FILES = {"amendment-1": "run-local.json", "amendment-3": "run-local-amendment-3.json"}
+# The run file of the cells of each amendment, in RAW_DIR, and in TRIAL_DIR for its trial. The
+# import of the phone export writes amendment 4's.
+LOCAL_RUN_FILES = {
+    "amendment-1": "run-local.json",
+    "amendment-3": "run-local-amendment-3.json",
+    "amendment-4": "run-local-amendment-4.json",
+}
 RUN_FILE_AMENDMENTS = {  # (amendment of the cells, trial): amendments hashed in its run file
     ("amendment-1", True): ("amendment-1",),  # the trial ran before amendment 2
     ("amendment-1", False): ("amendment-1", "amendment-2"),
     ("amendment-3", True): ("amendment-1", "amendment-2", "amendment-3"),
     ("amendment-3", False): ("amendment-1", "amendment-2", "amendment-3"),
+    ("amendment-4", True): ("amendment-1", "amendment-2", "amendment-3", "amendment-4"),
+    ("amendment-4", False): ("amendment-1", "amendment-2", "amendment-3", "amendment-4"),
 }
 SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
 LLAMA_CPP_RELEASE = "b12927"
@@ -126,10 +134,20 @@ QWEN_CELL = LocalCell(
 QWEN_A3_CELL = replace(QWEN_CELL, id="qwen3.5-4b-q4_k_m-a3", amendment="amendment-3")
 LOCAL_CELLS = (GEMMA_CELL, QWEN_CELL, QWEN_A3_CELL)  # run in this order
 LOCAL_IDS = tuple(cell.id for cell in LOCAL_CELLS)
+# Amendment 4: the same model files on the author's phone. The measurement build makes its calls
+# and the PC imports its export, so run-local never runs it.
+QWEN_PHONE_CELL = replace(QWEN_CELL, id="qwen3.5-4b-q4_k_m-phone", amendment="amendment-4")
 # Amendment 3, Response handling: every model of the study but qwen3.5-4b-q4_k_m, which has
-# ended under amendment 2 and keeps the registered handling.
+# ended under amendment 2 and keeps the registered handling. Amendment 4 states the step for its
+# cell; the build applies it too, and the import compares the two.
 EMPTY_THINK_MODELS = frozenset(
-    {"claude-haiku-5-5", "claude-sonnet-5-5", "gemma-4-e2b-it-q4_0", "qwen3.5-4b-q4_k_m-a3"}
+    {
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5",
+        "gemma-4-e2b-it-q4_0",
+        "qwen3.5-4b-q4_k_m-a3",
+        "qwen3.5-4b-q4_k_m-phone",
+    }
 )
 LOCAL_PROMPT = "p2"
 LOCAL_BASE_URL = "http://127.0.0.1:8080"
@@ -158,7 +176,17 @@ BAR_MARGIN_KCAL = 30.0
 # the bar is then not met whatever the remaining calls give.
 BAR_MAX_NOT_OK = 15
 SONNET_P2 = ("claude-sonnet-5-5", "p2")  # the cell the bar compares with
-PRICES.update({cell_id: (0.0, 0.0) for cell_id in LOCAL_IDS})  # price 0 per token
+PRICES.update({cell_id: (0.0, 0.0) for cell_id in (*LOCAL_IDS, QWEN_PHONE_CELL.id)})  # per token
+# Amendment 4, The cell: the client files that passed the check on the PC, the chat prompt
+# (App/LocalModel/Fixtures/prompt.txt), the release zip, and the llama binary of its device slice
+# as the unsigned archive holds it.
+PHONE_CLIENT_SHA256 = {
+    "local_model.c": "ea7972b6af3c09afc324554d82ade2f4abb54c998335ba0e0d1927615b4abac0",
+    "local_model.h": "fef2cf019d5d43932f61fb9b6432602fe857138dcab9c6e41f96e37d9f884ce1",
+}
+PHONE_PROMPT_SHA256 = "0c5745e41ad03e3923441624a3386099fb1c38ff5e5d6012fe33e089522eae81"
+LLAMA_XCFRAMEWORK_SHA256 = "e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d"
+LLAMA_DEVICE_BINARY_SHA256 = "163c8b71e01b414047ae436cc44e5fff7d11eb9f8b513893556e0c94eafe71b5"
 
 
 def image_tokens(width: int, height: int) -> int:

@@ -824,7 +824,8 @@ def test_the_run_file_holds_the_hash_of_each_amendment(
     models = ready(tmp_path, monkeypatch, workspace(30))
     assert run(models, FakeClient()) == 0
     hashes = json.loads(local.run_file(config.RAW_DIR, "amendment-1").read_text())["sha256"]
-    one, two, three = (data.amendment_text(h) for h in config.AMENDMENT_HEADINGS.values())
+    headings = [config.AMENDMENT_HEADINGS[f"amendment-{i}"] for i in (1, 2, 3)]
+    one, two, three = (data.amendment_text(h) for h in headings)
     assert hashes["evaluation-amendments.md#amendment-1"] == sha256(one)
     assert hashes["evaluation-amendments.md#amendment-2"] == sha256(two)
     assert "evaluation-amendments.md#amendment-3" not in hashes
