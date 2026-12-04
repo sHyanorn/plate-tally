@@ -84,23 +84,25 @@ final class StubProtocol: URLProtocol {
         #expect(await fetch.value == .cancelled)
     }
 
-    /// Called through the delegate protocol, as URLSession calls it, so a signature that misses the protocol's
-    /// method fails here.
+    /// URLSession finds the redirect method by the protocol's Objective-C selector, which the method has only when
+    /// its signature matches the protocol's; a signature that misses it fails the first expectation.
     @Test func redirectsAreFollowedOnlyFromHuggingFaceToItsHosts() async throws {
         let downloader = URLSessionDownloader()
-        let delegate: any URLSessionTaskDelegate = downloader
+        let selector = NSSelectorFromString("URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:")
+        #expect(downloader.responds(to: selector))
         let session = URLSession(configuration: .ephemeral)
         let task = session.downloadTask(with: Cell.model.url)
         let response = HTTPURLResponse(url: Cell.model.url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: nil)!
-        func follows(_ target: String) async -> Bool {
+        let targets = [
+            ("https://us.aws.cdn.hf.co/xet/file", true), ("https://example.com/file", false),
+            ("http://us.aws.cdn.hf.co/xet/file", false),
+        ]
+        for (target, followed) in targets {
             let request = URLRequest(url: URL(string: target)!)
-            let decided = await delegate.urlSession?(
+            let decided = await downloader.urlSession(
                 session, task: task, willPerformHTTPRedirection: response, newRequest: request)
-            return decided?.url == request.url
+            #expect((decided?.url == request.url) == followed)
         }
-        #expect(await follows("https://us.aws.cdn.hf.co/xet/file"))
-        #expect(await !follows("https://example.com/file"))
-        #expect(await !follows("http://us.aws.cdn.hf.co/xet/file"))
         task.cancel()
     }
 }
