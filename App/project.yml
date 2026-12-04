@@ -83,6 +83,64 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.ui-tests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
+  # The measurement build of amendment 4, a second app: installing it never replaces Plate Tally on the
+  # phone, and deleting it deletes its 3.83 GB of downloads. It links no API, key or ledger code.
+  PlateTallyPhoneRun:
+    type: application
+    platform: iOS
+    sources:
+      # BuildInfo.json is written here by CI before the project is generated; a local build has none.
+      - PhoneRun
+      # The chat prompt that gave the PC's replies, passed to the client byte for byte.
+      - path: LocalModel/Fixtures/prompt.txt
+        buildPhase: resources
+    dependencies:
+      - package: PlateTallyKit
+        product: PhoneRun
+      - package: LocalModel
+        product: LocalModel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: PhoneRun-Info.plist
+      properties:
+        CFBundleDisplayName: PT Measure
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Its only encryption is HTTPS.
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  PlateTallyPhoneRunTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [PhoneRunUnitTests]
+    dependencies:
+      - target: PlateTallyPhoneRun
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run.unit-tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+  PlateTallyPhoneRunUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PhoneRunUITests]
+    dependencies:
+      - target: PlateTallyPhoneRun
+      # The tests find each text by its ScreenText value, as the screen writes it.
+      - package: PlateTallyKit
+        product: PhoneRun
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run.ui-tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
 # XcodeGen writes a scheme only for a declared one, and the CI commands name it.
 schemes:
   PlateTally:
@@ -93,3 +151,11 @@ schemes:
       targets:
         - PlateTallyTests
         - PlateTallyUITests
+  PlateTallyPhoneRun:
+    build:
+      targets:
+        PlateTallyPhoneRun: all
+    test:
+      targets:
+        - PlateTallyPhoneRunTests
+        - PlateTallyPhoneRunUITests

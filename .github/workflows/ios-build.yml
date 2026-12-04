@@ -143,6 +143,36 @@ jobs:
             lipo -info "$merged"/*/llama.framework/llama
           } | tee "$RUNNER_TEMP/llama.txt"
 
+      # The measurement app writes this file into its run file (amendment 4, Build): the commit and the run that
+      # built it, and the SHA-256 of the release zip, of its device binary and of the client files, computed here.
+      # The upload at G1 signs with the increased memory limit and writes entitlement true.
+      - name: Write the build information of the measurement app
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          def sha256(path):
+              with open(path, "rb") as f:
+                  return hashlib.sha256(f.read()).hexdigest()
+          client = "App/LocalModel/Sources/LocalModel/"
+          info = {
+              "commit": os.environ["GITHUB_SHA"],
+              "run_number": int(os.environ["GITHUB_RUN_NUMBER"]),
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "release_zip_sha256": sha256(os.environ["RUNNER_TEMP"] + "/llama-xcframework.zip"),
+              "llama_device_binary_sha256": sha256(os.environ["LLAMA_RELEASE_DEVICE_BINARY"]),
+              "client_sha256": {
+                  "local_model.c": sha256(client + "local_model.c"),
+                  "local_model.h": sha256(client + "include/local_model.h"),
+              },
+              "entitlement": False,
+          }
+          with open("App/PhoneRun/BuildInfo.json", "w") as f:
+              json.dump(info, f, indent=2, sort_keys=True)
+              f.write("\n")
+          PY
+          { echo "## BuildInfo.json of the measurement app"; echo '```'; cat App/PhoneRun/BuildInfo.json; echo '```'; } \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Generate the project
         run: |
           xcodegen --version
@@ -167,6 +197,16 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
+      - name: Build the measurement app and its tests for the simulator
+        run: |
+          xcodebuild build-for-testing \
+            -project App/PlateTally.xcodeproj \
+            -scheme PlateTallyPhoneRun \
+            -configuration Debug \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
       - name: Archive for a device without signing
         run: |
           xcodebuild archive \
@@ -178,50 +218,76 @@ jobs:
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
+      - name: Archive the measurement app for a device without signing
+        run: |
+          xcodebuild archive \
+            -project App/PlateTally.xcodeproj \
+            -scheme PlateTallyPhoneRun \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/PlateTallyPhoneRun.xcarchive" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
       - name: Write evidence
         run: |
-          archive="$RUNNER_TEMP/PlateTally.xcarchive"
-          app="$archive/Products/Applications/PlateTally.app"
+          apps="PlateTally PlateTallyPhoneRun"
           {
             echo "## xcodebuild -version"
             xcodebuild -version
-            echo "## Archive Info.plist"
-            plutil -p "$archive/Info.plist"
-            echo "## App Info.plist"
-            plutil -p "$app/Info.plist"
-            echo "## Build platform, minimum system and SDK"
-            xcrun vtool -show-build "$app/PlateTally"
-            echo "## Signature (not signed is expected)"
-            codesign -dv "$app" 2>&1 || true
-            echo "## Archive contents"
-            find "$archive" -maxdepth 4 | sort
+            for name in $apps; do
+              archive="$RUNNER_TEMP/$name.xcarchive"
+              app="$archive/Products/Applications/$name.app"
+              echo "# $name"
+              echo "## Archive Info.plist"
+              plutil -p "$archive/Info.plist"
+              echo "## App Info.plist"
+              plutil -p "$app/Info.plist"
+              echo "## Build platform, minimum system and SDK"
+              xcrun vtool -show-build "$app/$name"
+              echo "## Signature (not signed is expected)"
+              codesign -dv "$app" 2>&1 || true
+              echo "## Archive contents"
+              find "$archive" -maxdepth 4 | sort
+            done
           } | tee "$RUNNER_TEMP/evidence.txt"
-          # What llama.cpp adds to the unsigned archive, and whether the phone gets the release bytes.
+          # What llama.cpp adds to each unsigned archive, and whether the phone gets the release bytes.
           # The zip's SHA-256 pins the device binary; an archive that holds other bytes fails the
-          # job, after the lines below reach the run summary.
-          fw="$app/Frameworks/llama.framework"
+          # job, after the lines below reach the run summary. The measurement app's line is the one
+          # amendment 4 asks for: the llama binary in its unsigned archive.
           bytes() { find "$1" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }'; }
-          same=no
-          cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY" && same=yes
+          differs=""
           {
             cat "$RUNNER_TEMP/llama.txt"
-            echo "$(shasum -a 256 < "$fw/llama" | cut -d ' ' -f 1)  llama binary in the archive"
-            if [ "$same" = yes ]; then
-              echo "The archive's llama binary is the release's device binary."
-            else
-              echo "The archive's llama binary differs from the release's device binary."
-            fi
-            echo "## Size"
-            echo "llama.framework in the app: $(bytes "$fw") bytes (binary $(stat -f %z "$fw/llama"))"
-            echo "the app: $(bytes "$app") bytes"
-            echo "## The app links"
-            otool -L "$app/PlateTally" | grep llama
+            for name in $apps; do
+              app="$RUNNER_TEMP/$name.xcarchive/Products/Applications/$name.app"
+              fw="$app/Frameworks/llama.framework"
+              echo "# $name"
+              echo "$(shasum -a 256 < "$fw/llama" | cut -d ' ' -f 1)  llama binary in the archive"
+              if cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY"; then
+                echo "The archive's llama binary is the release's device binary."
+              else
+                echo "The archive's llama binary differs from the release's device binary."
+                differs="$differs $name"
+              fi
+              echo "## Size"
+              echo "llama.framework in the app: $(bytes "$fw") bytes (binary $(stat -f %z "$fw/llama"))"
+              echo "the app: $(bytes "$app") bytes"
+              echo "## The app links"
+              otool -L "$app/$name" | grep llama
+            done
           } > "$RUNNER_TEMP/llama-archive.txt"
           tee -a "$RUNNER_TEMP/evidence.txt" < "$RUNNER_TEMP/llama-archive.txt"
           # The evidence file is kept for a day; the run's summary keeps these lines with the run.
           { echo '```'; cat "$RUNNER_TEMP/llama-archive.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$same" != yes ]; then
-            echo "error: expected the archive's llama binary to be the release's device binary ($LLAMA_RELEASE_DEVICE_BINARY); it differs" >&2
+          if [ -n "$differs" ]; then
+            echo "error: expected each archive's llama binary to be the release's device binary ($LLAMA_RELEASE_DEVICE_BINARY); it differs in:$differs" >&2
+            exit 1
+          fi
+          # The archived measurement app carries the build information of this run.
+          info="$RUNNER_TEMP/PlateTallyPhoneRun.xcarchive/Products/Applications/PlateTallyPhoneRun.app/BuildInfo.json"
+          if ! cmp App/PhoneRun/BuildInfo.json "$info"; then
+            echo "error: expected $info to be App/PhoneRun/BuildInfo.json of this run, it is not" >&2
             exit 1
           fi
 
@@ -249,6 +315,21 @@ jobs:
             -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/app-tests.xcresult" 2>&1 \
             | tee "$RUNNER_TEMP/app-tests.log" || status=$?
+          date -u
+          exit "$status"
+
+      - name: Test the measurement app on the simulator
+        run: |
+          date -u
+          status=0
+          TEST_RUNNER_SCREENSHOT_DIR="$RUNNER_TEMP/screenshots" xcodebuild test-without-building \
+            -project App/PlateTally.xcodeproj \
+            -scheme PlateTallyPhoneRun \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/phone-run-tests.xcresult" 2>&1 \
+            | tee "$RUNNER_TEMP/phone-run-tests.log" || status=$?
           date -u
           exit "$status"
 
@@ -286,6 +367,15 @@ jobs:
         with:
           name: app-tests-xcresult
           path: ${{ runner.temp }}/app-tests.xcresult
+          retention-days: 3
+          if-no-files-found: warn
+
+      - name: Upload the result bundle of the measurement app tests
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone-run-tests-xcresult
+          path: ${{ runner.temp }}/phone-run-tests.xcresult
           retention-days: 3
           if-no-files-found: warn
 
