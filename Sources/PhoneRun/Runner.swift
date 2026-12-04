@@ -5,7 +5,7 @@ import Observation
 public enum LoadOutcome: Equatable, Sendable {
     /// The seconds the load took, shader compilation included, and the client's log lines of this load.
     case loaded(seconds: Double, log: String)
-    /// lm_open returned NULL with this message.
+    /// lm_open returned NULL with this message, or the client's log could not be read.
     case failed(String)
 }
 

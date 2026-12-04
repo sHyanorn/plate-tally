@@ -119,6 +119,19 @@ final class StubProtocol: URLProtocol {
         #expect(message.contains("gguf"))
         #expect(FileManager.default.fileExists(atPath: log.path))
     }
+
+    /// The placement is read from the log, so a log that cannot be read (here its path is a folder) fails the load
+    /// before lm_open, and the Start is refused.
+    @Test func aLogThatCannotBeReadFailsTheLoad() async throws {
+        let log = temporaryFile()
+        try FileManager.default.createDirectory(at: log, withIntermediateDirectories: false)
+        let outcome = await LlamaEngine(logFile: log).load(model: temporaryFile(), imageEncoder: temporaryFile())
+        guard case .failed(let message) = outcome else {
+            Issue.record("expected a failed load, saw \(outcome)")
+            return
+        }
+        #expect(message.hasPrefix("the client's log cannot be read: "))
+    }
 }
 
 @MainActor @Suite struct ReadingsTests {

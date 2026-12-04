@@ -37,10 +37,12 @@ final class LlamaEngine: Engine, @unchecked Sendable {
     }
 
     /// lm_open with the server's device choice (every layer and the image encoder on the GPU), timed with its
-    /// warmup, which compiles the Metal shaders; the log lines it wrote come back for the placement check.
+    /// warmup, which compiles the Metal shaders; the log lines it wrote come back for the placement check. A log
+    /// that cannot be read fails the load: read as empty, it would hold no placement lines and stop the cell.
     private func open(_ modelFile: URL, _ imageEncoder: URL) -> LoadOutcome {
         precondition(model == nil, "a model is loaded already")
-        let before = logBytes().count
+        let before: Data
+        do { before = try logBytes() } catch { return unreadableLog(error) }
         var err = [CChar](repeating: 0, count: 4096)
         let errLen = err.count
         let clock = ContinuousClock()
@@ -49,10 +51,17 @@ final class LlamaEngine: Engine, @unchecked Sendable {
             opened = lm_open(modelFile.path, imageEncoder.path, nil, false, logFile.path, &err, errLen)
         }
         guard let opened else { return .failed(text(err)) }
+        let after: Data
+        do {
+            after = try logBytes()
+        } catch {
+            lm_close(opened)
+            return unreadableLog(error)
+        }
         model = opened
         let (whole, atto) = elapsed.components
         let seconds = ((Double(whole) + Double(atto) / 1e18) * 1000).rounded() / 1000
-        return .loaded(seconds: seconds, log: String(decoding: logBytes().dropFirst(before), as: UTF8.self))
+        return .loaded(seconds: seconds, log: String(decoding: after.dropFirst(before.count), as: UTF8.self))
     }
 
     /// One lm_run, timed from the moment it gets the PNG bytes to the moment it returns the reply.
@@ -83,14 +92,13 @@ final class LlamaEngine: Engine, @unchecked Sendable {
     }
 
     /// The log so far; none before the first load.
-    private func logBytes() -> Data {
+    private func logBytes() throws -> Data {
         guard FileManager.default.fileExists(atPath: logFile.path) else { return Data() }
-        do {
-            return try Data(contentsOf: logFile)
-        } catch {
-            // An unreadable log has no placement lines, so the load reads as off the GPU, never as on it.
-            return Data()
-        }
+        return try Data(contentsOf: logFile)
+    }
+
+    private func unreadableLog(_ error: any Error) -> LoadOutcome {
+        .failed("the client's log cannot be read: \(error.localizedDescription)")
     }
 
     private func text(_ buffer: [CChar]) -> String {
