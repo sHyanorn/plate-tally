@@ -10,7 +10,8 @@ import UIKit
 /// library, so a test needs no network and no key. The options:
 /// `-ui-key` starts with a key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31,
-/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline` picks the reply,
+/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold` picks the reply
+/// (hold: the good reply after 10 minutes, so a test can see the progress screen),
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
 /// `-ui-appearance light|dark` sets the colour scheme of the app. The appearance that the tests set
@@ -130,8 +131,9 @@ enum UITestHarness {
     /// 1,200 input and 110 output tokens: 0.0035 USD.
     private static func transport(reply: String) -> Transport {
         { _ throws(TransportFailure) in
-            // Long enough for a test to see the progress screen.
-            try? await Task.sleep(for: .seconds(2))
+            // A test that waits for the draft sees the progress screen on the way. Only `hold` keeps it up for
+            // certain: the wait for the app to be idle after a tap can outlast 2 s.
+            try? await Task.sleep(for: reply == "hold" ? .seconds(600) : .seconds(2))
             switch reply {
             case "offline":
                 throw TransportFailure(

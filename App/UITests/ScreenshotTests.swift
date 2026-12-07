@@ -108,9 +108,6 @@ final class ScreenshotTests: XCTestCase {
             snap("add-source", look)
             app.buttons["Choose photo"].tap()
 
-            XCTAssertTrue(app.descendants(matching: .any)["Analyzing meal"].waitForExistence(timeout: 5))
-            snap("analyzing", look)
-
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(app.staticTexts["meal-total"].label, "≈ 360 kcal")
             XCTAssertTrue(hasText("Analysis cost", in: app))
@@ -199,6 +196,16 @@ final class ScreenshotTests: XCTestCase {
             snap("analysis-failed", look)
             app.buttons["Close"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// The reply is held, so the progress screen stays up while the test looks at it.
+    func testTheAnalysisShowsItsProgress() {
+        eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["Analyzing meal"].waitForExistence(timeout: 5))
+            snap("analyzing", look)
         }
     }
 
