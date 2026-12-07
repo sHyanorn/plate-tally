@@ -728,10 +728,10 @@ def test_the_records_of_qwen_a3_imported_as_the_phone_cell_score_as_qwen_a3(
     assert {n: c for n, c in results.items() if n not in phone_files} == COMMITTED
     assert sorted(set(results) - set(COMMITTED)) == sorted(phone_files)
     assert config.RESULTS_MD.read_bytes() == COMMITTED_MD
-    assert capsys.readouterr().out.endswith(
-        f"{PHONE} p2: valid 299/300, records 300, reasons max_tokens:1, end complete, bar met, "
+    assert (
+        f"\n{PHONE} p2: valid 299/300, records 300, reasons max_tokens:1, end complete, bar met, "
         "usability met\n"
-    )
+    ) in capsys.readouterr().out  # the cell of amendment 5 is scored after it
 
     # Every number of qwen3.5-4b-q4_k_m-a3 that applies, as computed for it.
     (row,) = read_tsv(config.RESULTS_DIR / "cells_phone.tsv")

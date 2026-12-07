@@ -9,11 +9,12 @@ from pathlib import Path
 
 import anthropic
 import httpx2
+import numpy as np
 import pytest
 from anthropic.types import Message
 from fakes import FakeClient, connection_error, png, status_error
 
-from plate_eval import cli, config, data, kimi, local, parse, runner
+from plate_eval import cli, config, data, kimi, local, parse, runner, scorer
 from plate_eval.data import sha256
 from plate_eval.parse import classify
 
@@ -662,3 +663,123 @@ def test_the_dry_run_needs_no_key_and_calls_nothing(
     assert "at most 23.31 CNY" in out
     with pytest.raises(SystemExit):
         cli.main(["run-kimi", "--trial"])  # no key file
+
+
+# Amendment 5, What is reported: a reply as the trial saw them, 607 input tokens of which 512
+# were written to the cache, and 120 of its 200 output tokens thinking.
+CACHED = {
+    "input_tokens": 95,
+    "cache_creation_input_tokens": 512,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 200,
+    "output_tokens_details": {"thinking_tokens": 120},
+}
+
+
+def scored(ids: list[str], sonnet_error: float) -> tuple[dict[str, str], str]:
+    """Scores the cell against a Sonnet P2 cell that is ok on every dish and off by sonnet_error
+    kcal. The replies say 130 kcal and each reference is 130 kcal. Returns the row of
+    cells_kimi.tsv and the section of the markdown."""
+    ref = np.full(len(ids), 130.0)
+    sonnet = {config.SONNET_P2: scorer.CellData(np.full(len(ids), True), ref + sonnet_error, ref)}
+    draws = scorer.draw_indices(len(ids), config.BOOTSTRAP_SEED, 1000)
+    point, samples = scorer.bootstrap(sonnet, draws)
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    section = scorer.score_kimi(ids, ref, sonnet, point, samples, draws)
+    header, line = (config.RESULTS_DIR / "cells_kimi.tsv").read_text().splitlines()
+    return dict(zip(header.split("	"), line.split("	"), strict=True)), section
+
+
+def test_the_cell_is_scored_with_its_cost_in_cny_and_every_input_token(
+    kimi_setup: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    ref = np.full(30, 130.0)
+    sonnet = {config.SONNET_P2: scorer.CellData(np.full(30, True), ref, ref)}
+    assert scorer.score_kimi(kimi_setup, ref, sonnet, {}, {}, np.zeros((1, 30), int)) == ""
+    assert not config.RESULTS_DIR.exists()  # nothing before run-kimi writes its run file
+
+    assert run(FakeClient(lambda kwargs: reply(usage=CACHED)), trial=True) == 0
+    answers = iter([lost, *[lambda kwargs: reply(usage=CACHED)] * 29])
+    assert run(FakeClient(lambda kwargs: next(answers)(kwargs))) == 0
+    paths = files(trial=False)
+    for path, seconds in zip(paths[1:3], (120.0, 120.5), strict=True):  # the bound is inclusive
+        path.write_text(json.dumps(json.loads(path.read_text()) | {"elapsed_s": seconds}))
+    row, section = scored(kimi_setup, sonnet_error=10.0)
+
+    per_call = kimi.usage_cost_cny(CACHED)
+    assert per_call == pytest.approx((607 * 13.00 + 200 * 68.00) / 1e6)
+    assert {k: row[k] for k in ("n_recorded", "n_valid", "n_error", "failure_share")} == {
+        "n_recorded": "30",
+        "n_valid": "29",
+        "n_error": "1",
+        "failure_share": str(1 - 29 / 30),
+    }
+    assert (row["input_tokens"], row["cache_read_input_tokens"]) == (str(29 * 607), "0")
+    assert (row["cache_creation_input_tokens"], row["output_tokens"]) == (str(29 * 512), "5800")
+    assert row["n_counted_as_largest_call"] == "1"
+    assert float(row["cost_cny"]) == pytest.approx(29 * per_call + kimi.largest_call_cny())
+    assert float(row["trial_cost_cny"]) == pytest.approx(11 * per_call)
+    assert (row["trial_records"], row["trial_counted_as_largest_call"]) == ("11", "0")
+    assert (row["n_thinking_reported"], row["thinking_tokens_mean"]) == ("29", "120.0")
+    assert row["records_at_most_120_s"] == "29"
+    # Each ok reply is exact and Sonnet is 10 kcal off on every dish: D = L = U = -10.
+    assert [row[k] for k in ("mae_difference", "mae_difference_low", "mae_difference_high")] == [
+        "-10.0"
+    ] * 3
+    assert row["bar"] == "met"
+    assert "| kimi-k3.1-pro | 30 | 1 | 0.0 [0.0, 0.0] | -10.0 [-10.0, -10.0] | met |" in section
+    assert (
+        f"| 30 | 1 | {29 * per_call + 0.311:.4f} | {(29 * per_call + 0.311) / 30:.4f} |" in section
+    )
+    assert "ended under amendment 2" not in section and "(partial)" not in section
+
+    lines = (config.RESULTS_DIR / "per_call_kimi.tsv").read_text().splitlines()
+    assert lines[0].split("	") == scorer.KIMI_CALL_COLUMNS and len(lines) == 31
+    unanswered = lines[1].split("	")
+    reason = json.loads(paths[0].read_text())["error"]["type"]
+    assert unanswered[3:5] == ["error", reason]
+    assert unanswered[7:12] == ["0", "0", "0", "0", ""]
+    assert float(unanswered[-1]) == pytest.approx(kimi.largest_call_cny())
+    assert f"kimi-k3.1-pro p2: valid 29/30, records 30, reasons {reason}:1, cost " in (
+        capsys.readouterr().out
+    )
+
+
+@pytest.mark.parametrize(
+    ("answer", "largest_calls"),
+    [(lambda kwargs: reply("not json"), "0"), (lost, "16")],
+    ids=["invalid", "without an HTTP status"],
+)
+def test_a_cell_that_ended_under_amendment_2_is_partial_and_does_not_meet_the_bar(
+    kimi_setup: list[str], answer: Callable[[dict], Message], largest_calls: str
+) -> None:
+    # K counts every record not ok: 16 errors end the cell before rule 3 needs 20 calls, and
+    # their 16 x 0.311 CNY stay below rule 12.
+    assert run(FakeClient(lambda kwargs: reply()), trial=True) == 0
+    assert run(FakeClient(answer)) == 0
+    row, section = scored(kimi_setup, sonnet_error=10.0)
+    assert (row["n_recorded"], row["partial"], row["failure_share"]) == ("16", "true", "n/a")
+    assert (row["n_counted_as_largest_call"], row["bar"]) == (largest_calls, "not met")
+    assert (
+        "| kimi-k3.1-pro (partial) | 16 | 16 | not computed | not computed | not met |" in section
+    )
+    assert "`kimi-k3.1-pro` ended under amendment 2 after 16 records, 16 not valid." in section
+
+
+def test_a_cell_short_of_its_records_with_at_most_15_not_ok_keeps_the_bar_pending(
+    kimi_setup: list[str], tmp_path: Path
+) -> None:
+    # The owner's decision to end the run after a stop is not in the records.
+    assert run(FakeClient(lambda kwargs: reply()), trial=True) == 0
+    stop_file = tmp_path / "QUIET"
+
+    def answer(kwargs: dict) -> Message:
+        if len(client.calls) == 5:
+            stop_file.touch()
+        return reply()
+
+    client = FakeClient(answer)
+    assert run(client, stop_file=stop_file) == config.EXIT_YIELDED
+    row, section = scored(kimi_setup, sonnet_error=10.0)
+    assert (row["n_recorded"], row["n_valid"], row["bar"]) == ("5", "5", "pending")
+    assert "| kimi-k3.1-pro (partial) | 5 | 0 |" in section

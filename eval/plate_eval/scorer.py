@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from plate_eval import config, data, local, runner, sampler, smoke
+from plate_eval import config, data, kimi, local, runner, sampler, smoke
 from plate_eval.parse import classify, usage_tokens
 
 METRICS = (
@@ -532,15 +532,20 @@ def ended_early(counts: dict) -> bool:
     return counts["n_recorded"] - counts["n_valid"] > config.BAR_MAX_NOT_OK
 
 
+def spread(name: str, values: list[float]) -> dict:
+    """Mean, median and 90th percentile, as amendment 1 computes the seconds per call."""
+    if not values:
+        return {f"{name}_mean": "n/a", f"{name}_median": "n/a", f"{name}_p90": "n/a"}
+    return {
+        f"{name}_mean": float(np.mean(values)),
+        f"{name}_median": float(np.median(values)),
+        f"{name}_p90": float(np.percentile(values, 90)),  # linear interpolation
+    }
+
+
 def seconds_stats(seconds: list[float]) -> dict:
     """Mean, median and 90th percentile of the seconds per call, as amendment 1 computes them."""
-    if not seconds:
-        return {"seconds_mean": "n/a", "seconds_median": "n/a", "seconds_p90": "n/a"}
-    return {
-        "seconds_mean": float(np.mean(seconds)),
-        "seconds_median": float(np.median(seconds)),
-        "seconds_p90": float(np.percentile(seconds, 90)),  # linear interpolation
-    }
+    return spread("seconds", seconds)
 
 
 def time_and_memory(cell_id: str, ids: list[str], records: dict) -> dict:
@@ -967,6 +972,274 @@ def score_phone(
     )
 
 
+KIMI_CALL_COLUMNS = (
+    "model prompt dish_id status reason ref_kcal pred_kcal input_tokens cache_read_input_tokens "
+    "cache_creation_input_tokens output_tokens thinking_tokens elapsed_s cost_cny"
+).split()
+
+
+def kimi_tokens(record: dict) -> tuple[int, int, int, int]:
+    """Amendment 5: every input token of a call, the parts of it read from and written to the
+    cache, and the output tokens; zeros without a response."""
+    if record["response"] is None:
+        return 0, 0, 0, 0
+    not_cached, read, written = kimi.input_parts(record)
+    return not_cached + read + written, read, written, usage_tokens(record)[1]
+
+
+def summarise_kimi(
+    ids: list[str], ref: np.ndarray, records: dict
+) -> tuple[list[list], CellData, dict]:
+    """summarise_cell for the cell of amendment 5: its cost in CNY as rule 12 counts it, every
+    input token of a call with the two cache parts beside, and its seconds and thinking tokens."""
+    key = (config.KIMI_CELL, config.LOCAL_PROMPT)
+    recorded = {i: records[(*key, d)] for i, d in enumerate(ids) if (*key, d) in records}
+    outcomes = {i: classify(r) for i, r in recorded.items()}
+    tokens = {i: kimi_tokens(r) for i, r in recorded.items()}
+    thinking = {i: kimi.thinking_tokens(r) for i, r in recorded.items()}
+    costs = {i: kimi.cost_cny(r) for i, r in recorded.items()}
+    rows = [
+        [*key, ids[i], o.status, o.reason, ref[i], o.pred_kcal, *tokens[i], thinking[i]]
+        + [recorded[i]["elapsed_s"], costs[i]]
+        for i, o in outcomes.items()
+    ]
+    ok = {i: o.pred_kcal for i, o in outcomes.items() if o.status == "ok"}
+    cell = CellData(
+        valid=np.array([i in ok for i in range(len(ids))]),
+        pred=np.array([ok.get(i, np.nan) for i in range(len(ids))]),
+        ref=ref,
+    )
+    status = Counter(o.status for o in outcomes.values())
+    reasons = Counter(o.reason for o in outcomes.values() if o.status != "ok")
+    partial = len(recorded) < len(ids)
+    total_cost = sum(costs.values())
+    seconds = [r["elapsed_s"] for r in recorded.values() if r["request"] is not None]
+    reported = [t for t in thinking.values() if t is not None]
+    counts = {
+        "n_sampled": len(ids),
+        "n_recorded": len(recorded),
+        "partial": partial,
+        "n_valid": status["ok"],
+        "n_invalid": status["invalid"],
+        "n_error": status["error"],
+        "n_refusal": status["refusal"],
+        "n_substituted": status["substituted"],
+        "failure_share": "n/a" if partial else 1 - status["ok"] / len(ids),
+        "cost_cny": total_cost,
+        "mean_cost_per_call_cny": total_cost / len(recorded) if recorded else "n/a",
+        "n_counted_as_largest_call": sum(map(kimi.unanswered, recorded.values())),
+        "input_tokens": sum(t[0] for t in tokens.values()),
+        "cache_read_input_tokens": sum(t[1] for t in tokens.values()),
+        "cache_creation_input_tokens": sum(t[2] for t in tokens.values()),
+        "output_tokens": sum(t[3] for t in tokens.values()),
+        "reasons": ";".join(f"{r}:{n}" for r, n in sorted(reasons.items())),
+        **seconds_stats(seconds),
+        # Amendment 5 reports the share of records within the protocol's timeout of 120 seconds.
+        "records_at_most_120_s": sum(r["elapsed_s"] <= config.TIMEOUT_S for r in recorded.values()),
+        "n_thinking_reported": len(reported),
+        **spread("thinking_tokens", reported),
+    }
+    return rows, cell, counts
+
+
+def kimi_markdown(
+    counts: dict,
+    point: dict[str, float],
+    samples: dict[str, np.ndarray],
+    diffs: list[dict],
+    common: list[dict],
+    run_date: str,
+    n: int,
+) -> str:
+    """The section of the cell of amendment 5, with amendment 2's labels for a partial cell."""
+    model = config.KIMI_CELL
+    sonnet = f"{config.SONNET_P2[0]} {config.SONNET_P2[1]}"
+    name = label(model, counts["partial"])
+    low, high = interval(samples["mae"])
+    mae = with_interval(point["mae"], low, high, "mae", NOT_COMPUTED)
+    diff = with_interval(
+        counts["mae_difference"],
+        counts["mae_difference_low"],
+        counts["mae_difference_high"],
+        "mae",
+        NOT_COMPUTED,
+    )
+    not_valid = counts["n_recorded"] - counts["n_valid"]
+    out = [
+        "",
+        "## Amendment 5: Kimi K3.1 Pro",
+        "",
+        f"The cell of [amendment 5](evaluation-amendments.md), `{model}` (Moonshot AI) with "
+        f"{config.LOCAL_PROMPT} on the same {n} dishes and bootstrap draws, called on Moonshot "
+        f"AI's platform for mainland China with effort {config.KIMI_OUTPUT_CONFIG['effort']}. "
+        f"The bar of amendment 1: {n} records, at most {config.BAR_MAX_NOT_OK} of them not "
+        f"valid, and the upper end of the 95% interval of the MAE minus that of {sonnet} at most "
+        f"{config.BAR_MARGIN_KCAL:.1f} kcal; amendment 1 defines met, not met and undecided. "
+        "The bar is applied once the run has ended, and before that it is pending. Under "
+        "[amendment 2](evaluation-amendments.md) the cell ends once more than "
+        f"{config.BAR_MAX_NOT_OK} of its records are not valid; its bar is then not met.",
+        "",
+        f"| Model | Records | Not valid | MAE (kcal) | MAE minus {sonnet} (kcal) | Bar |",
+        "|---|---|---|---|---|---|",
+        f"| {name} | {counts['n_recorded']} | {not_valid} | {mae} | {diff} | {counts['bar']} |",
+    ]
+    if ended_early(counts):
+        out += [
+            "",
+            f"`{model}` ended under amendment 2 after {counts['n_recorded']} records, "
+            f"{not_valid} not valid.",
+        ]
+    share = counts["failure_share"]
+    if not isinstance(share, str):  # n/a for a partial cell
+        share = percent(share)
+
+    def three(prefix: str) -> str:  # n/a without a value
+        if isinstance(counts[f"{prefix}_mean"], str):
+            return "n/a"
+        return ", ".join(f"{counts[f'{prefix}_{k}']:.1f}" for k in ("mean", "median", "p90"))
+
+    within = counts["records_at_most_120_s"]
+    within = (
+        f"{within} ({percent(within / counts['n_recorded'])})" if counts["n_recorded"] else "n/a"
+    )
+    largest = kimi.largest_call_cny()
+    total = counts["trial_cost_cny"] + counts["cost_cny"]
+    out += [
+        "",
+        "### Calls, time and cost",
+        "",
+        "Input tokens are every input token of a call, those read from the cache and written to "
+        "it included, since the platform caches a repeated prefix by itself. Thinking tokens per "
+        f"reply over the {counts['n_thinking_reported']} replies that report them, and seconds "
+        "per call over the calls made, from the owner's PC in Australia: mean, median and 90th "
+        f"percentile. Within {config.TIMEOUT_S:.0f} s: the records whose call took at most "
+        f"{config.TIMEOUT_S:.0f} seconds.",
+        "",
+        "| Model | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted "
+        "| Failure share | Input tokens | Read from the cache | Written to the cache "
+        f"| Output tokens | Thinking tokens per reply | Seconds per call "
+        f"| Within {config.TIMEOUT_S:.0f} s |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        f"| {name} | {counts['n_sampled']} | {counts['n_recorded']} | {counts['n_valid']} "
+        f"| {counts['n_invalid']} | {counts['n_error']} | {counts['n_refusal']} "
+        f"| {counts['n_substituted']} | {share} | {counts['input_tokens']} "
+        f"| {counts['cache_read_input_tokens']} | {counts['cache_creation_input_tokens']} "
+        f"| {counts['output_tokens']} | {three('thinking_tokens')} | {three('seconds')} "
+        f"| {within} |",
+        "",
+        f"Cost in CNY at the platform's prices read {config.KIMI_PRICES_READ_UTC}, as rule 12 "
+        f"counts it: a call that ended without an HTTP status counts {largest:.3f} CNY.",
+        "",
+        "| Part | Records | Counted at the largest call | Cost (CNY) | Mean cost per call (CNY) |",
+        "|---|---|---|---|---|",
+    ]
+    parts = [
+        (
+            "Trial",
+            counts["trial_records"],
+            counts["trial_counted_as_largest_call"],
+            counts["trial_cost_cny"],
+        ),
+        ("Run", counts["n_recorded"], counts["n_counted_as_largest_call"], counts["cost_cny"]),
+        (
+            "Trial and run",
+            counts["trial_records"] + counts["n_recorded"],
+            counts["trial_counted_as_largest_call"] + counts["n_counted_as_largest_call"],
+            total,
+        ),
+    ]
+    for part, records, largest_calls, cost in parts:
+        mean = f"{cost / records:.4f}" if records else "n/a"
+        out.append(f"| {part} | {records} | {largest_calls} | {cost:.4f} | {mean} |")
+    out += [
+        "",
+        "### Metrics",
+        "",
+        "| Model | Prompt | " + " | ".join(TITLES[m] for m in METRICS) + " |",
+        "|---|---|" + "---|" * len(METRICS),
+    ]
+    cols = []
+    for m in METRICS:
+        low, high = interval(samples[m])
+        cols.append(with_interval(point[m], low, high, m, NOT_COMPUTED))
+    out.append(f"| {name} | {config.LOCAL_PROMPT} | " + " | ".join(cols) + " |")
+    out += footnote(
+        [(f"{model} {config.LOCAL_PROMPT} {m}", k) for m, k in undefined_counts(samples).items()]
+    )
+    out += [
+        "",
+        f"### Differences from {sonnet}",
+        "",
+        "Each cell uses its own valid dishes, on the same dish draws.",
+        "",
+        *difference_table(diffs, NOT_COMPUTED),
+        "",
+        f"### Differences from {sonnet} on common dishes",
+        "",
+        "On the dishes valid in both cells. Not part of the bar.",
+        "",
+        *difference_table(common, NOT_COMPUTED),
+        "",
+        f"Run date {run_date}, sample size {n}.",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def score_kimi(
+    ids: list[str],
+    ref: np.ndarray,
+    cells: dict[Cell, CellData],
+    point: dict[Cell, dict[str, float]],
+    samples: dict[Cell, dict[str, np.ndarray]],
+    draws: np.ndarray,
+) -> str:
+    """Amendment 5: the cell once run-kimi has written its run file, with its differences from
+    Sonnet P2 and the bar. Writes per_call_kimi.tsv, cells_kimi.tsv, differences_kimi.tsv and
+    differences_kimi_common.tsv, and returns the section for the markdown; nothing before the
+    run file exists."""
+    path = config.RAW_DIR / config.KIMI_RUN_FILE
+    if not path.exists():
+        return ""
+    run_date = checked_run_file(path, "amendment-5")["utc"][:10]
+    key = (config.KIMI_CELL, config.LOCAL_PROMPT)
+    rows, kimi_cell, counts = summarise_kimi(ids, ref, read_cells(ids, [key]))
+    kimi_point, kimi_samples = bootstrap({key: kimi_cell}, draws)
+    partial = frozenset({key}) if counts["partial"] else frozenset()
+    pairs = [(key, config.SONNET_P2, f"{key[0]} minus {config.SONNET_P2[0]} ({key[1]})")]
+    diffs = differences(point | kimi_point, samples | kimi_samples, partial, pairs)
+    common = common_differences(cells | {key: kimi_cell}, draws, partial, pairs)
+    mae = next(d for d in diffs if d["metric"] == "mae")
+    trial = list(kimi.records_of(kimi.trial_todo()).values())
+    # The run ends with 300 records or under amendment 2. The owner's decision to end it after a
+    # stop is not in the records, so a cell short of 300 with at most 15 not valid stays pending.
+    run_ended = not counts["partial"] or ended_early(counts)
+    n, not_ok = counts["n_recorded"], counts["n_recorded"] - counts["n_valid"]
+    counts |= {
+        "trial_records": len(trial),
+        "trial_counted_as_largest_call": sum(map(kimi.unanswered, trial)),
+        "trial_cost_cny": sum(map(kimi.cost_cny, trial)),
+        "mae_difference": mae["difference"],
+        "mae_difference_low": mae["low"],
+        "mae_difference_high": mae["high"],
+        "bar": bar_verdict(run_ended, n, not_ok, mae["low"], mae["high"]),
+    }
+    (config.RESULTS_DIR / "per_call_kimi.tsv").write_text(tsv([KIMI_CALL_COLUMNS, *rows]))
+    cell_rows = cell_table({key: counts}, kimi_point, kimi_samples)
+    (config.RESULTS_DIR / "cells_kimi.tsv").write_text(tsv(cell_rows))
+    (config.RESULTS_DIR / "differences_kimi.tsv").write_text(difference_tsv(diffs))
+    (config.RESULTS_DIR / "differences_kimi_common.tsv").write_text(difference_tsv(common))
+    note = ", ended under amendment 2" if ended_early(counts) else ""
+    print(
+        f"{key[0]} {key[1]}: valid {counts['n_valid']}/{counts['n_sampled']}, records {n}, "
+        f"reasons {counts['reasons'] or 'none'}, cost {counts['cost_cny']:.4f} CNY, "
+        f"bar {counts['bar']}{note}"
+    )
+    return kimi_markdown(
+        counts, kimi_point[key], kimi_samples[key], diffs, common, run_date, len(ids)
+    )
+
+
 def score() -> int:
     ids = sampler.read_ids(config.SAMPLE_FILE)
     reference = data.load_reference()
@@ -1021,5 +1294,6 @@ def score() -> int:
         counts_s_t = (removed, len(stepped))
         markdown += score_local(ids, ref, local_records, cells, point, samples, draws, counts_s_t)
     score_phone(ids, ref, cells, point, samples, draws)
+    markdown += score_kimi(ids, ref, cells, point, samples, draws)
     config.RESULTS_MD.write_text(markdown)
     return 0
