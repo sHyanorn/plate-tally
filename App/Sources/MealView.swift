@@ -130,9 +130,12 @@ struct MealForm: View {
         .background(Palette.canvas)
         .foregroundStyle(Palette.ink)
         .toolbar {
+            // The picker draws its own capsules. Without this the toolbar's glass holds them, and on a saved meal
+            // the delete button too, in one more capsule.
             ToolbarItem(placement: .topBarTrailing) {
                 DatePicker("Time", selection: time).labelsHidden()
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(item: $target) { edited in
             ItemEditView(meal: meal, index: edited.index) { commit($0) }
