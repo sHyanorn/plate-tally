@@ -204,3 +204,63 @@ On the dishes valid in both cells. Not part of the bar.
 Resamples without a value, left out of the interval: qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mae 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) signed_mean_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) median_abs_error 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mape 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) mean_relative_bias 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_20 10000; qwen3.5-4b-q4_k_m minus claude-sonnet-5-5 (p2) within_30 10000.
 
 Run date 2026-12-03 for amendments 1, 2 and 3, sample size 300.
+
+## Amendment 5: Kimi K3.1 Pro
+
+The cell of [amendment 5](evaluation-amendments.md), `kimi-k3.1-pro` (Moonshot AI) with p2 on the same 300 dishes and bootstrap draws, called on Moonshot AI's platform for mainland China with effort low. The bar of amendment 1: 300 records, at most 15 of them not valid, and the upper end of the 95% interval of the MAE minus that of claude-sonnet-5-5 p2 at most 30.0 kcal; amendment 1 defines met, not met and undecided. The bar is applied once the run has ended, and before that it is pending. Under [amendment 2](evaluation-amendments.md) the cell ends once more than 15 of its records are not valid; its bar is then not met.
+
+| Model | Records | Not valid | MAE (kcal) | MAE minus claude-sonnet-5-5 p2 (kcal) | Bar |
+|---|---|---|---|---|---|
+| kimi-k3.1-pro | 300 | 0 | 112.6 [99.9, 125.6] | 20.3 [10.9, 29.9] | met |
+
+### Calls, time and cost
+
+Input tokens are every input token of a call, those read from the cache and written to it included, since the platform caches a repeated prefix by itself. Thinking tokens per reply over the 300 replies that report them, and seconds per call over the calls made, from the owner's PC in Australia: mean, median and 90th percentile. Within 120 s: the records whose call took at most 120 seconds.
+
+| Model | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted | Failure share | Input tokens | Read from the cache | Written to the cache | Output tokens | Thinking tokens per reply | Seconds per call | Within 120 s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| kimi-k3.1-pro | 300 | 300 | 300 | 0 | 0 | 0 | 0 | 0.0% | 182100 | 0 | 153600 | 74264 | 175.5, 154.5, 311.1 | 29.2, 25.2, 57.8 | 300 (100.0%) |
+
+Cost in CNY at the platform's prices read 2026-12-07T12:18:39Z, as rule 12 counts it: a call that ended without an HTTP status counts 0.311 CNY.
+
+| Part | Records | Counted at the largest call | Cost (CNY) | Mean cost per call (CNY) |
+|---|---|---|---|---|
+| Trial | 11 | 0 | 0.2292 | 0.0208 |
+| Run | 300 | 0 | 7.4173 | 0.0247 |
+| Trial and run | 311 | 0 | 7.6464 | 0.0246 |
+
+### Metrics
+
+| Model | Prompt | MAE (kcal) | Signed mean error (kcal) | Median absolute error (kcal) | MAPE | Mean relative bias | Within 20% | Within 30% |
+|---|---|---|---|---|---|---|---|---|
+| kimi-k3.1-pro | p2 | 112.6 [99.9, 125.6] | 40.8 [23.3, 58.3] | 67.3 [54.7, 86.1] | 50.8% [44.7%, 57.4%] | 28.2% [20.0%, 36.6%] | 27.5% [22.3%, 33.0%] | 43.9% [38.1%, 50.0%] |
+
+### Differences from claude-sonnet-5-5 p2
+
+Each cell uses its own valid dishes, on the same dish draws.
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | MAE (kcal) | 20.3 | [10.9, 29.9] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | 38.2 | [25.5, 51.0] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | 3.6 | [-8.0, 19.0] | not distinguished |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | MAPE | 9.5% | [4.2%, 15.0%] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Mean relative bias | 12.5% | [6.0%, 19.1%] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Within 20% | -6.0% | [-12.5%, 0.3%] | not distinguished |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Within 30% | -6.3% | [-13.2%, 0.8%] | not distinguished |
+
+### Differences from claude-sonnet-5-5 p2 on common dishes
+
+On the dishes valid in both cells. Not part of the bar.
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | MAE (kcal) | 20.1 | [10.7, 29.7] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Signed mean error (kcal) | 40.4 | [27.9, 53.2] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Median absolute error (kcal) | 3.3 | [-8.2, 19.6] | not distinguished |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | MAPE | 9.9% | [4.5%, 15.5%] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Mean relative bias | 13.2% | [6.6%, 19.8%] | positive |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Within 20% | -5.8% | [-12.4%, 0.4%] | not distinguished |
+| kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Within 30% | -6.2% | [-13.2%, 0.8%] | not distinguished |
+
+Run date 2026-12-07, sample size 300.

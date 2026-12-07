@@ -1,0 +1,8 @@
+comparison	metric	difference	low	high	verdict	partial	undefined_resamples
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	mae	20.29327149677964	10.944296010531778	29.897133338606583	positive	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	signed_mean_error	38.217551565932204	25.539034868851846	51.04020389921471	positive	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	median_abs_error	3.5910604999999975	-7.962099212499996	18.98599763749999	not distinguished	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	mape	0.09497636969942946	0.042109626044743054	0.14969633111480818	positive	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	mean_relative_bias	0.12470804299982788	0.06004669635093497	0.19086327695178612	positive	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	within_20	-0.05982118988920898	-0.12532492680361337	0.0034345113542678983	not distinguished	false	
+kimi-k3.1-pro minus claude-sonnet-5-5 (p2)	within_30	-0.06301422758190511	-0.13185815773768536	0.007635005335556467	not distinguished	false	
