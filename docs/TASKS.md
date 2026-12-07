@@ -97,3 +97,14 @@ Stopped on 2026-12-07 before the measurement on the phone ran; the app calls the
 - [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8). Stopped by the owner on 2026-12-07 (D029).
 - [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS). Stopped by the owner on 2026-12-07 (D029).
 - [ ] M5.11 If offered: model choice in settings, download on Wi-Fi with resume and SHA-256 check, licence notices, refusals when the model cannot run. Stopped by the owner on 2026-12-07 (D029).
+
+## M6 Second hosted model
+
+Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, meets the bar of D020 against Claude Sonnet 5.5 with P2 (amendment 5, D031). The app adds it only if it does and a decision chooses it.
+
+- [x] M6.1 Amendment 5 and D031, registered before any call with a key.
+- [ ] M6.2 Evaluation code of the cell: the request, the cost in CNY, rules 12 and 13, the trial check, and the check that the published cells keep their counts.
+- [ ] M6.3 Trial: 11 calls; records into eval/trial.
+- [ ] M6.4 Run on the 300 sample dishes; records into eval/raw.
+- [ ] M6.5 Score and publish the cell; record the outcome in DECISIONS.
+- [ ] M6.6 If the bar is met and a decision chooses it: the model in the app's settings.

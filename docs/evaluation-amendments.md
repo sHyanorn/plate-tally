@@ -382,3 +382,110 @@ On the phone: the measurement build, Start (the trial, then the run), and Export
 ```
 uv run --project eval python -m plate_eval score
 ```
+
+## Amendment 5: Kimi K3.1 Pro on Moonshot AI's mainland platform
+
+Registered: 2026-12-07 (UTC). The owner approved its spending cap of ¥23.31 from his balance on the platform and the platform's terms for the data sent.
+
+### What had been seen
+
+The results of the four registered cells and of the cells of amendments 1 and 3, the reports of the trials of amendments 1 and 3, and what amendment 4 lists as seen had been seen. No call was made under amendment 4: its measurement was stopped before it ran (D029). No reply of Kimi K3.1 Pro to a Nutrition5k image or to P2 had been produced or seen. One request without a key was sent from the owner's PC to the endpoint below at 2026-12-07T12:00:24Z and was answered with HTTP 401. This amendment changes nothing in the cells of the protocol and of amendments 1 to 4.
+
+### Question
+
+Does Kimi K3.1 Pro (Moonshot AI), called through the Messages-compatible endpoint of Moonshot AI's platform for mainland China, estimate the energy of a plate within the margin of amendment 1 of Claude Sonnet 5.5 (Anthropic) with P2? One cell is added, `kimi-k3.1-pro`: this model with P2 on the same 300 dishes, judged by the bar of amendment 1. If it meets the bar, the app could offer it as a second hosted model, for people in mainland China.
+
+### The cell
+
+The model is `kimi-k3.1-pro` on platform.kimi.com, Moonshot AI's platform for mainland China; the cell id is the model id. It always thinks: thinking cannot be turned off, and the reasoning effort is `low`, `high` or `max` (default `max`); the model's guide advises `low` when the thinking is too long (https://platform.kimi.com/docs/guide/kimi-k3-1-pro-quickstart.md, read 2026-12-07). Its replies hold thinking blocks before the text block, and `output_tokens` in the usage of a reply includes the thinking tokens, which `output_tokens_details.thinking_tokens` reports (https://platform.kimi.com/docs/api/messages.md, read 2026-12-07). The key used is one of a project on the platform with a daily spending budget of ¥23; the platform refuses the project's requests once its budget is reached, up to about 10 minutes late (https://platform.kimi.com/docs/guide/account-and-payments.md, read 2026-12-07).
+
+### Request
+
+Each call goes through the SDK of the registered run, `anthropic` 2.12.0 with `max_retries=0`, to `POST https://api.moonshot.cn/anthropic/v1/messages`, the platform's endpoint for Anthropic Messages requests, with the key as a bearer token in the `Authorization` header, as the Messages page states. The SDK is given the key as `auth_token`, so no Anthropic key from the environment is sent. The request is `model` `kimi-k3.1-pro`, `max_tokens` 4,000, `output_config` `{"effort": "low"}` (the field and values that the Messages page names), and one user message: the image block, then the prompt text, as the protocol sends them. The prompt is P2 (`eval/prompts/p2.txt`, SHA-256 `ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288`). No system prompt, no tools, no output format, no `cache_control` and no `temperature`: the model's guide lists temperature 1.0 and top_p 0.95 as fixed values and advises not to send them.
+
+Reasons. `max_tokens` bounds the tokens generated and `output_tokens` includes the thinking tokens (Messages page), so thinking counts against it, and the protocol's 600 was set for replies without thinking; 4,000 leaves room for thinking at the lowest effort, whose length is not known before the trial. Effort `low` keeps the thinking, which is billed as output, as short as the model allows.
+
+The timeout is the protocol's 120 seconds, and retries follow the protocol: only HTTP 429 and 5xx, at most 5 retries, waiting 2, 4, 8, 16 and 32 seconds, or the value of `retry-after` capped at 60 seconds. Any other failure (connection error, timeout, other 4xx) is recorded as `error` and is not repeated, except the refusals of rule 13, which are not recorded. `elapsed_s` is the wall time of a call, retries and waits included, recorded for every call, as amendment 1 says.
+
+Calls run one at a time, and each starts at least 21 seconds after the start of the one before. Across invocations this holds as well: the first call of an invocation waits until 22 seconds after the latest `started_utc` of the cell's trial and run records, since `started_utc` is cut to whole seconds. The platform's lowest tier allows 1 request at a time, 3 requests a minute, 500,000 tokens a minute and 1,500,000 tokens a day (https://platform.kimi.com/docs/pricing/limits, read 2026-12-07); 21 seconds is one second above the 20 that 3 a minute allow. A retry waits as the protocol says.
+
+### Images
+
+The 640 x 480 PNG of each dish, as downloaded, sent as the protocol says. Before the first call of the trial, the 10 trial images are downloaded and the SHA-256 of each must equal the `image_sha256` of the same dish in `eval/trial/qwen3.5-4b-q4_k_m-a3/p2/`; before the first call of the run, the 300 sample images are downloaded and checked against `eval/raw/claude-sonnet-5-5/p2/`, as amendment 1 says. One mismatch or failed download refuses the start (exit code 2, no call made) and the owner decides.
+
+### Response handling
+
+As the protocol says for P2, with the step of amendment 3, which applies to every cell but `qwen3.5-4b-q4_k_m`. The protocol joins the text blocks of a response, so thinking blocks are never part of the parsed text; they stay in the record as received. A reply with no text block is `invalid` with reason `empty_text`. A reply with stop reason `max_tokens` is `invalid`, whatever its text. A reply with stop reason `refusal` is `refusal`. The `model` of the response, without a date suffix, is compared with `kimi-k3.1-pro`, as the protocol says.
+
+### Cost
+
+Prices of `kimi-k3.1-pro`, in CNY per million tokens, from the table in the source of https://platform.kimi.com/docs/pricing/chat, read 2026-12-07T12:18:39Z: input ¥13.00, output ¥68.00, cache hit ¥1.30, cache write with a 5-minute lifetime ¥13.00 and with a 1-hour lifetime ¥26.00. The platform caches a repeated request prefix by itself; a request without `cache_control` writes with the 5-minute lifetime. In the usage of a reply, `input_tokens` excludes the tokens read from the cache (`cache_read_input_tokens`) and those written to it (`cache_creation_input_tokens`, split by lifetime in `cache_creation`).
+
+The cost of a record, in CNY: (`input_tokens` + 5-minute cache writes) x 13.00 + 1-hour cache writes x 26.00 + `cache_read_input_tokens` x 1.30 + `output_tokens` x 68.00, over 1,000,000. The 5-minute writes are `cache_creation_input_tokens` minus the 1-hour writes. The request sends no `cache_control`, so a 1-hour write is not expected; if one is reported, it is costed at its price. A missing field counts 0, and so do the 5-minute writes if the 1-hour writes exceed all writes. A record without a response costs 0, as the protocol says, except a call that ended without an HTTP status (a timeout or a lost connection): the platform may have generated and billed its reply, so it counts as the largest call assumed below, ¥0.311. Costs are summed in CNY, and no exchange rate enters a rule. For comparison only, 6.6686 CNY per USD, from the rates of the Australian dollar in table F11.1 of the Reserve Bank of Australia on 7 December 2026 (4.3866 CNY and 0.6578 USD). Thinking tokens are recorded in the usage of each reply and reported.
+
+### Expected cost
+
+At Claude Sonnet 5.5's mean P2 tokens per call (566 input and 121 output: 169,800 and 36,295 over 300 calls), a call costs ¥0.0156 before thinking, about what a Sonnet call costs (0.00234 USD, ¥0.0156 at the rate above). Kimi's tokens of the same image and prompt are not known: the platform gives no formula for the tokens of an image, only that a higher resolution uses more (https://platform.kimi.com/docs/guide/use-kimi-vision-model.md, read 2026-12-07). The trial and the run make at most 311 recorded calls: ¥4.85 (0.73 USD) without thinking, ¥15.4 (2.31 USD) at 500 thinking tokens per call, ¥26.0 at 1,000, which the trial check stops first. Rule 12 stops the run after the record that brings the cost above ¥23.00 (3.45 USD), and calls run one at a time, so no call is in flight then. Assuming a largest call of 3,000 input and 4,000 output tokens (¥0.31), at which a call without an HTTP status is counted, the most this amendment can spend is ¥23.31 (3.50 USD).
+
+### Order, trial and resumption
+
+After this amendment is on main and before the first call on a sample dish, the trial: the 10 trial dishes of amendment 1, in its order (`dish_1556575327` to `dish_1558031302`), then `dish_1556575327` a second time, 11 calls recorded in `eval/trial/kimi-k3.1-pro/p2/` and not scored. The trial report holds counts per status, the cost in CNY (the sum, the number of calls counted at ¥0.311, and the mean and largest per call with a reply), input tokens (every input token of a call, with the parts read from and written to the cache), output and thinking tokens (mean and largest), seconds per call (mean and largest), the projection below, and whether the two replies to `dish_1556575327` have equal content blocks. Nothing from the replies is read or shown.
+
+Trial check: let C be the summed cost of the 11 trial records and m their mean cost per call that may have been billed: with a reply, or ended without an HTTP status. If C + 300 x m is above ¥23.00, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker, and no sample dish is called until the owner decides. The check fires above a mean of about ¥0.0740 per call, about 860 thinking tokens at Sonnet's token counts. The trial changes no setting of this amendment, and apart from this check its statuses decide nothing about the run.
+
+Then the run: the 300 dishes of `eval/sample_ids.txt` in its order (the file is sorted), recorded in `eval/raw/kimi-k3.1-pro/p2/`. Resumption as the protocol says: a dish with a record is never called again, and a dish without one is called when the run resumes. No record of another cell is reused. An invocation can be told to end between two calls when a named file appears, so that a long run can be ended without a stop; that end is not a stop or a pause, writes no marker and returns exit code 4, and the next invocation resumes.
+
+### Stop rules
+
+12. Cost: the summed cost of the records of this amendment, trial and run, in CNY as above. When a record brings it above ¥23.00, the run stops (exit code 2). The rule is also checked before the first call of each invocation, on the records already written.
+
+13. Refusal by the platform: a call whose error has HTTP status 401, 403 or 429, the last after the retries above, was refused for the key, the account or its limits (balance, budget, rate or load), not for the dish (https://platform.kimi.com/docs/api/errors.md, read 2026-12-07). Its record is not written and the run stops (exit code 2); the dish is called when the run resumes, so such a refusal never counts in K or in rule 3.
+
+Rule 12 takes the place of rule 1 for this cell, whose cost is in CNY; rule 1's sum in USD does not include this cell. Rule 2 does not apply: its thresholds, 804 and 1,269 tokens per call, were set for replies without thinking; the trial check and rule 12 bound the cost instead. Rule 3 holds as the protocol and amendment 2 state it, and so does the early end of amendment 2: when a record makes K greater than 15, the cell ends at once and makes no further call, in this invocation or after a resumption. No cell follows, so rule 6 does not apply. Rules 4, 5 and 7 to 11 were set for the local and phone cells and do not apply. With 11 calls, neither rule 3, which needs 20 completed calls, nor the early end can fire in the trial.
+
+Rule 13 is checked on each call before its record is written. On each record, rule 12 is checked first, then rule 3, as the protocol orders rules 1 and 3. A stop or a pause writes the marker file as the protocol says, with the cost in CNY, and the run continues only after the owner decides. Its report holds counts per status, tokens and cost; nothing from the replies.
+
+### The bar
+
+The bar of amendment 1, unchanged, with N and K counted over this cell's records on sample dishes. D is the MAE of this cell minus the MAE of `claude-sonnet-5-5` with P2, each on its own `ok` dishes, and [L, U] is the 95% interval of D from the paired resamples of amendment 1 (`numpy.random.default_rng(20261123)`, 10,000 resamples of the 300 dishes in the order of `eval/sample_ids.txt`). M is 30 kcal. D, L and U are compared with M as computed, in 64-bit floats without rounding; the bounds are inclusive.
+
+- Met: N is 300, K is at most 15, and U is at most M.
+- Not met: K is above 15, whatever N is; or N is 300 and L is above M.
+- Undecided: N is 300, K is at most 15, L is at most M and U is above M; or N is below 300 and K is at most 15 when the run ends.
+
+The run ends when the cell has 300 records or has ended under amendment 2, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The bar is applied once the run has ended. If the cell meets the bar, whether the app offers the model is decided in `docs/DECISIONS.md` after the results have been seen. If it does not meet the bar, or the bar is undecided, the app does not offer it.
+
+### What is reported
+
+For the cell, what the protocol and amendment 1 list, except the server's memory, its differences from `claude-sonnet-5-5` with P2 on its own `ok` dishes and on the dishes `ok` in both, and its bar. Beside them, outside the bar: seconds per call (mean, median and 90th percentile of `elapsed_s`, as amendment 1 computes them), the share of records with `elapsed_s` at most 120 seconds, thinking tokens per reply (mean, median and 90th percentile, the same way), and the cost per call in CNY (mean) as rule 12 counts it, with the number of calls counted at ¥0.311 and the total cost of the trial and of the run. The input tokens of this cell are every input token of a call, `input_tokens` plus the tokens read from and written to the cache, since the platform caches a repeated prefix by itself; the two cache parts are reported beside them. For a cell with N below 300, amendment 2's rules for what is reported apply. The scoring of the cell is added to `score` before its results are written.
+
+### Run files
+
+The trial and the run each have a run file, `eval/trial/run-kimi.json` and `eval/raw/run-kimi.json`, written before the first call: the SDK version, the base URL, the request settings, the timeout, the interval between call starts, the prices with the time they were read, the limit of rule 12, and the SHA-256 of the protocol, `p2.txt`, `pool_ids.txt`, `sample_ids.txt` and the texts of amendments 1, 2, 3 and 5. A restart whose run file differs in any of these but the date refuses to start.
+
+### What this amendment does not change
+
+The protocol and amendments 1 to 4 for their cells: their records, scores and outcomes, the prompts, the images, the statuses, the metrics and the bootstrap draws, the bar with M = 30 kcal and its limit of 15 records not `ok`, and stop rules 1 to 11 as they apply to those cells. This cell's cost is computed apart from the protocol's cost in USD, whose function and prices are unchanged. Before the first call of the trial and of the run, the runner computes each published cell's counts per status, reasons, input and output tokens and cost in USD again from its records, with the scorer's code, and compares them with `eval/results/cells.tsv` (SHA-256 `61a0854df7ce778590d85802d3e5db8347a1c4fa44dd806c24edeb5ba8cb6ad3`) and `eval/results/cells_local.tsv` (SHA-256 `ef58b3cbf1fe85e8a66dd4ca388c9ea02351c59badb05cf8619fc8e9f3c2a33f`), the tables as they are when this amendment is registered; a table with another SHA-256, or one difference, refuses the start.
+
+### Limits
+
+- One reply per dish, sampled at the model's fixed temperature of 1.0, and thinking at effort `low` only; other efforts are not measured.
+- Calls go from the owner's PC in Australia to the platform for mainland China, whose troubleshooting page recommends its international platform, platform.kimi.ai, outside mainland China (https://platform.kimi.com/docs/guide/troubleshooting.md, read 2026-12-07). The seconds per call describe this route, not a user in mainland China.
+- The images are the dataset's 640 x 480 PNGs. The app sends JPEGs with a 1024 px long side, which may use more tokens, so the app's cost per call and its accuracy may differ.
+- Nutrition5k has been public since 2021 and may be in the training data of any model measured here.
+- This is one more comparison against the same bar, at 95% and with no correction for the added comparisons.
+- The limits of the protocol hold.
+
+### What is published
+
+The records of the cell and of its trial (`eval/raw/kimi-k3.1-pro/p2/`, `eval/trial/kimi-k3.1-pro/p2/`), each with its thinking blocks as received, the two run files, the per-call rows and the result tables (`eval/results/`, `docs/evaluation-results.md`), whatever the result is.
+
+### Reproduction
+
+```
+uv run --project eval python -m plate_eval run-kimi --trial --key-file <file>
+uv run --project eval python -m plate_eval run-kimi --key-file <file>
+uv run --project eval python -m plate_eval score
+```
+
+`run-kimi` needs a key of the mainland platform in a file outside the repository. It is added with the code of this amendment.
