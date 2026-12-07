@@ -1,4 +1,5 @@
 import Core
+import Cost
 import SwiftUI
 import Tally
 
@@ -7,12 +8,12 @@ import Tally
 struct AnalysisView: View {
     let model: AppModel
     let photo: Photo
-    let onResult: (_ meal: Meal, _ cost: Decimal?) -> Void
+    let onResult: (_ meal: Meal, _ cost: Money?) -> Void
     let onClose: () -> Void
 
     private enum Phase {
         case running
-        case failed(Problem, cost: Decimal?)
+        case failed(Problem, cost: Money?)
     }
 
     @State private var phase = Phase.running
@@ -56,7 +57,7 @@ struct AnalysisView: View {
         return false
     }
 
-    private func failure(_ problem: Problem, cost: Decimal?) -> some View {
+    private func failure(_ problem: Problem, cost: Money?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Analysis failed").textRole(.name)
             if let code = problem.code {
@@ -64,7 +65,7 @@ struct AnalysisView: View {
             }
             Text(problem.message)
             if let cost {
-                Text("Billed \(usd(cost))").foregroundStyle(Palette.ink2)
+                Text("Billed \(money(cost))").foregroundStyle(Palette.ink2)
             }
             Button("Try again") {
                 phase = .running
@@ -81,9 +82,9 @@ struct AnalysisView: View {
         guard !Task.isCancelled else { return }
         switch outcome.items {
         case .success(let items):
-            onResult(model.draft(items: items), outcome.call?.costUSD)
+            onResult(model.draft(items: items), outcome.call?.cost)
         case .failure(let problem):
-            phase = .failed(problem, cost: outcome.call?.costUSD)
+            phase = .failed(problem, cost: outcome.call?.cost)
         }
     }
 }

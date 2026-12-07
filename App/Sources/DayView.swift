@@ -13,7 +13,7 @@ enum Route: Hashable {
 /// Today (R15) with the bar that adds a meal. Past days open from the history (R28).
 struct DayView: View {
     let model: AppModel
-    let keys: any KeyStore
+    let keys: Keys
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,7 +29,7 @@ struct DayView: View {
     @State private var showRefusal = false
     @State private var photoProblem: Problem?
 
-    init(model: AppModel, keys: any KeyStore) {
+    init(model: AppModel, keys: Keys) {
         self.model = model
         self.keys = keys
         _today = State(initialValue: model.today)

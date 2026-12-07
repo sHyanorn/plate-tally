@@ -41,7 +41,7 @@ func response(
     var usage: [String: Any] = ["input_tokens": input, "output_tokens": output]
     usage.merge(extraUsage) { _, new in new }
     var message: [String: Any] = [
-        "id": "msg_01", "type": "message", "role": "assistant", "model": Estimation.model,
+        "id": "msg_01", "type": "message", "role": "assistant", "model": HostedModel.claudeSonnet.rawValue,
         "content": blocks ?? [["type": "text", "text": text ?? ""]],
         "usage": usage,
     ]

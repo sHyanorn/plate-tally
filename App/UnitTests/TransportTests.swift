@@ -50,7 +50,12 @@ private let testKey = "test-key-value"
 private let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 private let request = HTTPRequest(
     url: endpoint, method: "POST", headers: ["content-type": "application/json", "anthropic-version": "v"],
-    body: Data(#"{"hello":"model"}"#.utf8))
+    body: Data(#"{"hello":"model"}"#.utf8), model: .claudeSonnet)
+private let kimiKey = "test-kimi-key-value"
+private let kimiRequest = HTTPRequest(
+    url: HostedModel.kimi.endpoint, method: "POST",
+    headers: ["content-type": "application/json", "anthropic-version": "v"], body: Data(#"{"hello":"kimi"}"#.utf8),
+    model: .kimi)
 
 private final class Seen: Sendable {
     private let requests = Mutex<[URLRequest]>([])
@@ -91,10 +96,11 @@ private final class RedirectingURLProtocol: URLProtocol {
 
 /// The tests of this suite share one static handler, so they run one after another.
 @Suite(.serialized) struct TransportTests {
-    private func transport(key: String? = testKey) -> URLSessionTransport {
+    private func transport(key: String? = testKey, kimi: String? = kimiKey) -> URLSessionTransport {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
-        return URLSessionTransport(keys: MemoryKeyStore(key), configuration: configuration)
+        return URLSessionTransport(
+            keys: Keys(anthropic: MemoryKeyStore(key), kimi: MemoryKeyStore(kimi)), configuration: configuration)
     }
 
     private func answer(status: Int, body: String, seen: Seen = Seen()) {
@@ -113,11 +119,35 @@ private final class RedirectingURLProtocol: URLProtocol {
         #expect(received.url == endpoint)
         #expect(received.httpMethod == "POST")
         #expect(received.value(forHTTPHeaderField: "x-api-key") == testKey)
+        #expect(received.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(received.value(forHTTPHeaderField: "content-type") == "application/json")
         #expect(received.value(forHTTPHeaderField: "anthropic-version") == "v")
         #expect(bytes(of: received) == request.body)
         #expect(!received.url!.absoluteString.contains(testKey))
         #expect(!String(decoding: bytes(of: received), as: UTF8.self).contains(testKey))
+        #expect(!(received.allHTTPHeaderFields ?? [:]).values.contains { $0.contains(kimiKey) })
+    }
+
+    /// Kimi's key goes as a bearer token to Kimi's endpoint, and the Anthropic key does not go with it (D032).
+    @Test func aKimiRequestCarriesTheKimiKeyAsABearerTokenOnly() async throws {
+        let seen = Seen()
+        answer(status: 200, body: "{}", seen: seen)
+        _ = try await transport().send(kimiRequest)
+        let received = try #require(seen.all.first)
+        #expect(received.url == HostedModel.kimi.endpoint)
+        #expect(received.value(forHTTPHeaderField: "Authorization") == "Bearer \(kimiKey)")
+        #expect(received.value(forHTTPHeaderField: "x-api-key") == nil)
+        #expect(!(received.allHTTPHeaderFields ?? [:]).values.contains { $0.contains(testKey) })
+        #expect(bytes(of: received) == kimiRequest.body)
+    }
+
+    /// Each model's request needs its own key: with only the Anthropic key saved, a Kimi request is not sent.
+    @Test func withoutTheKimiKeyAKimiRequestIsNotSent() async {
+        let seen = Seen()
+        answer(status: 200, body: "{}", seen: seen)
+        let failure = await #expect(throws: TransportFailure.self) { try await transport(kimi: nil).send(kimiRequest) }
+        #expect(failure?.what == "no API key is set")
+        #expect(seen.all.isEmpty)
     }
 
     @Test(arguments: [200, 429, 529])
@@ -140,7 +170,8 @@ private final class RedirectingURLProtocol: URLProtocol {
     @Test func aRedirectIsNotFollowed() async {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [RedirectingURLProtocol.self]
-        let transport = URLSessionTransport(keys: MemoryKeyStore(testKey), configuration: configuration)
+        let transport = URLSessionTransport(
+            keys: Keys(anthropic: MemoryKeyStore(testKey), kimi: MemoryKeyStore()), configuration: configuration)
         let response = try? await transport.send(request)
         let seen = RedirectingURLProtocol.seen.all
         #expect(seen.count == 1)
@@ -148,12 +179,14 @@ private final class RedirectingURLProtocol: URLProtocol {
         #expect(response?.status != 200)
     }
 
-    /// No cookie is stored or sent, and 60 s bound the whole call, not only the wait between two packets (D015).
-    @Test func theSessionKeepsNoCookieAndGivesTheWholeCallSixtySeconds() {
-        let configuration = transport().session.configuration
+    /// No cookie is stored or sent, and the time bounds the whole call, not only the wait between two packets:
+    /// 60 s for Sonnet (D015), 120 s for Kimi (D032).
+    @Test(arguments: [(HostedModel.claudeSonnet, 60.0), (HostedModel.kimi, 120.0)])
+    func theSessionKeepsNoCookieAndBoundsTheWholeCall(model: HostedModel, seconds: Double) {
+        let configuration = transport().session(for: model).configuration
         #expect(configuration.httpCookieStorage == nil)
         #expect(!configuration.httpShouldSetCookies)
-        #expect(configuration.timeoutIntervalForResource == 60)
+        #expect(configuration.timeoutIntervalForResource == seconds)
     }
 
     @Test func withoutAKeyNothingIsSent() async {

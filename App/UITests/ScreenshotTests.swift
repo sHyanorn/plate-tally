@@ -397,6 +397,35 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Settings with Kimi chosen, in English and in Chinese: the key card is Kimi's, and the Anthropic key saved
+    /// before does not count for it (D032). The screens are kept before the key is typed.
+    func testChoosingKimiShowsItsOwnKey() {
+        let languages: [(options: [String], suffix: String, kimi: String, anthropic: String)] = [
+            ([], "", "Kimi API key", "Anthropic API key"),
+            (["-ui-language", "zh"], "-zh", "Kimi API 密钥", "Anthropic API 密钥"),
+        ]
+        for language in languages {
+            eachAppearance(["-ui-key"] + language.options, looks: ["light"]) { app, look in
+                app.buttons["settings"].tap()
+                XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
+                app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch.tap()
+                // The screen is kept before the checks, so a failure leaves its picture.
+                _ = app.buttons["remove-key"].waitForNonExistence(timeout: 5)
+                snap("settings-kimi", look + language.suffix)
+                XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.kimi)
+                XCTAssertFalse(app.buttons["remove-key"].exists)
+
+                app.secureTextFields["api-key"].tap()
+                app.secureTextFields["api-key"].typeText("test-kimi-key-value")
+                app.buttons["save-key"].tap()
+                XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
+                app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch.tap()
+                XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
+                XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.anthropic)
+            }
+        }
+    }
+
     // MARK: Helpers
 
     /// Runs the check once with each look, light and dark unless named, on a fresh launch each.

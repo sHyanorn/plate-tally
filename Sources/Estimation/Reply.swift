@@ -16,8 +16,7 @@ extension Estimation {
     public static func read(status: Int, body: Data) throws(EstimationError) -> Reply {
         let usage: Usage
         do {
-            let counts = try JSONDecoder().decode(Billed.self, from: body).usage
-            usage = Usage(inputTokens: counts.inputTokens, outputTokens: counts.outputTokens)
+            usage = try JSONDecoder().decode(Billed.self, from: body).usage.usage
         } catch {
             guard status == 200 else { throw .http(status: status, body: body) }
             throw .noUsage(error)
@@ -143,26 +142,50 @@ extension Estimation {
     }
 }
 
-/// The part of a response that says what the call was billed.
+/// The part of a response that says what the call was billed. The cache counts are optional, and absent or
+/// null they are 0: the Anthropic API leaves them out of some responses.
 private struct Billed: Decodable {
     struct TokenCounts: Decodable {
-        let inputTokens: Int
-        let outputTokens: Int
+        let usage: Usage
 
         enum CodingKeys: String, CodingKey {
             case inputTokens = "input_tokens"
             case outputTokens = "output_tokens"
+            case cacheReadInputTokens = "cache_read_input_tokens"
+            case cacheCreationInputTokens = "cache_creation_input_tokens"
+            case cacheCreation = "cache_creation"
+        }
+
+        enum CacheCreationKeys: String, CodingKey {
+            case ephemeral1hInputTokens = "ephemeral_1h_input_tokens"
         }
 
         /// A count below 0 is not a count. Its cost would be below 0, and the call log refuses such a cost.
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            inputTokens = try values.decode(Int.self, forKey: .inputTokens)
-            outputTokens = try values.decode(Int.self, forKey: .outputTokens)
-            for (key, count) in [(CodingKeys.inputTokens, inputTokens), (.outputTokens, outputTokens)] where count < 0 {
-                throw DecodingError.dataCorruptedError(
-                    forKey: key, in: values, debugDescription: "\(key.rawValue) is \(count), below 0")
+            var oneHour = 0
+            if values.contains(.cacheCreation), try !values.decodeNil(forKey: .cacheCreation) {
+                let creation = try values.nestedContainer(keyedBy: CacheCreationKeys.self, forKey: .cacheCreation)
+                oneHour = try Self.count(.ephemeral1hInputTokens, in: creation, required: false)
             }
+            usage = Usage(
+                inputTokens: try Self.count(.inputTokens, in: values, required: true),
+                outputTokens: try Self.count(.outputTokens, in: values, required: true),
+                cacheReadInputTokens: try Self.count(.cacheReadInputTokens, in: values, required: false),
+                cacheCreationInputTokens: try Self.count(.cacheCreationInputTokens, in: values, required: false),
+                cacheCreation1hInputTokens: oneHour)
+        }
+
+        private static func count<Key: CodingKey>(
+            _ key: Key, in values: KeyedDecodingContainer<Key>, required: Bool
+        ) throws -> Int {
+            let count =
+                required ? try values.decode(Int.self, forKey: key) : try values.decodeIfPresent(Int.self, forKey: key) ?? 0
+            guard count >= 0 else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: key, in: values, debugDescription: "\(key.stringValue) is \(count), below 0")
+            }
+            return count
         }
     }
 

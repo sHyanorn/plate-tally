@@ -1,4 +1,5 @@
 import Core
+import Estimation
 import Foundation
 import Security
 
@@ -6,7 +7,7 @@ import Security
 import Synchronization
 #endif
 
-/// Where the API key lives. The package never holds the key (R23): the transport reads it here.
+/// Where an API key lives. The package never holds a key (R23): the transport reads it here.
 protocol KeyStore: Sendable {
     func read() throws(KeychainError) -> String?
     func save(_ key: String) throws(KeychainError)
@@ -25,16 +26,33 @@ struct KeychainError: PlateError {
     }
 }
 
+/// The key of each provider, one keychain item each, so each key goes only to its own provider (R23).
+struct Keys: Sendable {
+    let anthropic: any KeyStore
+    let kimi: any KeyStore
+
+    func store(for model: HostedModel) -> any KeyStore {
+        switch model {
+        case .claudeSonnet: anthropic
+        case .kimi: kimi
+        }
+    }
+}
+
 struct KeychainKeyStore: KeyStore {
     /// The service keeps the item apart from other apps and, in tests, from other runs.
     let service: String
-    private static let account = "anthropic-api-key"
+    /// One per provider. The Anthropic key keeps the account it had before the second model (D032).
+    let account: String
+
+    static let anthropicAccount = "anthropic-api-key"
+    static let kimiAccount = "kimi-api-key"
 
     private var identity: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: Self.account,
+            kSecAttrAccount as String: account,
         ]
     }
 

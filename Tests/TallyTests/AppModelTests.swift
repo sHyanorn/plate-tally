@@ -11,8 +11,10 @@ import Testing
 /// A model over three files in a fresh folder. The system cleans the temporary directory, so the tests remove nothing.
 @MainActor
 private final class Rig {
+    /// Whether a key is saved, per provider.
     final class Switch {
         var on = true
+        var kimiOn = true
     }
 
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("plate-tally-\(UUID().uuidString)")
@@ -35,7 +37,7 @@ private final class Rig {
         return try AppModel(
             ledgerFile: FileStore(url: ledger ?? ledgerURL), callFile: FileStore(url: calls ?? callURL),
             settingsFile: FileStore(url: settingsURL), send: transport.transport,
-            keyPresent: { key.on }, clock: { Date(timeIntervalSince1970: 1_795_437_000) }, timeZone: timeZone)
+            keyPresent: { $0 == .kimi ? key.kimiOn : key.on }, clock: { Date(timeIntervalSince1970: 1_795_437_000) }, timeZone: timeZone)
     }
 
     /// A place where no file can be written: its parent is a regular file.
@@ -91,6 +93,22 @@ private let testVector = {
         #expect(model.hasKey)
         model.refreshKey()
         #expect(!model.hasKey)
+    }
+
+    /// The key that counts is the one of the chosen model, and a change of the model asks again.
+    @Test func theKeyIsThatOfTheChosenModel() throws {
+        let rig = try Rig()
+        rig.key.kimiOn = false
+        let model = try rig.model()
+        #expect(model.hasKey)
+        var settings = UserSettings()
+        settings.model = .kimi
+        try model.update(settings)
+        #expect(!model.hasKey)
+        #expect(model.analysisRefusal?.what == "no API key is set")
+        rig.key.kimiOn = true
+        model.refreshKey()
+        #expect(model.hasKey)
     }
 
     @Test func aLocalTimeAndItsInstantGoBothWays() throws {
@@ -205,8 +223,28 @@ private let testVector = {
         let outcome = await model.analyze(try testImage())
         #expect(try outcome.items.get().count == 2)
         #expect(model.callLog.count(on: model.today) == 1)
-        #expect(model.callLog.total(on: model.today) == usd0035)
-        #expect(try rig.model().callLog.total(inMonthOf: model.today) == usd0035)
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd)])
+        #expect(try rig.model().callLog.totals(inMonthOf: model.today) == [Money(usd0035, .usd)])
+    }
+
+    /// With Kimi chosen, the request goes to Kimi and the call is logged in CNY beside the Sonnet one, and both
+    /// count against the one daily limit (D032).
+    @Test func theChosenModelIsCalledAndBothModelsShareTheLimit() async throws {
+        let rig = try Rig()
+        let model = try rig.model()
+        var settings = UserSettings()
+        settings.dailyCallLimit = 2
+        try model.update(settings)
+        _ = await model.analyze(try testImage())
+        settings.model = .kimi
+        try model.update(settings)
+        _ = await model.analyze(try testImage())
+        #expect(rig.transport.sent.map(\.model) == [.claudeSonnet, .kimi])
+        #expect(model.callLog.calls.map(\.model) == ["claude-sonnet-5-5", "kimi-k3.1-pro"])
+        // 1,200 input and 110 output tokens at Kimi's prices.
+        let cny = Money(Decimal(string: "0.02308")!, .cny)
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd), cny])
+        #expect(model.analysisRefusal?.what == "the daily call limit is reached")
     }
 
     @Test func aRejectedReplyCountsAgainstTheLimitToo() async throws {

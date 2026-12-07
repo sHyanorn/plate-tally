@@ -1,4 +1,5 @@
 import Core
+import Cost
 import Foundation
 
 extension Problem {
@@ -9,9 +10,9 @@ extension Problem {
     }
 }
 
-/// A price of one call is a fraction of a cent, so four decimals.
-func usd(_ amount: Decimal) -> String {
-    amount.formatted(.currency(code: "USD").precision(.fractionLength(4)))
+/// A price of one call is a fraction of a cent or a fen, so four decimals, in the currency it was billed in.
+func money(_ money: Money) -> String {
+    money.amount.formatted(.currency(code: money.currency.rawValue).precision(.fractionLength(4)))
 }
 
 /// R9: every energy figure is an estimate, so it carries the approximation sign. A sum of nothing is exactly 0.

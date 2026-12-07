@@ -31,13 +31,62 @@ private let oneItem = #"{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}
         #expect(reply.items.failure?.reason == .notJSON)
     }
 
-    @Test func otherFieldsOfTheUsageAreIgnored() throws {
+    @Test func theCacheCountsAreReadAndOtherFieldsOfTheUsageAreIgnored() throws {
         let extra: [String: Any] = [
             "cache_read_input_tokens": 5, "service_tier": "standard", "speed": "standard",
             "cache_creation": ["ephemeral_5m_input_tokens": 0], "server_tool_use": NSNull(),
         ]
         let reply = try Estimation.read(status: 200, body: response(text: oneItem, extraUsage: extra))
+        #expect(reply.usage == Usage(inputTokens: 100, outputTokens: 50, cacheReadInputTokens: 5))
+    }
+
+    /// A reply of Kimi K3.1 Pro as amendment 5 recorded it (eval/raw/kimi-k3.1-pro/p2/dish_1557861216.json): a
+    /// thinking block without a signature before the text, and the platform's own cache write in the usage.
+    @Test func aKimiReplyGivesItsTextAndItsCacheCounts() throws {
+        let usage: [String: Any] = [
+            "cache_creation": ["ephemeral_1h_input_tokens": 0, "ephemeral_5m_input_tokens": 512],
+            "cache_creation_input_tokens": 512, "cache_read_input_tokens": 0, "cached_tokens": 0,
+            "completion_tokens": 32, "inference_geo": "not_available", "input_tokens": 95, "output_tokens": 32,
+            "output_tokens_details": ["thinking_tokens": 14], "prompt_tokens": 607, "server_tool_use": NSNull(),
+            "service_tier": "standard", "speed": NSNull(), "total_tokens": 639,
+        ]
+        let message: [String: Any] = [
+            "id": "chatcmpl-1", "type": "message", "role": "assistant", "model": "kimi-k3.1-pro",
+            "content": [
+                ["type": "thinking", "thinking": "I should respond JSON only.", "signature": NSNull()],
+                ["type": "text", "text": oneItem, "citations": NSNull()],
+            ],
+            "stop_reason": "end_turn", "stop_sequence": NSNull(), "usage": usage,
+        ]
+        let reply = try Estimation.read(status: 200, body: JSONSerialization.data(withJSONObject: message))
+        #expect(try reply.items.get() == [FoodItem(name: "rice", grams: 100, kcal: 130)])
+        #expect(reply.usage == Usage(inputTokens: 95, outputTokens: 32, cacheCreationInputTokens: 512))
+    }
+
+    @Test func aOneHourCacheWriteIsReadApart() throws {
+        let extra: [String: Any] = [
+            "cache_creation_input_tokens": 30, "cache_creation": ["ephemeral_1h_input_tokens": 20],
+        ]
+        let reply = try Estimation.read(status: 200, body: response(text: oneItem, extraUsage: extra))
+        #expect(reply.usage == Usage(inputTokens: 100, outputTokens: 50, cacheCreationInputTokens: 30, cacheCreation1hInputTokens: 20))
+    }
+
+    @Test func absentOrNullCacheCountsAreZero() throws {
+        let extra: [String: Any] = [
+            "cache_read_input_tokens": NSNull(), "cache_creation_input_tokens": NSNull(), "cache_creation": NSNull(),
+        ]
+        let reply = try Estimation.read(status: 200, body: response(text: oneItem, extraUsage: extra))
         #expect(reply.usage == Usage(inputTokens: 100, outputTokens: 50))
+    }
+
+    @Test(arguments: [
+        ["cache_read_input_tokens": -1], ["cache_creation_input_tokens": -1],
+        ["cache_creation": ["ephemeral_1h_input_tokens": -1]], ["cache_read_input_tokens": "1"],
+    ] as [[String: any Sendable]])
+    func aBadCacheCountIsNoUsage(extra: [String: any Sendable]) throws {
+        let body = try response(text: oneItem, extraUsage: extra)
+        let error = #expect(throws: EstimationError.self) { try Estimation.read(status: 200, body: body) }
+        #expect(error?.reason == .badResponse)
     }
 
     @Test func aRefusalIsAnErrorWhateverTheTextSays() throws {

@@ -8,7 +8,7 @@ import UIKit
 /// The UI tests start the app with `-ui-test`. The app then runs on a fresh folder, a fixed clock, an
 /// in-memory key and a canned model reply, and a generated picture stands in for the camera and the
 /// library, so a test needs no network and no key. The options:
-/// `-ui-key` starts with a key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
+/// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31,
 /// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold` picks the reply
 /// (hold: the good reply after 10 minutes, so a test can see the progress screen),
@@ -62,7 +62,8 @@ enum UITestHarness {
         guard isActive else { return nil }
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "plate-tally-ui-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let keys = MemoryKeyStore(arguments.contains("-ui-key") ? "test-key-value" : nil)
+        let keys = Keys(
+            anthropic: MemoryKeyStore(arguments.contains("-ui-key") ? "test-key-value" : nil), kimi: MemoryKeyStore())
         let result = AppEnvironment.model(
             folder: folder, keys: keys, clock: { now }, timeZone: TimeZone(identifier: "UTC")!,
             send: transport(reply: option("-ui-reply") ?? "good"))

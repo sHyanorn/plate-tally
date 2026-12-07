@@ -14,6 +14,7 @@ public final class AppModel {
     public private(set) var ledger: Ledger
     public private(set) var callLog: CallLog
     public private(set) var settings: UserSettings
+    /// Whether a key for the model of the settings is saved.
     public private(set) var hasKey: Bool
     /// A call log that could not be written. The screens show it once and call `dismissStoreProblem`.
     public private(set) var storeProblem: Problem?
@@ -22,19 +23,20 @@ public final class AppModel {
     private let callFile: FileStore<CallLog>
     private let settingsFile: FileStore<UserSettings>
     private let send: Transport
-    private let keyPresent: @MainActor () -> Bool
+    private let keyPresent: @MainActor (HostedModel) -> Bool
     private let clock: @MainActor () -> Date
     private let timeZone: TimeZone
 
     /// Reads the three files. A file that is there and unreadable is an error and is left as it is.
     public init(
         ledgerFile: FileStore<Ledger>, callFile: FileStore<CallLog>, settingsFile: FileStore<UserSettings>,
-        send: @escaping Transport, keyPresent: @escaping @MainActor () -> Bool,
+        send: @escaping Transport, keyPresent: @escaping @MainActor (HostedModel) -> Bool,
         clock: @escaping @MainActor () -> Date, timeZone: TimeZone
     ) throws(StoreError) {
         self.ledger = try ledgerFile.load()
         self.callLog = try callFile.load()
-        self.settings = try settingsFile.load()
+        let settings = try settingsFile.load()
+        self.settings = settings
         self.ledgerFile = ledgerFile
         self.callFile = callFile
         self.settingsFile = settingsFile
@@ -42,7 +44,7 @@ public final class AppModel {
         self.keyPresent = keyPresent
         self.clock = clock
         self.timeZone = timeZone
-        self.hasKey = keyPresent()
+        self.hasKey = keyPresent(settings.model)
     }
 
     // MARK: Time
@@ -113,10 +115,11 @@ public final class AppModel {
     public func update(_ next: UserSettings) throws(Problem) {
         try write(next, to: settingsFile)
         settings = next
+        refreshKey()
     }
 
-    /// The app calls this after it saves or removes the key.
-    public func refreshKey() { hasKey = keyPresent() }
+    /// The app calls this after it saves or removes a key.
+    public func refreshKey() { hasKey = keyPresent(settings.model) }
 
     // MARK: Analysis
 
@@ -127,13 +130,14 @@ public final class AppModel {
     /// Why an analysis may not start now, or nil (R19, R20).
     public var analysisRefusal: Problem? { refusal(on: today) }
 
-    /// Makes one call and records it when the API billed it. The check and the count of the call in flight
-    /// happen on the main actor before the first wait, so no other analysis passes the check between them.
+    /// Makes one call to the model of the settings and records it when the API billed it. The check and the
+    /// count of the call in flight happen on the main actor before the first wait, so no other analysis passes
+    /// the check between them.
     public func analyze(_ image: JPEGImage) async -> Analysis.Outcome {
         let at = now
         if let refusal = refusal(on: at.day) { return Analysis.Outcome(call: nil, items: .failure(refusal)) }
         callsInFlight += 1
-        let outcome = await Analysis.run(image: image, at: at, send: send)
+        let outcome = await Analysis.run(image: image, model: settings.model, at: at, send: send)
         callsInFlight -= 1
         if let call = outcome.call {
             callLog.add(call)

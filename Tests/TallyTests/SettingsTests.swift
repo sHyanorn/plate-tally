@@ -1,5 +1,6 @@
 import Core
 import Energy
+import Estimation
 import Foundation
 import Testing
 
@@ -21,6 +22,7 @@ private func complete() -> UserSettings {
         #expect(settings.activity == .light)
         #expect(settings.dailyCallLimit == 30)
         #expect(settings.language == .chinese)
+        #expect(settings.model == .claudeSonnet)
     }
 
     @Test func theLanguagesAreChineseAndEnglishWithTheirLocales() {
@@ -66,6 +68,7 @@ private func complete() -> UserSettings {
         settings.activity = .atHome
         settings.dailyCallLimit = 12
         settings.language = .english
+        settings.model = .kimi
         #expect(try UserSettings(decoding: settings.encoded()) == settings)
     }
 
@@ -75,7 +78,27 @@ private func complete() -> UserSettings {
 
     @Test func theFileHoldsTheVersionAndTheSettings() throws {
         let text = String(decoding: try UserSettings().encoded(), as: UTF8.self)
-        #expect(text == #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"zh-Hans"},"version":1}"#)
+        #expect(
+            text
+                == #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"zh-Hans","model":"claude-sonnet-5-5"},"version":1}"#
+        )
+    }
+
+    /// A file written before the second model has no model and calls Sonnet, as it did (D032).
+    @Test func aFileWithoutAModelChoosesSonnet() throws {
+        let old = #"{"settings":{"activity":"moderate","ageYears":30,"dailyCallLimit":12,"heightCm":175,"language":"en","sex":"male","weightKg":70},"version":1}"#
+        let settings = try UserSettings(decoding: Data(old.utf8))
+        var expected = complete()
+        expected.activity = .moderate
+        expected.dailyCallLimit = 12
+        expected.language = .english
+        #expect(settings == expected)
+        #expect(settings.model == .claudeSonnet)
+    }
+
+    @Test func aModelTheAppDoesNotKnowIsRefused() {
+        let file = #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"en","model":"other"},"version":1}"#
+        #expect(throws: FormatError.self) { try UserSettings(decoding: Data(file.utf8)) }
     }
 
     @Test(arguments: [0, 101, -3])

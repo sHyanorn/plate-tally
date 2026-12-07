@@ -1,14 +1,16 @@
 import Core
 import Cost
 import Energy
+import Estimation
 import SwiftUI
 import Tally
 
-/// The key, the profile, the activity factor and the call limit (R13, R19, R20), and the cost totals (R18).
-/// Every change is saved at once. A profile value that is empty or not a number counts as not set.
+/// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), and the cost
+/// totals (R18). Every change is saved at once. A profile value that is empty or not a number counts as not set.
+/// The key card is that of the chosen model, so a key typed there is saved for that model's provider only.
 struct SettingsView: View {
     let model: AppModel
-    let keys: any KeyStore
+    let keys: Keys
 
     @Environment(\.dismiss) private var dismiss
     @State private var keyText = ""
@@ -20,7 +22,7 @@ struct SettingsView: View {
     /// The identifier of the field being typed in. The number pads have no key that ends the typing.
     @FocusState private var focused: String?
 
-    init(model: AppModel, keys: any KeyStore) {
+    init(model: AppModel, keys: Keys) {
         self.model = model
         self.keys = keys
         _heightText = State(initialValue: model.settings.heightCm.map(plainNumber) ?? "")
@@ -42,10 +44,20 @@ struct SettingsView: View {
                     .labelsHidden()
                     .accessibilityIdentifier("language")
                 }
+                group("Model") {
+                    Picker("Model", selection: modelBinding) {
+                        ForEach(HostedModel.allCases, id: \.self) { hosted in
+                            Text(verbatim: Self.name(of: hosted)).tag(hosted)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .accessibilityIdentifier("model")
+                }
                 group("API key") {
                     SettingsCard {
                         HStack(spacing: 12) {
-                            SecureField("Anthropic API key", text: $keyText)
+                            SecureField(Self.keyField(of: model.settings.model), text: $keyText)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .tint(Palette.moss)
@@ -64,6 +76,7 @@ struct SettingsView: View {
                                 Spacer(minLength: 8)
                                 Button("Remove key", role: .destructive) { confirmingRemove = true }
                                     .buttonStyle(SmallPillStyle(prominent: false))
+                                    .accessibilityIdentifier("remove-key")
                             }
                             .settingsRow()
                         }
@@ -106,9 +119,9 @@ struct SettingsView: View {
                         }
                         .settingsRow()
                         SettingsDivider()
-                        LabeledContent("Cost today", value: usd(model.callLog.total(on: today))).settingsRow()
+                        LabeledContent("Cost today") { costLines(model.callLog.totals(on: today)) }.settingsRow()
                         SettingsDivider()
-                        LabeledContent("Cost this month", value: usd(model.callLog.total(inMonthOf: today)))
+                        LabeledContent("Cost this month") { costLines(model.callLog.totals(inMonthOf: today)) }
                             .settingsRow()
                         SettingsDivider()
                         LabeledContent("Version", value: Self.version).settingsRow()
@@ -132,6 +145,8 @@ struct SettingsView: View {
                 Button("Done") { focused = nil }.accessibilityIdentifier("keyboard-done")
             }
         }
+        // A key typed for one model is never saved for the other.
+        .onChange(of: model.settings.model) { keyText = "" }
         .onChange(of: heightText) { _, text in
             change { $0.heightCm = try? Number.parse(text, field: "Height") }
         }
@@ -213,7 +228,22 @@ struct SettingsView: View {
         "×" + model.settings.activity.factor.formatted(.number.precision(.fractionLength(2)))
     }
 
+    /// One line per currency billed (D032). Before the first call, 0 in the currency of the chosen model.
+    private func costLines(_ totals: [Money]) -> some View {
+        let currency = (try? Pricing.currency(of: model.settings.model.rawValue)) ?? .usd
+        let lines = totals.isEmpty ? [Money(0, currency)] : totals
+        return VStack(alignment: .trailing, spacing: 2) {
+            ForEach(lines, id: \.currency) { line in
+                Text(verbatim: money(line))
+            }
+        }
+    }
+
     private var trimmedKey: String { keyText.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var modelBinding: Binding<HostedModel> {
+        Binding(main: { model.settings.model }, set: { value in change { $0.model = value } })
+    }
 
     private var languageBinding: Binding<Language> {
         Binding(main: { model.settings.language }, set: { value in change { $0.language = value } })
@@ -243,7 +273,7 @@ struct SettingsView: View {
 
     private func saveKey() {
         do throws(KeychainError) {
-            try keys.save(trimmedKey)
+            try keys.store(for: model.settings.model).save(trimmedKey)
             keyText = ""
             model.refreshKey()
         } catch {
@@ -253,7 +283,7 @@ struct SettingsView: View {
 
     private func removeKey() {
         do throws(KeychainError) {
-            try keys.remove()
+            try keys.store(for: model.settings.model).remove()
             model.refreshKey()
         } catch {
             problem = Problem(error)
@@ -261,6 +291,21 @@ struct SettingsView: View {
     }
 
     private static let sexes: [Sex?] = [nil, .female, .male]
+
+    /// Product names, the same in both languages.
+    private static func name(of hosted: HostedModel) -> String {
+        switch hosted {
+        case .claudeSonnet: "Claude Sonnet 5.5"
+        case .kimi: "Kimi K3.1 Pro"
+        }
+    }
+
+    private static func keyField(of hosted: HostedModel) -> LocalizedStringKey {
+        switch hosted {
+        case .claudeSonnet: "Anthropic API key"
+        case .kimi: "Kimi API key"
+        }
+    }
 
     private static func name(of sex: Sex?) -> LocalizedStringKey {
         switch sex {

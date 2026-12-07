@@ -19,8 +19,8 @@ public enum Analysis {
         public let items: Result<[FoodItem], Problem>
     }
 
-    /// Why an analysis may not start, or nil: no key (R20), or the daily limit reached by the calls logged
-    /// and those in flight (R19).
+    /// Why an analysis may not start, or nil: no key for the chosen model (R20), or the daily limit reached by
+    /// the calls logged and those in flight, to either model (R19).
     public static func refusal(hasKey: Bool, log: CallLog, inFlight: Int, on day: LocalDay, limit: Int) -> Problem? {
         guard hasKey else { return Problem(MissingKey()) }
         do throws(CostError) {
@@ -31,11 +31,12 @@ public enum Analysis {
         return nil
     }
 
-    /// Makes one call and never repeats it (R7). The caller asks `refusal` first and adds `call` to its log.
-    public static func run(image: JPEGImage, at: LocalDateTime, send: Transport) async -> Outcome {
+    /// Makes one call to the model and never repeats it (R7). The caller asks `refusal` first and adds `call`
+    /// to its log.
+    public static func run(image: JPEGImage, model: HostedModel, at: LocalDateTime, send: Transport) async -> Outcome {
         let response: HTTPResponse
         do throws(TransportFailure) {
-            response = try await send(Estimation.request(image: image))
+            response = try await send(Estimation.request(image: image, model: model))
         } catch {
             return Outcome(call: nil, items: .failure(Problem(error)))
         }
@@ -48,7 +49,7 @@ public enum Analysis {
         }
         let call: CallRecord
         do throws(CostError) {
-            call = try CallRecord(at: at, model: Estimation.model, usage: reply.usage)
+            call = try CallRecord(at: at, model: model.rawValue, usage: reply.usage)
         } catch {
             return Outcome(call: nil, items: .failure(Problem(error)))
         }

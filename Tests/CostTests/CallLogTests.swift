@@ -25,7 +25,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
 @Suite struct CallRecordTests {
     @Test func theCostIsWorkedOutFromTheUsageAndTheTable() throws {
         let record = try call("2026-11-23T12:30", input: 566, output: 107)
-        #expect(record.costUSD == decimal("0.002202"))
+        #expect(record.cost == Money(decimal("0.002202"), .usd))
         #expect(record.usage == Usage(inputTokens: 566, outputTokens: 107))
     }
 
@@ -47,8 +47,8 @@ private func log(_ calls: CallRecord...) -> CallLog {
     @Test func aNewLogHasNoCallsAndNoCost() throws {
         let empty = CallLog()
         #expect(empty.count(on: try day("2026-11-23")) == 0)
-        #expect(empty.total(on: try day("2026-11-23")) == 0)
-        #expect(empty.total(inMonthOf: try day("2026-11-23")) == 0)
+        #expect(empty.totals(on: try day("2026-11-23")) == [])
+        #expect(empty.totals(inMonthOf: try day("2026-11-23")) == [])
     }
 
     @Test func aDayCountsAndSumsItsOwnCalls() throws {
@@ -56,22 +56,22 @@ private func log(_ calls: CallRecord...) -> CallLog {
             try call("2026-11-23T08:00"), try call("2026-11-23T12:30", input: 566, output: 107),
             try call("2026-11-24T08:00"))
         #expect(calls.count(on: try day("2026-11-23")) == 2)
-        #expect(calls.total(on: try day("2026-11-23")) == usd003 + decimal("0.002202"))
+        #expect(calls.totals(on: try day("2026-11-23")) == [Money(usd003 + decimal("0.002202"), .usd)])
         #expect(calls.count(on: try day("2026-11-24")) == 1)
-        #expect(calls.total(on: try day("2026-11-24")) == usd003)
+        #expect(calls.totals(on: try day("2026-11-24")) == [Money(usd003, .usd)])
     }
 
     @Test func aDayIsAYearAMonthAndADayNotOnlyADayOfTheMonth() throws {
         let calls = log(try call("2026-11-23T12:00"), try call("2026-12-23T12:00"), try call("2025-11-23T12:00"))
         #expect(calls.count(on: try day("2026-11-23")) == 1)
-        #expect(calls.total(on: try day("2026-11-23")) == usd003)
+        #expect(calls.totals(on: try day("2026-11-23")) == [Money(usd003, .usd)])
     }
 
     @Test func aCallBelongsToTheDayOfItsLocalTimeAcrossMidnight() throws {
         let calls = log(try call("2026-11-23T23:59"), try call("2026-11-24T00:00"), try call("2026-11-24T00:01"))
         #expect(calls.count(on: try day("2026-11-23")) == 1)
         #expect(calls.count(on: try day("2026-11-24")) == 2)
-        #expect(calls.total(on: try day("2026-11-24")) == usd003 * 2)
+        #expect(calls.totals(on: try day("2026-11-24")) == [Money(usd003 * 2, .usd)])
     }
 
     @Test func aMonthHoldsEveryDayOfThatMonthAndNoOtherMonth() throws {
@@ -79,22 +79,34 @@ private func log(_ calls: CallRecord...) -> CallLog {
             try call("2026-10-31T23:59"), try call("2026-11-01T00:00"), try call("2026-11-15T12:00"),
             try call("2026-11-30T23:59"), try call("2026-12-01T00:00"))
         for anyDay in ["2026-11-01", "2026-11-15", "2026-11-30"] {
-            #expect(calls.total(inMonthOf: try day(anyDay)) == usd003 * 3, "from \(anyDay)")
+            #expect(calls.totals(inMonthOf: try day(anyDay)) == [Money(usd003 * 3, .usd)], "from \(anyDay)")
         }
-        #expect(calls.total(inMonthOf: try day("2026-12-31")) == usd003)
-        #expect(calls.total(inMonthOf: try day("2026-10-01")) == usd003)
+        #expect(calls.totals(inMonthOf: try day("2026-12-31")) == [Money(usd003, .usd)])
+        #expect(calls.totals(inMonthOf: try day("2026-10-01")) == [Money(usd003, .usd)])
     }
 
     @Test func aMonthOfAnotherYearIsAnotherMonth() throws {
         let calls = log(try call("2025-11-23T12:00"), try call("2026-11-23T12:00"), try call("2026-11-24T12:00"))
-        #expect(calls.total(inMonthOf: try day("2026-11-01")) == usd003 * 2)
-        #expect(calls.total(inMonthOf: try day("2025-11-30")) == usd003)
+        #expect(calls.totals(inMonthOf: try day("2026-11-01")) == [Money(usd003 * 2, .usd)])
+        #expect(calls.totals(inMonthOf: try day("2025-11-30")) == [Money(usd003, .usd)])
+    }
+
+    /// One line per currency, USD first: no exchange rate enters a total (D032).
+    @Test func callsToTwoModelsGiveOneTotalPerCurrency() throws {
+        let kimi = try CallRecord(
+            at: LocalDateTime("2026-11-23T09:00"), model: "kimi-k3.1-pro", usage: Usage(inputTokens: 1000, outputTokens: 100))
+        let calls = log(kimi, try call("2026-11-23T08:00"), kimi, try call("2026-11-30T08:00"))
+        let cny = decimal("0.0198")  // 1,000 x 13 + 100 x 68 per million
+        #expect(calls.totals(on: try day("2026-11-23")) == [Money(usd003, .usd), Money(cny * 2, .cny)])
+        #expect(calls.totals(on: try day("2026-11-30")) == [Money(usd003, .usd)])
+        #expect(calls.totals(inMonthOf: try day("2026-11-01")) == [Money(usd003 * 2, .usd), Money(cny * 2, .cny)])
+        #expect(log(kimi).totals(on: try day("2026-11-23")) == [Money(cny, .cny)])
     }
 
     @Test func theYearEndFallsInTwoMonths() throws {
         let calls = log(try call("2026-12-31T23:59"), try call("2027-01-01T00:00"))
-        #expect(calls.total(inMonthOf: try day("2026-12-15")) == usd003)
-        #expect(calls.total(inMonthOf: try day("2027-01-15")) == usd003)
+        #expect(calls.totals(inMonthOf: try day("2026-12-15")) == [Money(usd003, .usd)])
+        #expect(calls.totals(inMonthOf: try day("2027-01-15")) == [Money(usd003, .usd)])
     }
 }
 
@@ -141,6 +153,18 @@ private func log(_ calls: CallRecord...) -> CallLog {
         }
     }
 
+    /// One count over both models: the limit is on calls, whichever model they go to.
+    @Test func theLimitCountsTheCallsToEveryModel() throws {
+        var calls = try callsToday(2)
+        calls.add(
+            try CallRecord(
+                at: LocalDateTime("2026-11-23T11:00"), model: "kimi-k3.1-pro", usage: Usage(inputTokens: 1, outputTokens: 1)))
+        #expect(calls.count(on: try day("2026-11-23")) == 3)
+        #expect(throws: CostError.limitReached(limit: 3, count: 3)) {
+            try calls.requireRoom(on: try day("2026-11-23"), limit: 3, inFlight: 0)
+        }
+    }
+
     @Test func callsPastTheLimitAreStillCounted() throws {
         #expect(try callsToday(31).count(on: try day("2026-11-23")) == 31)
     }
@@ -148,11 +172,43 @@ private func log(_ calls: CallRecord...) -> CallLog {
 
 @Suite struct CallLogFileTests {
     private let oneCall =
+        #"{"calls":[{"at":"2026-11-23T12:30","cost":"0.002202","currency":"USD","model":"claude-sonnet-5-5","usage":{"cacheCreation1hInputTokens":0,"cacheCreationInputTokens":0,"cacheReadInputTokens":0,"inputTokens":566,"outputTokens":107}}],"version":1}"#
+    /// A call as the app wrote it before the second model (D032): the cost in USD under costUSD, no cache counts.
+    private let oldCall =
         #"{"calls":[{"at":"2026-11-23T12:30","costUSD":"0.002202","model":"claude-sonnet-5-5","usage":{"inputTokens":566,"outputTokens":107}}],"version":1}"#
 
     @Test func theFileIsTheDocumentedJSONWithTheCostAsText() throws {
         let data = try log(try call("2026-11-23T12:30", input: 566, output: 107)).encoded()
         #expect(String(decoding: data, as: UTF8.self) == oneCall)
+    }
+
+    @Test func anOldCallLogReadsAsUSDWithoutCacheCountsAndIsWrittenInTheNewForm() throws {
+        let old = try CallLog(decoding: Data(oldCall.utf8))
+        #expect(old.calls == [try call("2026-11-23T12:30", input: 566, output: 107)])
+        #expect(old.calls.first?.cost == Money(decimal("0.002202"), .usd))
+        #expect(String(decoding: try old.encoded(), as: UTF8.self) == oneCall)
+    }
+
+    @Test func anOldCostThatIsNotPlainDecimalTextIsRefusedAtItsPlace() {
+        let text = oldCall.replacingOccurrences(of: "0.002202", with: "abc")
+        let error = #expect(throws: FormatError.self) { try CallLog(decoding: Data(text.utf8)) }
+        #expect(error?.description.hasSuffix(#""abc" at calls.Index 0.costUSD"#) == true)
+    }
+
+    @Test func aKimiCallIsStoredInCNYWithItsCacheCounts() throws {
+        let usage = Usage(inputTokens: 95, outputTokens: 32, cacheCreationInputTokens: 512)
+        let saved = log(try CallRecord(at: LocalDateTime("2026-11-23T12:30"), model: "kimi-k3.1-pro", usage: usage))
+        let text = String(decoding: try saved.encoded(), as: UTF8.self)
+        #expect(
+            text
+                == #"{"calls":[{"at":"2026-11-23T12:30","cost":"0.010067","currency":"CNY","model":"kimi-k3.1-pro","usage":{"cacheCreation1hInputTokens":0,"cacheCreationInputTokens":512,"cacheReadInputTokens":0,"inputTokens":95,"outputTokens":32}}],"version":1}"#
+        )
+        #expect(try CallLog(decoding: Data(text.utf8)) == saved)
+    }
+
+    @Test func aCurrencyTheAppDoesNotKnowIsRefused() {
+        let text = oneCall.replacingOccurrences(of: #""USD""#, with: #""EUR""#)
+        #expect(throws: FormatError.self) { try CallLog(decoding: Data(text.utf8)) }
     }
 
     @Test func anEmptyLogIsAVersionAndAnEmptyList() throws {
@@ -163,7 +219,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
         let saved = log(try call("2026-11-23T12:30", input: 566, output: 107), try call("2026-11-24T00:00", input: 1, output: 0))
         let again = try CallLog(decoding: saved.encoded())
         #expect(again == saved)
-        #expect(again.total(inMonthOf: try day("2026-11-23")) == decimal("0.002202") + decimal("0.000002"))
+        #expect(again.totals(inMonthOf: try day("2026-11-23")) == [Money(decimal("0.002202") + decimal("0.000002"), .usd)])
         #expect(try again.encoded() == saved.encoded())
     }
 
@@ -176,7 +232,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
     /// A price that changes later must not change what an old call cost.
     @Test func aStoredCostIsKeptNotWorkedOutAgain() throws {
         let text = oneCall.replacingOccurrences(of: "0.002202", with: "9.99")
-        #expect(try CallLog(decoding: Data(text.utf8)).calls.first?.costUSD == decimal("9.99"))
+        #expect(try CallLog(decoding: Data(text.utf8)).calls.first?.cost == Money(decimal("9.99"), .usd))
     }
 
     @Test func aFileOfAnotherVersionIsRefusedWithBothVersions() {
@@ -190,7 +246,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
         var log = CallLog()
         log.add(try CallRecord(at: LocalDateTime("2026-11-23T12:30"), model: sonnet, usage: Usage(inputTokens: -1, outputTokens: 0)))
         let error = #expect(throws: FormatError.self) { try log.encoded() }
-        #expect(error?.description == "a cost cannot be stored: expected ASCII digits with at most one decimal point, saw -0.000002 at calls.Index 0.costUSD")
+        #expect(error?.description == "a cost cannot be stored: expected ASCII digits with at most one decimal point, saw -0.000002 at calls.Index 0.cost")
     }
 
     @Test(arguments: ["abc", "", "1.5x", "-1", "1e3", "1.2.3", ".5", "5.", "+1", " 1", "\u{661}\u{662}", "NaN"])
@@ -202,7 +258,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
     @Test(arguments: ["0", "12", "0.002202", "0.000002", "1234.5678"])
     func aPlainDecimalCostIsRead(cost: String) throws {
         let text = oneCall.replacingOccurrences(of: "0.002202", with: cost)
-        #expect(try CallLog(decoding: Data(text.utf8)).calls.first?.costUSD == decimal(cost))
+        #expect(try CallLog(decoding: Data(text.utf8)).calls.first?.cost == Money(decimal(cost), .usd))
     }
 
     @Test func aCostThatIsNotTextSaysSoAtItsPlace() {
@@ -210,7 +266,7 @@ private func log(_ calls: CallRecord...) -> CallLog {
         let error = #expect(throws: FormatError.self) { try CallLog(decoding: Data(text.utf8)) }
         #expect(
             error?.description
-                == #"the file cannot be read: expected the format of version 1, saw not a decimal number written as text: "abc" at calls.Index 0.costUSD"#
+                == #"the file cannot be read: expected the format of version 1, saw not a decimal number written as text: "abc" at calls.Index 0.cost"#
         )
     }
 

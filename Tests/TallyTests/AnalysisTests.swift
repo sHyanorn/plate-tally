@@ -11,13 +11,13 @@ private let noon = try! LocalDateTime("2026-11-23T12:30")
 private func logWithCalls(_ count: Int, on day: String = "2026-11-23") throws -> CallLog {
     var log = CallLog()
     for _ in 0..<count {
-        log.add(try CallRecord(at: LocalDateTime("\(day)T08:00"), model: Estimation.model, usage: Usage(inputTokens: 1, outputTokens: 1)))
+        log.add(try CallRecord(at: LocalDateTime("\(day)T08:00"), model: HostedModel.claudeSonnet.rawValue, usage: Usage(inputTokens: 1, outputTokens: 1)))
     }
     return log
 }
 
-private func run(_ transport: RecordingTransport) async throws -> Analysis.Outcome {
-    await Analysis.run(image: try testImage(), at: noon, send: transport.transport)
+private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSonnet) async throws -> Analysis.Outcome {
+    await Analysis.run(image: try testImage(), model: model, at: noon, send: transport.transport)
 }
 
 /// The check before a call. That nothing is sent when it refuses is tested on AppModel, which asks it.
@@ -57,7 +57,7 @@ private func run(_ transport: RecordingTransport) async throws -> Analysis.Outco
         let outcome = try await run(transport)
         #expect(try outcome.items.get() == [FoodItem(name: "rice", grams: 150, kcal: 195), FoodItem(name: "chicken", grams: 100, kcal: 165)])
         let call = try #require(outcome.call)
-        #expect(call.costUSD == usd0035)
+        #expect(call.cost == Money(usd0035, .usd))
         #expect(call.at == noon)
         #expect(call.model == "claude-sonnet-5-5")
     }
@@ -77,7 +77,7 @@ private func run(_ transport: RecordingTransport) async throws -> Analysis.Outco
     @Test func aRejectedReplyIsBilledAndShownWithItsReasonCode() async throws {
         let transport = RecordingTransport(status: 200, body: try responseBody(text: "Here you go: \(twoItems)"))
         let outcome = try await run(transport)
-        #expect(outcome.call?.costUSD == usd0035)
+        #expect(outcome.call?.cost == Money(usd0035, .usd))
         guard case .failure(let problem) = outcome.items else { Issue.record("expected a rejection"); return }
         #expect(problem.code == "not_json")
     }
@@ -102,7 +102,7 @@ private func run(_ transport: RecordingTransport) async throws -> Analysis.Outco
     @Test func aResponseWithUsageButNoContentIsBilledAndIsABadResponse() async throws {
         let body = Data(#"{"stop_reason":"end_turn","usage":{"input_tokens":1200,"output_tokens":110}}"#.utf8)
         let outcome = try await run(RecordingTransport(status: 200, body: body))
-        #expect(outcome.call?.costUSD == usd0035)
+        #expect(outcome.call?.cost == Money(usd0035, .usd))
         guard case .failure(let problem) = outcome.items else { Issue.record("expected an error"); return }
         #expect(problem.code == "bad_response")
     }
@@ -116,6 +116,25 @@ private func run(_ transport: RecordingTransport) async throws -> Analysis.Outco
         #expect(outcome.call == nil)
         #expect(outcome.items == .failure(Problem(failure)))
         #expect(transport.sent.count == 1)
+    }
+
+    /// The model of the settings decides the request and the record: Kimi's call goes to its endpoint and is
+    /// costed in CNY with the platform's cache write (D032).
+    @Test func aKimiCallGoesToKimiAndIsCostedInCNY() async throws {
+        let message: [String: Any] = [
+            "content": [["type": "thinking", "thinking": "rice", "signature": NSNull()], ["type": "text", "text": twoItems]],
+            "stop_reason": "end_turn",
+            "usage": ["input_tokens": 95, "output_tokens": 32, "cache_creation_input_tokens": 512, "cache_read_input_tokens": 0],
+        ]
+        let transport = RecordingTransport(status: 200, body: try JSONSerialization.data(withJSONObject: message))
+        let outcome = try await run(transport, model: .kimi)
+        #expect(try outcome.items.get().count == 2)
+        let request = try #require(transport.sent.first)
+        #expect(request.url.absoluteString == "https://api.moonshot.cn/anthropic/v1/messages")
+        #expect(request.model == .kimi)
+        let call = try #require(outcome.call)
+        #expect(call.model == "kimi-k3.1-pro")
+        #expect(call.cost == Money(Decimal(string: "0.010067")!, .cny))
     }
 
     @Test func aRefusedReplyIsBilledToo() async throws {

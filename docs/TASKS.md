@@ -107,4 +107,4 @@ Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mai
 - [x] M6.3 Trial: 11 calls; records into eval/trial.
 - [x] M6.4 Run on the 300 sample dishes; records into eval/raw.
 - [x] M6.5 Score and publish the cell; record the outcome in DECISIONS.
-- [ ] M6.6 If the bar is met and a decision chooses it: the model in the app's settings.
+- [x] M6.6 If the bar is met and a decision chooses it: the model in the app's settings.

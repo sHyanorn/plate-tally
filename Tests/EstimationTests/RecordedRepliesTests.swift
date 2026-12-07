@@ -47,14 +47,16 @@ private func recordedResponses(model: String) throws -> [String: Data] {
 }
 
 @Suite struct RecordedRepliesTests {
-    /// The 1,200 recorded P2 replies that amendment 4 names, 300 per cell, each judged by the rules of the app
-    /// and compared with the evaluation's row for the same dish. qwen3.5-4b-q4_k_m is not among them: it keeps
+    /// The 1,200 recorded P2 replies that amendment 4 names and the 300 of amendment 5, 300 per cell, each judged
+    /// by the rules of the app and compared with the evaluation's row for the same dish. Kimi's hold thinking
+    /// blocks before the text, which the app ignores as the evaluation did. qwen3.5-4b-q4_k_m is not among them: it keeps
     /// the registered handling, without the step of amendment 3, and its 16 replies fail there as not_json.
     @Test(arguments: [
         ("claude-haiku-5-5", "per_call.tsv", ["ok": 300]),
         ("claude-sonnet-5-5", "per_call.tsv", ["ok": 295, "not_json": 4, "wrong_keys": 1]),
         ("gemma-4-e2b-it-q4_0", "per_call_local.tsv", ["ok": 294, "max_tokens": 5, "too_many_items": 1]),
         ("qwen3.5-4b-q4_k_m-a3", "per_call_local.tsv", ["ok": 299, "max_tokens": 1]),
+        ("kimi-k3.1-pro", "per_call_kimi.tsv", ["ok": 300]),
     ])
     func eachRecordedReplyIsJudgedAsTheEvaluationJudgedIt(model: String, table: String, expected: [String: Int])
         throws
@@ -80,7 +82,10 @@ private func recordedResponses(model: String) throws -> [String: Data] {
                     "\(dish): \(error.reason.rawValue) here, \(row.status) \(row.reason) there")
                 #expect(row.predictedKcal == nil, "\(dish): kcal")
             }
-            #expect(row.inputTokens == reply.usage.inputTokens, "\(dish): input tokens")
+            // The tables count every input token of a call; Kimi's replies split off those of the cache.
+            let usage = reply.usage
+            let input = usage.inputTokens + usage.cacheReadInputTokens + usage.cacheCreationInputTokens
+            #expect(row.inputTokens == input, "\(dish): input tokens")
             #expect(row.outputTokens == reply.usage.outputTokens, "\(dish): output tokens")
         }
         #expect(counts == expected)

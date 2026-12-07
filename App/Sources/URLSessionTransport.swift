@@ -3,21 +3,37 @@ import Estimation
 import Foundation
 import Tally
 
-/// The one place that talks to the network (R22). It adds the key just before the request leaves, so the
-/// key is in no record, no log and no package code (R23). It never retries (R7).
+/// The one place that talks to the network (R22). It adds the key of the request's provider just before the
+/// request leaves, so a key is in no record, no log and no package code, and goes only to its provider (R23).
+/// It never retries (R7).
 struct URLSessionTransport: Sendable {
-    let keys: any KeyStore
-    let session: URLSession
+    let keys: Keys
+    private let anthropicSession: URLSession
+    private let kimiSession: URLSession
 
     /// Ephemeral by default, so nothing is cached on disk. An ephemeral configuration still keeps cookies in
-    /// memory and times only the wait between two packets, so the session stores and sends no cookie and gives
-    /// the whole call 60 s (D015). It follows no redirect.
-    init(keys: any KeyStore, configuration: URLSessionConfiguration = .ephemeral) {
+    /// memory and times only the wait between two packets, so the sessions store and send no cookie and give
+    /// the whole call the time of its model: 60 s for Sonnet (D015), 120 s for Kimi (D032). They follow no
+    /// redirect.
+    init(keys: Keys, configuration: URLSessionConfiguration = .ephemeral) {
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
-        configuration.timeoutIntervalForResource = 60
+        func makeSession(for model: HostedModel) -> URLSession {
+            // A configuration is a class, and a copy of one is of its class: each session gets its own timeout.
+            let copy = configuration.copy() as! URLSessionConfiguration
+            copy.timeoutIntervalForResource = model.callTimeout
+            return URLSession(configuration: copy, delegate: RedirectRefusal(), delegateQueue: nil)
+        }
         self.keys = keys
-        self.session = URLSession(configuration: configuration, delegate: RedirectRefusal(), delegateQueue: nil)
+        self.anthropicSession = makeSession(for: .claudeSonnet)
+        self.kimiSession = makeSession(for: .kimi)
+    }
+
+    func session(for model: HostedModel) -> URLSession {
+        switch model {
+        case .claudeSonnet: anthropicSession
+        case .kimi: kimiSession
+        }
     }
 
     var transport: Transport {
@@ -27,7 +43,7 @@ struct URLSessionTransport: Sendable {
     func send(_ request: HTTPRequest) async throws(TransportFailure) -> HTTPResponse {
         let key: String?
         do throws(KeychainError) {
-            key = try keys.read()
+            key = try keys.store(for: request.model).read()
         } catch {
             throw TransportFailure(what: error.what, expected: error.expected, saw: error.saw)
         }
@@ -38,13 +54,13 @@ struct URLSessionTransport: Sendable {
         var urlRequest = URLRequest(url: request.url)
         urlRequest.httpMethod = request.method
         for (name, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: name) }
-        urlRequest.setValue(key, forHTTPHeaderField: Estimation.keyHeader)
+        urlRequest.setValue(request.model.keyValue(key), forHTTPHeaderField: request.model.keyHeader)
         urlRequest.httpBody = request.body
 
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: urlRequest)
+            (data, response) = try await session(for: request.model).data(for: urlRequest)
         } catch {
             throw Self.failure(error, host: request.url.host() ?? request.url.absoluteString)
         }

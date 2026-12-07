@@ -1,4 +1,5 @@
 import Core
+import Cost
 import Ledger
 import SwiftUI
 import Tally
@@ -34,7 +35,7 @@ private struct ItemRow: View {
 /// The photo of a draft, which is never stored (R11), with the cost of its analysis on it (R17).
 private struct PhotoCard: View {
     let photo: Photo
-    let cost: Decimal?
+    let cost: Money?
 
     var body: some View {
         Color.clear
@@ -50,7 +51,7 @@ private struct PhotoCard: View {
                 if let cost {
                     HStack(spacing: 4) {
                         Text("Analysis cost")
-                        Text(verbatim: usd(cost))
+                        Text(verbatim: money(cost))
                     }
                     .textRole(.caption)
                     .foregroundStyle(.white)
@@ -70,7 +71,7 @@ struct MealForm: View {
     let meal: Meal
     let title: LocalizedStringKey
     var photo: Photo?
-    var cost: Decimal?
+    var cost: Money?
     let apply: @MainActor (Meal) throws(Problem) -> Void
 
     @State private var target: ItemTarget?
@@ -179,7 +180,7 @@ struct MealForm: View {
 struct DraftMealView: View {
     let model: AppModel
     let photo: Photo
-    let cost: Decimal?
+    let cost: Money?
     let onSaved: () -> Void
     let onDiscard: () -> Void
 
@@ -188,7 +189,7 @@ struct DraftMealView: View {
     @State private var problem: Problem?
 
     init(
-        model: AppModel, photo: Photo, cost: Decimal?, meal: Meal, onSaved: @escaping () -> Void,
+        model: AppModel, photo: Photo, cost: Money?, meal: Meal, onSaved: @escaping () -> Void,
         onDiscard: @escaping () -> Void
     ) {
         self.model = model

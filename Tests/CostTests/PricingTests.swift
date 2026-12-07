@@ -13,16 +13,21 @@ private func repoRoot(file: String = #filePath) -> URL {
 func decimal(_ text: String) -> Decimal { Decimal(string: text)! }
 
 private let sonnet = "claude-sonnet-5-5"
+private let kimi = "kimi-k3.1-pro"
 
 @Suite struct PricingTests {
     @Test func theTableHoldsTheSpecPricesAndTheDayTheyWereRead() {
-        #expect(Pricing.table.count == 1)
-        #expect(Pricing.table[sonnet] == Price(input: 2, output: 10))
-        #expect(Pricing.readOn == "2026-11-22")
+        #expect(Pricing.table.count == 2)
+        #expect(Pricing.table[sonnet] == Price(currency: .usd, input: 2, output: 10, cache: nil, readOn: "2026-11-22"))
+        #expect(
+            Pricing.table[kimi]
+                == Price(
+                    currency: .cny, input: 13, output: 68,
+                    cache: CachePrice(read: decimal("1.3"), write5m: 13, write1h: 26), readOn: "2026-12-07T12:18:39Z"))
     }
 
-    @Test func theModelTheAppSendsHasAPrice() {
-        #expect(Pricing.table[Estimation.model] != nil)
+    @Test func everyModelTheAppCanSendHasAPrice() {
+        #expect(HostedModel.allCases.allSatisfy { Pricing.table[$0.rawValue] != nil })
     }
 
     @Test(arguments: [
@@ -30,12 +35,37 @@ private let sonnet = "claude-sonnet-5-5"
         (0, 1, "0.00001"), (1036, 3, "0.002102"), (169_800, 36_295, "0.70255"),
     ])
     func costIsInputAndOutputTokensTimesTheirPrices(input: Int, output: Int, usd: String) throws {
-        #expect(try Pricing.cost(of: Usage(inputTokens: input, outputTokens: output), model: sonnet) == decimal(usd))
+        #expect(
+            try Pricing.cost(of: Usage(inputTokens: input, outputTokens: output), model: sonnet) == Money(decimal(usd), .usd))
+    }
+
+    /// Sonnet's request never asks for the cache, so cache counts, which the API reports as 0, are not costed.
+    @Test func sonnetIsCostedOnInputAndOutputOnly() throws {
+        let usage = Usage(
+            inputTokens: 566, outputTokens: 107, cacheReadInputTokens: 9, cacheCreationInputTokens: 9,
+            cacheCreation1hInputTokens: 9)
+        #expect(try Pricing.cost(of: usage, model: sonnet) == Money(decimal("0.002202"), .usd))
+    }
+
+    /// Amendment 5, Cost: (input + 5-minute writes) x 13 + 1-hour writes x 26 + reads x 1.30 + output x 68, per
+    /// million, in CNY. The first case is the evaluation's first Kimi record.
+    @Test(arguments: [
+        (Usage(inputTokens: 95, outputTokens: 32, cacheCreationInputTokens: 512), "0.010067"),
+        (Usage(inputTokens: 1_000_000, outputTokens: 0), "13"),
+        (Usage(inputTokens: 0, outputTokens: 1_000_000), "68"),
+        (Usage(inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 1_000_000), "1.3"),
+        (Usage(inputTokens: 0, outputTokens: 0, cacheReadInputTokens: 1), "0.0000013"),
+        (Usage(inputTokens: 0, outputTokens: 0, cacheCreationInputTokens: 1000, cacheCreation1hInputTokens: 400), "0.0182"),
+        (Usage(inputTokens: 0, outputTokens: 0, cacheCreationInputTokens: 100, cacheCreation1hInputTokens: 400), "0.0104"),
+        (Usage(inputTokens: 0, outputTokens: 0), "0"),
+    ])
+    func kimiIsCostedInCNYWithItsCacheParts(usage: Usage, cny: String) throws {
+        #expect(try Pricing.cost(of: usage, model: kimi) == Money(decimal(cny), .cny))
     }
 
     /// A Double sum of ten 0.000002 is not 0.00002. A Decimal sum is.
     @Test func sumsAreExact() throws {
-        let one = try Pricing.cost(of: Usage(inputTokens: 1, outputTokens: 0), model: sonnet)
+        let one = try Pricing.cost(of: Usage(inputTokens: 1, outputTokens: 0), model: sonnet).amount
         #expect((0..<10).reduce(Decimal.zero) { total, _ in total + one } == decimal("0.00002"))
     }
 
@@ -43,8 +73,10 @@ private let sonnet = "claude-sonnet-5-5"
         let error = #expect(throws: CostError.self) {
             try Pricing.cost(of: Usage(inputTokens: 1, outputTokens: 1), model: "no-such-model")
         }
-        #expect(error == .unknownModel("no-such-model", known: [sonnet]))
-        #expect(error?.description == "the model has no price: expected one of claude-sonnet-5-5, saw no-such-model")
+        #expect(error == .unknownModel("no-such-model", known: [sonnet, kimi]))
+        #expect(
+            error?.description
+                == "the model has no price: expected one of claude-sonnet-5-5, kimi-k3.1-pro, saw no-such-model")
     }
 
     /// A reply that fails R5 or R6 comes back with its usage, and the call is billed all the same.
@@ -55,7 +87,7 @@ private let sonnet = "claude-sonnet-5-5"
         ])
         let reply = try Estimation.read(status: 200, body: body)
         #expect(reply.items.isFailure)
-        #expect(try Pricing.cost(of: reply.usage, model: sonnet) == decimal("0.002102"))
+        #expect(try Pricing.cost(of: reply.usage, model: sonnet) == Money(decimal("0.002102"), .usd))
     }
 }
 
@@ -91,7 +123,7 @@ private let sonnet = "claude-sonnet-5-5"
             let record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
             let message = try #require(record["response"] as? [String: Any])
             let reply = try Estimation.read(status: 200, body: JSONSerialization.data(withJSONObject: message))
-            let cost = try Pricing.cost(of: reply.usage, model: sonnet)
+            let cost = try Pricing.cost(of: reply.usage, model: sonnet).amount
             let dish = file.deletingPathExtension().lastPathComponent
             // The evaluation computed in binary floats, so its column is off by up to 1e-18 per row.
             #expect(abs(NSDecimalNumber(decimal: cost).doubleValue - (expected[dish] ?? .nan)) < 1e-12, "\(dish)")
@@ -103,6 +135,35 @@ private let sonnet = "claude-sonnet-5-5"
         #expect(invalid == 5)
         #expect(tokens.input == 169_800 && tokens.output == 36_295)
         #expect(total == decimal("0.70255"))
+    }
+}
+
+/// The 300 recorded calls of amendment 5, costed by the app as the evaluation costed them: every row of the
+/// cost_cny column of eval/results/per_call_kimi.tsv exactly, 7.417252 CNY in all.
+@Suite struct RecordedKimiCallsTests {
+    @Test func theRecordedKimiCallsCostWhatTheEvaluationSaid() throws {
+        let file = repoRoot().appendingPathComponent("eval/results/per_call_kimi.tsv")
+        let lines = String(decoding: try Data(contentsOf: file), as: UTF8.self).split(separator: "\n")
+            .map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
+        let header = try #require(lines.first)
+        let (dishAt, costAt) = (try #require(header.firstIndex { $0 == "dish_id" }), try #require(header.firstIndex { $0 == "cost_cny" }))
+        let expected = Dictionary(uniqueKeysWithValues: lines.dropFirst().map { (String($0[dishAt]), decimal(String($0[costAt]))) })
+
+        let folder = repoRoot().appendingPathComponent("eval/raw/\(kimi)/p2")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+        #expect(files.count == 300 && expected.count == 300)
+        var total = Decimal.zero
+        for file in files {
+            let record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            let message = try #require(record["response"] as? [String: Any])
+            let reply = try Estimation.read(status: 200, body: JSONSerialization.data(withJSONObject: message))
+            let cost = try Pricing.cost(of: reply.usage, model: kimi)
+            let dish = file.deletingPathExtension().lastPathComponent
+            #expect(cost == Money(try #require(expected[dish]), .cny), "\(dish)")
+            total += cost.amount
+        }
+        #expect(total == decimal("7.417252"))
     }
 }
 

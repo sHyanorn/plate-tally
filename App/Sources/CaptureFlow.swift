@@ -1,4 +1,5 @@
 import Core
+import Cost
 import SwiftUI
 import Tally
 
@@ -11,7 +12,7 @@ struct CaptureFlow: View {
 
     private struct Draft {
         let meal: Meal
-        let cost: Decimal?
+        let cost: Money?
     }
 
     @Environment(\.scenePhase) private var scenePhase
