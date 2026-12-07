@@ -103,7 +103,7 @@ Stopped on 2026-12-07 before the measurement on the phone ran; the app calls the
 Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, meets the bar of D020 against Claude Sonnet 5.5 with P2 (amendment 5, D031). The app adds it only if it does and a decision chooses it.
 
 - [x] M6.1 Amendment 5 and D031, registered before any call with a key.
-- [ ] M6.2 Evaluation code of the cell: the request, the cost in CNY, rules 12 and 13, the trial check, and the check that the published cells keep their counts.
+- [x] M6.2 Evaluation code of the cell: the request, the cost in CNY, rules 12 and 13, the trial check, and the check that the published cells keep their counts.
 - [ ] M6.3 Trial: 11 calls; records into eval/trial.
 - [ ] M6.4 Run on the 300 sample dishes; records into eval/raw.
 - [ ] M6.5 Score and publish the cell; record the outcome in DECISIONS.

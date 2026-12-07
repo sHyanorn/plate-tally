@@ -267,6 +267,7 @@ FENCED = f"```json\n{p2([ITEM])}\n```"
         (SONNET, "p2"),
         (GEMMA, "p2"),
         (QWEN_A3, "p2"),
+        (config.KIMI_CELL, "p2"),
         (QWEN, "p2"),
     ],
 )
@@ -281,6 +282,7 @@ def test_the_step_applies_to_every_model_but_the_qwen_cell_of_amendment_1(
 
 def test_the_step_is_for_every_model_of_the_study_but_qwen3_5_4b_q4_k_m() -> None:
     study = {model for _, model in config.MODELS} | {*config.LOCAL_IDS, config.QWEN_PHONE_CELL.id}
+    study.add(config.KIMI_CELL)  # amendment 5
     assert config.EMPTY_THINK_MODELS == study - {QWEN}
 
 

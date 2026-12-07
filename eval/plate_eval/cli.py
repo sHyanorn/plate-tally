@@ -1,12 +1,13 @@
 """Command line: python -m plate_eval <command>."""
 
 import argparse
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, local, phone, runner, sampler, scorer
+from plate_eval import config, kimi, local, phone, runner, sampler, scorer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -26,6 +27,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_local.add_argument("--trial", action="store_true", help="the trial outside the sample")
     run_local.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
     run_local.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
+    run_kimi = commands.add_parser(
+        "run-kimi", help="call Kimi K3.1 Pro of amendment 5 on Moonshot AI's mainland platform"
+    )
+    run_kimi.add_argument("--key-file", type=Path, help="a file outside the repository: the key")
+    run_kimi.add_argument("--trial", action="store_true", help="the trial outside the sample")
+    run_kimi.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
+    run_kimi.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
+    run_kimi.add_argument(
+        "--stop-if-exists", type=Path, help="end between two calls once this file exists"
+    )
     import_phone = commands.add_parser(
         "import-phone", help="check the phone export of amendment 4 and place its records"
     )
@@ -41,6 +52,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         return scorer.score()
     if args.command == "import-phone":
         return phone.import_export(args.zip)
+    if args.command == "run-kimi":
+        if args.dry_run:
+            print(kimi.dry_run_report())
+            return 0
+        if args.key_file is None:
+            parser.error("run-kimi needs --key-file")
+        if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
+            print("refusing to start: ANTHROPIC_CUSTOM_HEADERS is set, the SDK would send it")
+            return config.EXIT_REFUSED
+        try:
+            key = kimi.read_key(args.key_file)
+        except runner.Refused as e:
+            print(f"refusing to start: {e}")
+            return config.EXIT_REFUSED
+        # An explicit credential keeps ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN of the
+        # environment out of these requests; the SDK sends auth_token as a bearer token.
+        client = anthropic.Anthropic(
+            auth_token=key,
+            base_url=config.KIMI_BASE_URL,
+            max_retries=0,
+            timeout=config.TIMEOUT_S,
+        )
+        return kimi.run_kimi(
+            client, key, trial=args.trial, ack_halt=args.ack_halt, stop_file=args.stop_if_exists
+        )
     if args.command == "run-local":
         if args.dry_run:
             print(local.dry_run_report())

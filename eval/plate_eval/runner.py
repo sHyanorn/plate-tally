@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import ClassVar
 
 import anthropic
 
@@ -118,10 +119,16 @@ def new_record(model: str, prompt: Prompt, dish_id: str) -> dict:
 
 def model_params(model: str) -> dict:
     """Request parameters that differ by model: thinking for the hosted models (protocol),
-    greedy decoding for the local cells (amendment 1)."""
+    greedy decoding for the local cells (amendment 1), max_tokens and effort for Kimi
+    (amendment 5)."""
     if model in config.LOCAL_IDS:
-        return {"extra_body": dict(config.LOCAL_SAMPLING)}
-    return {"thinking": config.THINKING[model]}
+        return {"max_tokens": config.MAX_TOKENS, "extra_body": dict(config.LOCAL_SAMPLING)}
+    if model == config.KIMI_CELL:
+        return {
+            "max_tokens": config.KIMI_MAX_TOKENS,
+            "output_config": dict(config.KIMI_OUTPUT_CONFIG),
+        }
+    return {"max_tokens": config.MAX_TOKENS, "thinking": config.THINKING[model]}
 
 
 def make_record(
@@ -136,7 +143,6 @@ def make_record(
     width, height = data.png_size(image)
     request = {
         "model": model,
-        "max_tokens": config.MAX_TOKENS,
         **model_params(model),
         "messages": [
             {
@@ -288,11 +294,16 @@ class Guard:
     stop: Stop | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
     stopped: threading.Event = field(default_factory=threading.Event)
+    currency: ClassVar[str] = "usd"  # of cost, in the marker file
+
+    def record_cost(self, model: str, record: dict) -> float:
+        """Rule 1: USD at the protocol's prices."""
+        return config.cost_usd(model, *usage_tokens(record))
 
     def add(self, label: str, model: str, dish_id: str, record: dict, *, live: bool = True) -> None:
         tokens_in, tokens_out = usage_tokens(record)
         with self.lock:
-            self.cost += config.cost_usd(model, tokens_in, tokens_out)
+            self.cost += self.record_cost(model, record)
             cell = self.cells[label]
             cell.status[dish_id] = classify(record).status
             cell.elapsed[dish_id] = record["elapsed_s"]
@@ -318,7 +329,7 @@ class Guard:
         text = (
             f"rule: {stop.rule}\nexit_code: {stop.exit_code}\ndetail: {stop.detail}\n"
             f"records: {', '.join(f'{s} {counts[s]}' for s in STATUSES)}\n"
-            f"cost_usd: {self.cost:.4f}\nutc: {utc}\n"
+            f"cost_{self.currency}: {self.cost:.4f}\nutc: {utc}\n"
         )
         data.atomic_write(self.halt_file, text.encode())
 

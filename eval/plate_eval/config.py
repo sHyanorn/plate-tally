@@ -80,6 +80,7 @@ AMENDMENT_HEADINGS = {
     "amendment-2": "## Amendment 2:",
     "amendment-3": "## Amendment 3:",
     "amendment-4": "## Amendment 4:",
+    "amendment-5": "## Amendment 5:",
 }
 TRIAL_DIR = EVAL_DIR / "trial"
 # The run file of the cells of each amendment, in RAW_DIR, and in TRIAL_DIR for its trial. The
@@ -96,6 +97,8 @@ RUN_FILE_AMENDMENTS = {  # (amendment of the cells, trial): amendments hashed in
     ("amendment-3", False): ("amendment-1", "amendment-2", "amendment-3"),
     ("amendment-4", True): ("amendment-1", "amendment-2", "amendment-3", "amendment-4"),
     ("amendment-4", False): ("amendment-1", "amendment-2", "amendment-3", "amendment-4"),
+    ("amendment-5", True): ("amendment-1", "amendment-2", "amendment-3", "amendment-5"),
+    ("amendment-5", False): ("amendment-1", "amendment-2", "amendment-3", "amendment-5"),
 }
 SESSIONS_FILE_NAME = "server-sessions.jsonl"  # next to it: one line per server start
 LLAMA_CPP_RELEASE = "b12927"
@@ -147,6 +150,7 @@ EMPTY_THINK_MODELS = frozenset(
         "gemma-4-e2b-it-q4_0",
         "qwen3.5-4b-q4_k_m-a3",
         "qwen3.5-4b-q4_k_m-phone",
+        "kimi-k3.1-pro",  # amendment 5
     }
 )
 LOCAL_PROMPT = "p2"
@@ -209,6 +213,39 @@ PHONE_SETTINGS = {
 # Amendment 4, Usability condition: at most 30 of the 300 records above 60.0 seconds.
 USABLE_SECONDS = 60.0
 USABLE_MAX_SLOW = 30
+
+# Amendment 5: Kimi K3.1 Pro (Moonshot AI) on the Messages-compatible endpoint of the mainland
+# platform. The model always thinks; its thinking tokens count in output_tokens.
+KIMI_CELL = "kimi-k3.1-pro"
+KIMI_BASE_URL = "https://api.moonshot.cn/anthropic"
+KIMI_MAX_TOKENS = 4000
+KIMI_OUTPUT_CONFIG = {"effort": "low"}
+# The lowest tier allows 3 requests a minute: one second above the 20 that allows. It holds
+# across invocations too, counted from started_utc, which is cut to whole seconds.
+KIMI_CALL_INTERVAL_S = 21.0
+# CNY per million tokens, platform pricing page, read 2026-12-07T12:18:39Z. input_tokens excludes
+# the cached and the cache-written tokens; a write is 5-minute unless the request asks for 1 hour.
+KIMI_PRICES_CNY = {
+    "input": 13.00,
+    "output": 68.00,
+    "cache_read": 1.30,
+    "cache_write_5m": 13.00,
+    "cache_write_1h": 26.00,
+}
+KIMI_PRICES_READ_UTC = "2026-12-07T12:18:39Z"
+KIMI_COST_STOP_CNY = 23.00  # rule 12 and the trial check
+# Rule 13: the statuses by which the platform refuses the key, the account or its limits, not
+# the dish (errors page, read 2026-12-07). Such a call is not recorded.
+KIMI_REFUSAL_STATUSES = frozenset({401, 403, 429})
+# The published cell tables as they were when amendment 5 was registered.
+KIMI_PUBLISHED_TABLES_SHA256 = {
+    "cells.tsv": "61a0854df7ce778590d85802d3e5db8347a1c4fa44dd806c24edeb5ba8cb6ad3",
+    "cells_local.tsv": "ef58b3cbf1fe85e8a66dd4ca388c9ea02351c59badb05cf8619fc8e9f3c2a33f",
+}
+KIMI_RUN_FILE = "run-kimi.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
+# The trial images must have the sha256 of this cell's trial records (amendment 5, Images).
+KIMI_TRIAL_IMAGES_OF = "qwen3.5-4b-q4_k_m-a3"
+EXIT_YIELDED = 4  # ended between calls because the named file exists; not a stop or a pause
 
 
 def image_tokens(width: int, height: int) -> int:
