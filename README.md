@@ -47,7 +47,7 @@ These commands build the Swift package, not the app. The app builds and its test
 - The hosted model can misname foods and misjudge portions. You will correct the list.
 - The evaluation uses plates from a few select cafeterias in California, USA (the dataset README's words). It says nothing about Chinese home cooking.
 - The evaluation sends 640 x 480 PNG images (414 image tokens). The app will send JPEGs with a 1024 px long side (about 1,036 tokens at 4:3). The image part of the app's input is about 2.5 times the evaluation's, so its cost per call is higher and its accuracy may differ.
-- Kimi K3.1 Pro was measured with one reply per dish at effort low, on the same 640 x 480 PNGs, from a PC in Australia. With the app's JPEGs, or from mainland China, its tokens, cost per call, seconds per call and accuracy can differ.
+- Kimi K3.1 Pro was measured with one reply per dish at effort low, on the same 640 x 480 PNGs, from a PC in Australia. With the app's JPEGs its tokens, cost per call and accuracy can differ, and from mainland China its seconds per call.
 - Gemma 4 E2B and Qwen3.5-4B ran on a PC's CPU, with one greedy reply per dish. On a phone, or with the sampling their model cards recommend, their replies can differ.
 - Expenditure will be an estimate from a population equation (R2 = 0.71 in the sample of 498 adults that derived it; Mifflin et al. 1990, cited in docs/SPEC.md). A person's own value can differ.
 - Photos will leave the device and go to Anthropic, or with Kimi K3.1 Pro chosen to Moonshot AI, whose terms let it use them to improve its service. See the privacy section of [docs/SPEC.md](docs/SPEC.md).

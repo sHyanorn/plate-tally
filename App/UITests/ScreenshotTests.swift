@@ -249,8 +249,12 @@ final class ScreenshotTests: XCTestCase {
             app.secureTextFields["api-key"].typeText("test-key-value")
             app.buttons["save-key"].tap()
             XCTAssertTrue(app.staticTexts["Key saved"].waitForExistence(timeout: 5))
+            // The model group pushes the profile down: with the keyboard up, a tap on a row under the bar above
+            // the keyboard lands on the bar.
+            app.buttons["keyboard-done"].tap()
 
             fill(app.textFields["height"], "175")
+            app.buttons["keyboard-done"].tap()
             fill(app.textFields["weight"], "70")
             // The bar above the keyboard covers the age row while the weight is typed.
             app.buttons["keyboard-done"].tap()
@@ -415,13 +419,17 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.kimi)
                 XCTAssertFalse(app.buttons["remove-key"].exists)
 
+                // Back on Sonnet, its own key counts again.
+                app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch.tap()
+                XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
+                XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.anthropic)
+
+                app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch.tap()
+                XCTAssertTrue(app.buttons["remove-key"].waitForNonExistence(timeout: 5))
                 app.secureTextFields["api-key"].tap()
                 app.secureTextFields["api-key"].typeText("test-kimi-key-value")
                 app.buttons["save-key"].tap()
                 XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
-                app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch.tap()
-                XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
-                XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.anthropic)
             }
         }
     }
