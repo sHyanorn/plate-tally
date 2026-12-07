@@ -12,6 +12,12 @@ on:
       - "eval/plate_eval/phone.py"
       - "eval/tests/fixtures/phone/**"
   workflow_dispatch:
+    inputs:
+      signing:
+        description: "none: the unsigned job. export: also sign both apps and check them. upload: also upload both to TestFlight."
+        type: choice
+        options: [none, export, upload]
+        default: none
 
 permissions:
   contents: read
@@ -25,9 +31,12 @@ env:
   XCODE_APP: /Applications/Xcode_26.6.app
   XCODEGEN_VERSION: 2.48.0
   XCODEGEN_SHA256: 620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892
-  # Rises with every run of this workflow. Signing and upload must be added to this
-  # file: a new workflow file counts its runs from 1.
-  BUILD_NUMBER: ${{ github.run_number }}
+  # A push has no inputs, so it never signs or uploads (D028).
+  SIGNING: ${{ github.event_name == 'workflow_dispatch' && inputs.signing || 'none' }}
+  # Rises with every run of this workflow and with every re-run of one, so each upload of an app has a
+  # higher number. A new workflow file would count its runs from 1 (D010).
+  BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+  ASC_API: https://api.appstoreconnect.apple.com/v1
   # llama.cpp b12927 (M5.4, option a'): the phone runs the release's device slice, the bytes the
   # release digest names; the simulator slice is built here from the same commit by the same script.
   LLAMA_CPP_COMMIT: 76500211950d5337bc5750df4dd98e8584ed1384
@@ -36,10 +45,11 @@ env:
 
 jobs:
   build:
-    name: Unsigned build on macOS
+    name: Build on macOS
     runs-on: macos-26
     # The simulator slice of llama.cpp takes about 9 minutes of a job of about 32 (run 47279497994).
-    timeout-minutes: 60
+    # Signing adds two archives and exports; an upload adds up to 30 minutes of waiting for processing.
+    timeout-minutes: 90
     steps:
       # No step needs the token after the checkout, and third-party code runs in this job.
       - name: Check out
@@ -148,7 +158,7 @@ jobs:
 
       # The measurement app writes this file into its run file (amendment 4, Build): the commit and the run that
       # built it, and the SHA-256 of the release zip, of its device binary and of the client files, computed here.
-      # The upload at G1 signs with the increased memory limit and writes entitlement true.
+      # entitlement is false here, for the unsigned archive and the tests; the signed archive gets a copy with true.
       - name: Write the build information of the measurement app
         run: |
           python3 - <<'PY'
@@ -363,6 +373,232 @@ jobs:
             -scheme PlateTallyKit-Package \
             -destination "id=$UDID" \
             -resultBundlePath "$RUNNER_TEMP/package-tests.xcresult" 2>&1 | tee "$RUNNER_TEMP/package-tests.log"
+
+      # Signing (D028): automatic signing with the team's App Store Connect key, which lets xcodebuild make the
+      # certificates and profiles it needs. The key is written after the last step that runs third-party code.
+      - name: Write the App Store Connect key
+        if: env.SIGNING != 'none'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 DEVELOPMENT_TEAM; do
+            if [ -z "${!name}" ]; then
+              echo "error: expected $name in the repository's secrets or variables, saw it empty" >&2
+              exit 1
+            fi
+          done
+          mkdir -m 700 "$RUNNER_TEMP/asc"
+          key="$RUNNER_TEMP/asc/AuthKey.p8"
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$key")
+          if ! grep -q -- "-----BEGIN PRIVATE KEY-----" "$key"; then
+            echo "error: expected ASC_KEY_P8 to hold the text of the .p8 file, it has no BEGIN PRIVATE KEY line" >&2
+            exit 1
+          fi
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # The unsigned archive and the tests above keep entitlement false; the uploaded app carries the limit.
+      - name: Mark the measurement app's build information as entitled
+        if: env.SIGNING != 'none'
+        run: |
+          python3 - <<'PY'
+          import json
+          path = "App/PhoneRun/BuildInfo.json"
+          with open(path) as f:
+              info = json.load(f)
+          info["entitlement"] = True
+          with open(path, "w") as f:
+              json.dump(info, f, indent=2, sort_keys=True)
+              f.write("\n")
+          PY
+
+      - name: Archive both apps signed
+        if: env.SIGNING != 'none'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
+        run: |
+          for name in PlateTally PlateTallyPhoneRun; do
+            xcodebuild archive \
+              -project App/PlateTally.xcodeproj \
+              -scheme "$name" \
+              -configuration Release \
+              -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              CODE_SIGN_STYLE=Automatic \
+              DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+              CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+          done
+
+      # The options are the ones this Xcode lists for -exportOptionsPlist; the run prints them.
+      - name: Export both apps signed
+        if: env.SIGNING != 'none'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
+        run: |
+          xcodebuild -help | sed -n '/Available keys for -exportOptionsPlist/,$p'
+          for destination in export upload; do
+            cat > "$RUNNER_TEMP/signed/options-$destination.json" <<EOF
+          {
+            "method": "app-store-connect",
+            "destination": "$destination",
+            "signingStyle": "automatic",
+            "teamID": "$DEVELOPMENT_TEAM",
+            "manageAppVersionAndBuildNumber": false,
+            "testFlightInternalTestingOnly": true
+          }
+          EOF
+            plutil -convert xml1 -o "$RUNNER_TEMP/signed/options-$destination.plist" "$RUNNER_TEMP/signed/options-$destination.json"
+          done
+          for name in PlateTally PlateTallyPhoneRun; do
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
+              -exportPath "$RUNNER_TEMP/signed/export/$name" \
+              -exportOptionsPlist "$RUNNER_TEMP/signed/options-export.plist" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          done
+
+      # What TestFlight would get: a distribution signature, this run's build number, the increased memory
+      # limit in the measurement app alone, and the entitled build information in it.
+      - name: Check the signed apps
+        if: env.SIGNING != 'none'
+        run: |
+          for name in PlateTally PlateTallyPhoneRun; do
+            ipas=("$RUNNER_TEMP/signed/export/$name"/*.ipa)
+            if [ "${#ipas[@]}" -ne 1 ] || [ ! -f "${ipas[0]}" ]; then
+              echo "error: expected one .ipa for $name, saw: $(ls "$RUNNER_TEMP/signed/export/$name")" >&2
+              exit 1
+            fi
+            unzip -q "${ipas[0]}" -d "$RUNNER_TEMP/signed/ipa-$name"
+            app="$RUNNER_TEMP/signed/ipa-$name/Payload/$name.app"
+            codesign --verify --deep --strict "$app"
+            codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/signed/$name-entitlements.plist"
+            version=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
+            if [ "$version" != "$BUILD_NUMBER" ]; then
+              echo "error: expected $name with build number $BUILD_NUMBER, saw $version" >&2
+              exit 1
+            fi
+          done
+          app="$RUNNER_TEMP/signed/ipa-PlateTallyPhoneRun/Payload/PlateTallyPhoneRun.app"
+          if ! cmp App/PhoneRun/BuildInfo.json "$app/BuildInfo.json"; then
+            echo "error: expected the signed measurement app to carry the entitled BuildInfo.json of this run, it does not" >&2
+            exit 1
+          fi
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os, plistlib, sys
+          errors = []
+          for name, entitled in (("PlateTally", False), ("PlateTallyPhoneRun", True)):
+              with open(f"{os.environ['RUNNER_TEMP']}/signed/{name}-entitlements.plist", "rb") as f:
+                  entitlements = plistlib.load(f)
+              print(f"{name} {os.environ['BUILD_NUMBER']}, entitlement keys: {', '.join(sorted(entitlements))}")
+              limit = any(k.endswith(".kernel.increased-memory-limit") and v is True for k, v in entitlements.items())
+              if limit != entitled:
+                  errors.append(f"expected {name} {'with' if entitled else 'without'} the increased memory limit")
+              if entitlements.get("get-task-allow", False):
+                  errors.append(f"expected {name} with a distribution signature, saw get-task-allow true")
+          if errors:
+              sys.exit("error: " + "; ".join(errors))
+          PY
+
+      - name: Upload both apps to TestFlight
+        if: env.SIGNING == 'upload'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for name in PlateTally PlateTallyPhoneRun; do
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
+              -exportPath "$RUNNER_TEMP/signed/upload/$name" \
+              -exportOptionsPlist "$RUNNER_TEMP/signed/options-upload.plist" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          done
+
+      # A build can be installed once its processing state is VALID.
+      - name: Read the processing state of both builds
+        if: env.SIGNING == 'upload'
+        timeout-minutes: 30
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          bundle() { plutil -extract ApplicationProperties.CFBundleIdentifier raw "$RUNNER_TEMP/signed/$1.xcarchive/Info.plist"; }
+          python3 - "$(bundle PlateTally)" "$(bundle PlateTallyPhoneRun)" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+
+          def b64(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def token():
+              """An ES256 token of the API. openssl signs in DER; the token takes r and s, 32 bytes each."""
+              now = int(time.time())
+              head = b64(json.dumps({"alg": "ES256", "kid": os.environ["ASC_KEY_ID"], "typ": "JWT"}).encode())
+              claims = {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}
+              body = b64(json.dumps(claims).encode())
+              der = subprocess.run(
+                  ["openssl", "dgst", "-sha256", "-sign", os.environ["ASC_KEY_PATH"]],
+                  input=f"{head}.{body}".encode(), capture_output=True, check=True,
+              ).stdout
+              r_end = 4 + der[3]
+              if der[0] != 0x30 or der[2] != 2 or der[r_end] != 2:
+                  sys.exit(f"error: expected openssl's signature as a DER sequence of two integers, saw {der[:8].hex()}")
+              r, s = der[4:r_end], der[r_end + 2 : r_end + 2 + der[r_end + 1]]
+              return f"{head}.{body}.{b64(b''.join(int.from_bytes(x, 'big').to_bytes(32, 'big') for x in (r, s)))}"
+
+          def get(path, query):
+              url = f"{os.environ['ASC_API']}{path}?{urllib.parse.urlencode(query)}"
+              request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token()}"})
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      return json.load(response)["data"]
+              except urllib.error.HTTPError as error:
+                  sys.exit(f"error: GET {path} {query}: expected 200, saw {error.code} {error.read()[:500]!r}")
+
+          build = os.environ["BUILD_NUMBER"]
+          pending = {}
+          for bundle in sys.argv[1:]:
+              apps = [a for a in get("/apps", {"filter[bundleId]": bundle}) if a["attributes"]["bundleId"] == bundle]
+              if len(apps) != 1:
+                  sys.exit(f"error: expected one app record with bundle identifier {bundle}, saw {len(apps)}")
+              pending[bundle] = apps[0]["id"]
+          states = {}
+          deadline = time.monotonic() + 25 * 60
+          while pending:
+              for bundle, app in list(pending.items()):
+                  builds = get("/builds", {"filter[app]": app, "filter[version]": build})
+                  state = builds[0]["attributes"]["processingState"] if builds else "not listed"
+                  print(f"{time.strftime('%H:%M:%SZ', time.gmtime())} {bundle} {build}: {state}", file=sys.stderr, flush=True)
+                  if state in ("VALID", "FAILED", "INVALID"):
+                      states[bundle] = state
+                      del pending[bundle]
+              if pending and time.monotonic() > deadline:
+                  sys.exit(f"error: expected a final processing state within 25 minutes, saw none for {', '.join(pending)}")
+              if pending:
+                  time.sleep(60)
+          for bundle, state in states.items():
+              print(f"{bundle} build {build}: {state}")
+          if any(state != "VALID" for state in states.values()):
+              sys.exit(f"error: expected both builds VALID, saw {states}")
+          PY
+
+      - name: Remove the App Store Connect key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
 
       - name: Upload screenshots
         if: always()

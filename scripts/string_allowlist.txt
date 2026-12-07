@@ -1,2 +1,6 @@
-# Meant to stay empty. An entry is `path<TAB>exact line text` for a line that a tool forces into a file.
-# The platform project file is generated at build time, not committed, so nothing needs listing.
+# Only lines that a tool forces into a file. An entry is `path<TAB>exact line text`.
+# The platform project file is generated at build time, not committed, so it needs no entry.
+# The key of the increased memory limit, which the signing reads from the generated entitlements file.
+App/project.yml	        com.apple.developer.kernel.increased-memory-limit: true
+# The host of the App Store Connect API, which the upload reads the processing state from.
+.github/workflows/ios-build.yml	  ASC_API: https://api.appstoreconnect.apple.com/v1

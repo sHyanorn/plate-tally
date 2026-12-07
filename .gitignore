@@ -26,3 +26,6 @@ App/PhoneRun/BuildInfo.json
 
 # Built by the iOS workflow from the llama.cpp release and commit (App/LocalModel/Package.swift).
 App/LocalModel/llama.xcframework/
+
+# Generated with the project from App/project.yml.
+App/PhoneRun.entitlements

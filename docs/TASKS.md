@@ -29,7 +29,7 @@ Run and decide:
 
 The half of G2 that needs no paid account comes first, so the build route is known to work early. M1 does not depend on the account. Signing and upload (G2.3) come after G1.
 
-- [ ] G1 Enrol in the platform's paid developer programme.
+- [x] G1 Enrol in the platform's paid developer programme.
 - [ ] G2 Smoke test of the upload route: a minimal app built on a hosted macOS runner and uploaded to TestFlight.
   - [x] G2.1 Minimal app and its project spec.
   - [x] G2.2 Unsigned build and archive on a hosted macOS runner.
