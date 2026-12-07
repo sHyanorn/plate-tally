@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561667238",
+  "elapsed_s": 30.303,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "3daffc57eb56b5dae0daba956e65aac82c6c449c93205bcb9ebeacd0299ce641",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "3daffc57eb56b5dae0daba956e65aac82c6c449c93205bcb9ebeacd0299ce641",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image. Plate roast beef slices topped shredded horseradish? Caesar salad lettuce croutons parmesan dressing. I'll list visible foods max20, grams kcal. Could combine or separate. The output should be only JSON. Estimate roast beef 100g 180 kcal, grated horseradish? White shredded could parmesan cheese? Looks like beef with shredded horseradish, classic. Salad romaine 50g 9, croutons 25g 100, caesar dressing 25g 140, parmesan 10g 40. Roast beef perhaps 100g 170. Total plate. Could visible items beef, horseradish, romaine, croutons, dressing, parmesan. I'll produce sensible.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roast beef slices\",\"grams\":110,\"kcal\":190},{\"name\":\"grated horseradish\",\"grams\":25,\"kcal\":24},{\"name\":\"romaine lettuce\",\"grams\":45,\"kcal\":8},{\"name\":\"croutons\",\"grams\":25,\"kcal\":100},{\"name\":\"Caesar dressing\",\"grams\":25,\"kcal\":140},{\"name\":\"grated Parmesan cheese\",\"grams\":8,\"kcal\":33}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ebc6eca7f719dd23d74a",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 266,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 266,
+      "output_tokens_details": {
+        "thinking_tokens": 155
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 873
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:23:58+00:00"
+}

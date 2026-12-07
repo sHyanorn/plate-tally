@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559233756",
+  "elapsed_s": 44.459,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "b46ca7f913b35da237f35fc71eaf5e7cb65763dc381d2527b6db7b0a047c9ad6",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "b46ca7f913b35da237f35fc71eaf5e7cb65763dc381d2527b6db7b0a047c9ad6",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll respond JSON only. Should inspect photo. Plate strawberries, pineapple slices? roasted potatoes, bacon perhaps 2 strips. I'll list every visible food max20. Estimate weights kcal. Could aggregate items by type. Food visible: strawberry pieces ~65g 21 kcal, pineapple two chunks ~70g35, roasted potato pieces ~150g 225, bacon ~25g 135. Perhaps item red food at right strawberry? yes. Now decide weights. Plate seems small. Potatoes ~130g kcal195. Bacon one/two rasher ~20g 108. Strawberries ~60g 19. Pineapple ~55g 28. Respond.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"strawberries\",\"grams\":60,\"kcal\":19},{\"name\":\"pineapple\",\"grams\":55,\"kcal\":28},{\"name\":\"roasted potatoes\",\"grams\":140,\"kcal\":210},{\"name\":\"bacon\",\"grams\":22,\"kcal\":119}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e284455ede0bbb5aeeba",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 214,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 214,
+      "output_tokens_details": {
+        "thinking_tokens": 138
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 821
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:44:15+00:00"
+}

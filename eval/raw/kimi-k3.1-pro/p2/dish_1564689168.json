@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564689168",
+  "elapsed_s": 31.274,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9e40bd219321e2ee934fc67f76fcb2afff74e6ff1fc0d984e253d07f6a26edf7",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9e40bd219321e2ee934fc67f76fcb2afff74e6ff1fc0d984e253d07f6a26edf7",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image. I'll output JSON only. I'll identify all visible foods and estimate grams/kcal. Plate salad with tofu cubes? Looks like feta/paneer? Should enumerate at most20. Visible leafy greens spinach, lettuce, cucumber, chickpeas, tofu cubes, red bell pepper, carrot shreds, red onion, perhaps olives, apple/potato? I'll analyze carefully.\n\nImage: 640x480 rotated? Plate. Top left several pale cubes (tofu likely) around 5 cubes with brown marinade specks. Chickpeas top right ~30. Salad leafy spinach bottom right, lettuce bottom left. Cucumber slices, red onion, shredded carrots, red peppers. Black olives 2-3. Zucchini/apple slices? Big pale green wedge center. Perhaps mixed salad dressing/seeds. I'll list weights and energies plausibly totaling 300. Tofu 80g 96 kcal or feta 70g 185. Cafeteria salad bar cubes pale yellow with browned edges suggests tofu. The tofu cubes look paneer? Estimate 80g 110. Chickpeas 45g 74. Spinach 35g8, lettuce 30g5, cucumber 35g5, red onion 10g4, carrot 10g4, red bell pepper 15g5, black olives 10g15, dressing 10g60? Visible oily dressing perhaps include. Seeds? Small brown bits likely lentils? There are little oval brown items around tofu, could sunflower seeds. Could be dressing. I'll output items no extra.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"tofu cubes\",\"grams\":85,\"kcal\":110},{\"name\":\"chickpeas\",\"grams\":45,\"kcal\":74},{\"name\":\"spinach leaves\",\"grams\":35,\"kcal\":8},{\"name\":\"mixed lettuce\",\"grams\":30,\"kcal\":5},{\"name\":\"cucumber\",\"grams\":40,\"kcal\":6},{\"name\":\"red onion\",\"grams\":10,\"kcal\":4},{\"name\":\"shredded carrot\",\"grams\":10,\"kcal\":4},{\"name\":\"red bell pepper\",\"grams\":15,\"kcal\":5},{\"name\":\"black olives\",\"grams\":10,\"kcal\":15},{\"name\":\"salad dressing\",\"grams\":12,\"kcal\":70}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f40141681ff9e8f5fbe6",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 492,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 492,
+      "output_tokens_details": {
+        "thinking_tokens": 324
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1099
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:59:21+00:00"
+}

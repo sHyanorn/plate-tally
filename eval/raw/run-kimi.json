@@ -1,0 +1,34 @@
+{
+  "base_url": "https://api.moonshot.cn/anthropic",
+  "call_interval_s": 21.0,
+  "cost_stop_cny": 23.0,
+  "prices_cny_per_million_tokens": {
+    "cache_read": 1.3,
+    "cache_write_1h": 26.0,
+    "cache_write_5m": 13.0,
+    "input": 13.0,
+    "output": 68.0
+  },
+  "prices_read_utc": "2026-12-07T12:18:39Z",
+  "request": {
+    "max_tokens": 4000,
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "sha256": {
+    "evaluation-amendments.md#amendment-1": "d60e9531326c600f9a4283b7f14dddcc0b712eefbc61cec5d9cab17e50daa925",
+    "evaluation-amendments.md#amendment-2": "0d4406ee01f93b69f81f1a999eaf67d8adc822a312e7adaa014e630b8ef0d093",
+    "evaluation-amendments.md#amendment-3": "2c96c4347dd9c400bd9f9ccd7cc415870d7b2934503b5b72f79a8fc5125912c0",
+    "evaluation-amendments.md#amendment-5": "0bef05045e220e134a44ae1448ebe53215fc874ffdf5f35f06758f62b57d5ecd",
+    "evaluation-protocol.md": "16f54087088df19c0365272006c1efa8cf1bec6affd363e48a7478b1d32f91fb",
+    "p2.txt": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+    "pool_ids.txt": "6f7ef81c7225b514da6e4652e2d1584d83111cc84091591b43854541bd56487e",
+    "sample_ids.txt": "2490c6a5904e9244ea5d727e791b91a85c56d8c1eccd25a4ef50a3ef7e7ee15e"
+  },
+  "timeout_s": 120.0,
+  "trial": false,
+  "utc": "2026-12-07T15:47:11+00:00"
+}

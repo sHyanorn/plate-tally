@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558549413",
+  "elapsed_s": 61.951,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "1117f6753af328342c8020f19f3caec52b7b6fe02bf280da32d759e038767331",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "1117f6753af328342c8020f19f3caec52b7b6fe02bf280da32d759e038767331",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should answer JSON only. Should identify almonds pile plate. The target is at most 20 items. Should estimate total grams kcal. Looks ~60 almonds perhaps 70g? Each almond ~1.2g. Image ~60 almonds =72g, kcal 416. Could list one item almonds. Should estimate. Count visually perhaps 70. Standard almond 1.2 g 7 kcal. 60=72g 417 kcal. Could 50g 290. Plate size 8 inch and almonds. I'll inspect approximate. There are ~60. Estimate 65 g 376 kcal. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"almonds\",\"grams\":65,\"kcal\":376}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16de49cb2366d02caf2dbf",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 160,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 160,
+      "output_tokens_details": {
+        "thinking_tokens": 130
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 767
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:25:52+00:00"
+}

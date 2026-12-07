@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560526514",
+  "elapsed_s": 45.211,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "825e9ca7c7a3358626703cf316e8e9f10636c1f850e1546c1ce0a629c8e1b9e2",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "825e9ca7c7a3358626703cf316e8e9f10636c1f850e1546c1ce0a629c8e1b9e2",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image and output JSON only. I'll list every visible food at most 20, estimate weight kcal. Plate salad spinach/mixed greens, strawberries, pineapple chunks, roasted potatoes, perhaps mushrooms? Should inspect. Greens left spinach ~50g 12 kcal. Mixed salad upper ~60g 15 kcal, dressing perhaps visible oily ~10g 60 kcal. Strawberries ~60g 19. Pineapple ~120g 60. Roasted potatoes ~130g 200. Could include roasted mushrooms? Right central brown looks potato skins. Should enumerate visible food distinct items. Could say spinach salad, mixed leafy greens, strawberries, pineapple, roasted potatoes. Perhaps there is shredded carrot tiny. Don't overdo. Estimate total reasonable cafeteria plate. Spinach 45g 10, mixed greens 50g 12, strawberries 55g 18, pineapple 110g 55, roasted potatoes 140g 210, salad dressing 12g 70. Is dressing visible? glossy greens likely vinaigrette. Include. JSON exact.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"spinach leaves\",\"grams\":45,\"kcal\":10},{\"name\":\"mixed salad greens\",\"grams\":55,\"kcal\":14},{\"name\":\"strawberries\",\"grams\":60,\"kcal\":19},{\"name\":\"pineapple chunks\",\"grams\":120,\"kcal\":60},{\"name\":\"roasted potatoes\",\"grams\":140,\"kcal\":210},{\"name\":\"salad dressing\",\"grams\":12,\"kcal\":70}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e7622829ef10c5fdf898",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 328,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 328,
+      "output_tokens_details": {
+        "thinking_tokens": 220
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 935
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:05:07+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562700568",
+  "elapsed_s": 37.471,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "55aecd8a40f90e0cdf4e52f883f388c0fd09bf6b02f7d2ca3b04a36cac095b11",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "55aecd8a40f90e0cdf4e52f883f388c0fd09bf6b02f7d2ca3b04a36cac095b11",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image and produce JSON only items names grams kcal. Should identify visible foods. Plate salad greens, quinoa/grain? Cauliflower florets. Some nuts/seeds, corn, peppers perhaps apple. An estimate of the total is required. I should list reasonable visible foods at most20. Should carefully inspect. Plate overhead. Left mixture quinoa tabbouleh perhaps brown rice? Green arugula/spinach. Right 3 cauliflower florets, pale yellow. Salad includes edamame green beans, red bell pepper, corn, nuts seeds, apple slices. Should list foods and estimates. Could group or separate. Visible: cooked quinoa (beige crumbly mound ~90g, 108kcal), cooked ground meat? There are brown chunks throughout possibly walnut? Looks like grain salad with mince? Zoom mentally. Top has brown grain, green bits, yellow corn. The beige crumbly topping perhaps hummus? Could be quinoa and minced beef. The question typical food nutrition estimation. I should identify every visible food. Avoid over-specific. Mixed leafy greens 45g 12 kcal; cauliflower 120g 30; quinoa 80g 96; ground beef 45g 112; sweet corn 20g 19; edamame/green broad beans 20g 26; red bell pepper 10g3; apple 25g13; mixed nuts/seeds 10g60. Also cucumber/zucchini? Green chunks. Should choose plausible.\n\nImage salad seems grain salad with rocket, seeds, corn, green beans, perhaps falafel? Brown could be beef mince. Beige could hummus? Quinoa mound seems coarse tan. Ground meat brown crumbles. Estimate weights.\n\nTotal meal perhaps 450 kcal. Could be cauliflower 110g 28, arugula/spinach 40g 10, quinoa 100g 120, minced meat 50g 125, corn 15g14, edamame 20g24, red pepper 10g3, apple 25g13, nuts/seeds 12g72, olive oil dressing 8g72 =>481. Is oil visible? no don't include. Apple slices obvious pale slice center-right and lower-right. Cauliflower perhaps 150g. Respond only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Cauliflower florets\",\"grams\":130,\"kcal\":33},{\"name\":\"Cooked quinoa\",\"grams\":90,\"kcal\":108},{\"name\":\"Ground beef\",\"grams\":45,\"kcal\":113},{\"name\":\"Mixed leafy greens\",\"grams\":45,\"kcal\":12},{\"name\":\"Sweet corn kernels\",\"grams\":20,\"kcal\":19},{\"name\":\"Edamame\",\"grams\":20,\"kcal\":24},{\"name\":\"Red bell pepper\",\"grams\":10,\"kcal\":3},{\"name\":\"Apple slices\",\"grams\":25,\"kcal\":13},{\"name\":\"Mixed nuts and seeds\",\"grams\":12,\"kcal\":72}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ee309d1c48ff3211a977",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 630,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 630,
+      "output_tokens_details": {
+        "thinking_tokens": 477
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1237
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:34:16+00:00"
+}

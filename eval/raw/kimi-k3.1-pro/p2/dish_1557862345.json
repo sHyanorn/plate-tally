@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1557862345",
+  "elapsed_s": 73.057,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9bb881a94badc4b005a2f7eec9c7ae07871d7e085aa432abd6765d0a270dbefa",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9bb881a94badc4b005a2f7eec9c7ae07871d7e085aa432abd6765d0a270dbefa",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect the image. Should list foods. White bowl on plate? Looks like fish pieces? Be accurate. Should infer. Visible food pile in center, appears pale beige chunks, brown skins, perhaps roasted chicken? Could be fish bones? Cafeteria dish. I should list every visible food at most 20 and estimate weight/kcal. Now output JSON only. Analyze visual: circular white bowl, central mound. Pieces look like chunks of chicken breast? Some orange-brown bits. Could be \"chicken salad\"? Perhaps food: baked fish fillets? Image low res. Should provide one item generic? Should choose visible food. Could say cooked chicken pieces 120g 198 kcal. But there appear mushrooms? At top beige elongated chunk, below white cubes, gray-brown skins. Perhaps dish is \"fish\" with bones, skin. Typical cafeteria plate with \"chicken\". I'll zoom mentally: central 150x190 px. There are many pale cubes and gray strips. Orange carrots visible? At bottom right peach/orange chunk, upper right orange. Could be chicken with vegetables. Could list chicken, carrots, onions? No need to overdo. A single food \"cooked chicken pieces\" ~100g, 165 kcal. Yet if fish, cod 105 kcal. The top long beige item resembles potato wedge, central beige chunks potato. Brown skins suggests roasted potatoes, and orange sweet potato. It might be plate of \"fish and potatoes\". Use generic cooked chicken and vegetables? User expects items. I can state roasted chicken 110g 209 kcal, carrots 20g 8. But hallucinate.\n\nLook at bowl: left white area empty sauce? Food right. The pile includes a chunk top center that looks breaded? Many irregular angular flakes. Could be tofu? Mushroom? I think fish pieces: white fish flesh and silvery skin. Typical canteen \"poached fish\". I'll respond fish 120g 140 kcal. Carrots tiny perhaps 15g 6. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked white fish pieces\",\"grams\":120,\"kcal\":140},{\"name\":\"carrot pieces\",\"grams\":15,\"kcal\":6}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25131d3857d439961f91f",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 463,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 463,
+      "output_tokens_details": {
+        "thinking_tokens": 411
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1070
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T15:48:16+00:00"
+}

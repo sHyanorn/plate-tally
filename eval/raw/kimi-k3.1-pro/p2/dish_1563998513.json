@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563998513",
+  "elapsed_s": 17.532,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "6ee08f797b7367511a4c03882a1676f992ffe04b793d0da5986aa654e6a0ce0c",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "6ee08f797b7367511a4c03882a1676f992ffe04b793d0da5986aa654e6a0ce0c",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image, list visible foods, estimated grams and kcal. Keep the response to exact JSON only. Should discern: plate steak slices ~170g? Cauliflower large 200g, roasted potatoes 150g, some pale meat chicken/turkey? Fried round patty ~90g. I'll inspect. White plate rotated? Foods: central beef steak medium with herbs, ~180g. Top cluster creamy perhaps potato salad? Top left pale chunks with yellow dressing possibly chicken? Top center several slices pale beige roast pork/chicken and stuffing? Top right roasted potato chunks ~150g. Cauliflower 220g. Bottom fried item ~90g (hash brown? falafel? croquette). Should list every visible food. Could combine meat slices. Estimate weights energy.\n\nImage dimensions 640x480. Plate size 440x420. Beef at x220-370 y140-370, ~2 thick slices, weight perhaps 200g. Top x230-495 y20-145: perhaps turkey with bread sauce? Looks roast chicken 100g plus stuffing 50g. I'll identify the visible distinct items at most 20. Fried disk at bottom ~110g, likely vegetable fritter. Use general names robustly. Roasted potatoes 170g 255 kcal. Cauliflower 220g 55 kcal. Beef steak 200g 450 kcal. Roast chicken/turkey slices 100g 165. Creamy stuffing 60g 120. Fried croquette 90g 200. Total plausible cafeteria ~1000. Could be fish? Top left creamy item looks potato salad and chicken? Perhaps include chicken in cream sauce 100g. Sliced beige meat 80g. The visible food item count could be 5: steak, cauliflower, roast potatoes, chicken slices, hash brown. Creamy pale thing top left could be chicken in white sauce. Should I combine top meat 130g. Respond JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"sliced beef steak\",\"grams\":200,\"kcal\":450},{\"name\":\"cauliflower florets\",\"grams\":220,\"kcal\":55},{\"name\":\"roasted potato pieces\",\"grams\":170,\"kcal\":255},{\"name\":\"sliced roast chicken or turkey\",\"grams\":90,\"kcal\":150},{\"name\":\"chicken in creamy sauce\",\"grams\":80,\"kcal\":140},{\"name\":\"fried vegetable croquette\",\"grams\":100,\"kcal\":230}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f2da729297677846eac5",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 522,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 522,
+      "output_tokens_details": {
+        "thinking_tokens": 405
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1129
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:54:27+00:00"
+}

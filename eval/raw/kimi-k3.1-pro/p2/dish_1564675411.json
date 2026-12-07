@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564675411",
+  "elapsed_s": 16.172,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "2323c352815ec00254d9db088fb7dc39f52672ae807ee5ae00e8ad08ec5c07fd",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "2323c352815ec00254d9db088fb7dc39f52672ae807ee5ae00e8ad08ec5c07fd",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. Plate has mashed potatoes with brown gravy, and long reddish item likely meatloaf? Looks like slice of meatloaf? Should estimate grams and calories. I'll respond JSON only. Determine visible foods. Mashed potatoes perhaps 200g, gravy 50g, meatloaf 150g. Image long rectangular reddish sausage? Could be meatloaf slice with scalloped edge. Typical cafeteria plate mashed potatoes gravy and meatloaf. Perhaps BBQ rib? Long strip dark red. Use meatloaf 150g 350 kcal, mashed potatoes 200g 180 kcal, brown gravy 40g 40. I'll respond concise.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"meatloaf\",\"grams\":150,\"kcal\":350},{\"name\":\"mashed potatoes\",\"grams\":200,\"kcal\":180},{\"name\":\"brown gravy\",\"grams\":40,\"kcal\":40}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f3955135bfed57995796",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 200,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 200,
+      "output_tokens_details": {
+        "thinking_tokens": 137
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 807
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:57:36+00:00"
+}

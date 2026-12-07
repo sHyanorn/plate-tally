@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558110436",
+  "elapsed_s": 66.794,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "afb4d8a21c199f51887959549bbb3217a262807ec93f95b3672ec4c58d7ade25",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "afb4d8a21c199f51887959549bbb3217a262807ec93f95b3672ec4c58d7ade25",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image and output only JSON items visible. White plate with chunks likely roasted sweet potato and perhaps butter bits. Should estimate count. I'll list every visible food at most 20 items. There are about 6 chunks orange/brown sweet potato, 2 butter dabs. Should assess. Overhead: top wedge, center wedge, left wedge, center dark chunk, bottom skin chunk, right wedge. Total sweet potato perhaps 130g? I'll estimate plate diameter ~18 cm. Chunks: top 15g, center 20g, left 20g, center dark 20g, bottom 30g, right 25g =130. Roasted sweet potato energy ~90 kcal/100g => 117. Butter dabs ~2g each 14 kcal. Could combine item by type? \"List every visible food\" generally items could name each food type. I'll output JSON. Should I use sweet potato chunks 130g 117 kcal and butter 3g 22. Image has yellow bits at x410 y178, x427 y226. Probably butter. Make reasonable estimates. Could list 6 pieces individually to list every visible item. Many tasks expect itemized food categories. Usually responses simple. Use roasted sweet potato 130, kcal 117; butter 3, 22.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"roasted sweet potato chunks\", \"grams\": 130, \"kcal\": 117}, {\"name\": \"butter\", \"grams\": 3, \"kcal\": 22}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25142211670ce9f98c321",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 332,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 332,
+      "output_tokens_details": {
+        "thinking_tokens": 269
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 939
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:05:59+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566838407",
+  "elapsed_s": 11.549,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f040af5a2af7dd6f20037cc7dbc1c94ee5ed2d79240381754e71d7f99f33eaa5",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f040af5a2af7dd6f20037cc7dbc1c94ee5ed2d79240381754e71d7f99f33eaa5",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image. I'll output JSON only. I'll list visible food groups with estimated weights and kcal. Plate watermelon, pineapple, raspberries, blackberries, scrambled eggs, roasted sweet potato? Orange cubes. Perhaps strawberries? Should assess portions. Image overhead. Plate central. Fruit salad: watermelon chunks top and bottom ~100g. Pineapple left yellow ~100g. Raspberries red cluster center ~40g. Blackberries central ~60g. Scrambled eggs right ~70g. Roasted sweet potatoes ~100g. Potential papaya? The orange cubes appear roasted butternut squash or sweet potato. Include it. Weight estimates and kcal: watermelon 100g 30 kcal. Pineapple 100g 50. Raspberries 45g 23. Blackberries 60g 26. Scrambled eggs 70g 105. Roasted sweet potato 100g 90. Total 436g 324. Could scrambled egg 60g 90. Visible. Respond JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"watermelon\",\"grams\":100,\"kcal\":30},{\"name\":\"pineapple\",\"grams\":100,\"kcal\":50},{\"name\":\"raspberries\",\"grams\":45,\"kcal\":23},{\"name\":\"blackberries\",\"grams\":60,\"kcal\":26},{\"name\":\"roasted sweet potato\",\"grams\":100,\"kcal\":90},{\"name\":\"scrambled eggs\",\"grams\":70,\"kcal\":105}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251bcc24370acbeec9911",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 316,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 316,
+      "output_tokens_details": {
+        "thinking_tokens": 210
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 923
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:20:49+00:00"
+}

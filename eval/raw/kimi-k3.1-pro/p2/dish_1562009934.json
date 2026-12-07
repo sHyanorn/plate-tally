@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562009934",
+  "elapsed_s": 37.104,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "813774047d5673dbd032d33e5cafd68e64fe792d70a2d684b659520188378e54",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "813774047d5673dbd032d33e5cafd68e64fe792d70a2d684b659520188378e54",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image food. Output JSON exactly. I'll estimate visible items. Plate has large mixed green salad with cheese perhaps corn/cucumber. Rice grain and chicken leg and perhaps enchilada/lasagna piece with melted cheese tomato. I'll list every visible food, at most 20. Could list mixed green salad, corn kernels, cucumber, crumbled/shredded cheese, brown rice, roasted chicken drumstick, baked chicken/cheese casserole. Must be plausible with weights. Salad perhaps 120g 45 kcal, corn 20g 19, cucumber 15g 2, shredded cheese 10g 40. Brown rice 120g 150. chicken drumstick meat/skin 90g 190. Top baked item likely piece of chicken parmesan? I'll inspect: plate top right rectangle, orange red topping with cheese and chicken. Could be enchilada or lasagna. Looks like \"chicken enchilada\" 120g 220. I should provide visible foods without overgranular mixed items. User likely expects a standard response. Estimate total: salad 150g 90 kcal, brown rice 130g 165, roast chicken 100g 210, baked enchilada 130g 230. Salad includes corn and cheese. Better items descriptive. The visible object at top has white base and orange topping, likely chicken enchilada. Use \"cheese-topped chicken enchilada\". Salad 130g 70, rice 120 150, chicken drumstick 90 190, enchilada 120 220. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed green salad with corn, cucumber, and shredded cheese\",\"grams\":140,\"kcal\":85},{\"name\":\"cooked brown rice\",\"grams\":120,\"kcal\":150},{\"name\":\"roasted chicken drumstick\",\"grams\":90,\"kcal\":190},{\"name\":\"cheese-topped chicken enchilada\",\"grams\":120,\"kcal\":220}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ecd6f0b3929d4f87a48a",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 420,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 420,
+      "output_tokens_details": {
+        "thinking_tokens": 326
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1027
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:28:34+00:00"
+}

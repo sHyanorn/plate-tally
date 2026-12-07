@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560526408",
+  "elapsed_s": 34.376,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7124065f6df0e242347ee341714a232c75f114cd70d91bc694d059fc3bf9708f",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7124065f6df0e242347ee341714a232c75f114cd70d91bc694d059fc3bf9708f",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi will inspect the image. Plate with food cluster top right. Should identify visible foods. Looks salad leaves, perhaps roasted beets/tomato? Should estimate weights/kcal. I'll output only JSON. I'll analyze visual. White plate. Food cluster roughly 230x230 pixels. There is salad leaves dark purple lettuce, green arugula/spinach, pale stem. Some reddish cubes/chunks perhaps beets or roasted tomatoes. Perhaps dish is beetroot salad. There are two or three chunks deep red with glossy dressing. At x300-370 y70-190 appears red/brown cube. Could be meat? Brown red object with shiny seeds? Looks roasted tomato perhaps. Food likely small salad with sliced beets and leafy greens. I can list mixed leafy greens 40g 12 kcal, roasted beetroot 70g 31, cherry tomatoes 30g 5, dressing 10g 60? Should avoid hallucinating too many items. Image: x319 y75 dark brown maroon chunky item, x351 y160 similar red. Salad leaves dominate. There is small yellow leaf. Vinaigrette sheen. Could name \"beetroot salad with mixed greens\" as single item with weight and kcal, but request every visible food. Usually tasks expected approximate item list. Could say beetroot 60g 26, mixed salad greens 35g 10, vinaigrette 8g 45. Perhaps goat cheese white bits? At x308 y160 and x332 y132 white creamy speckles. Could be cheese crumbled on beet. Hmm.\n\nNow inspect image mental. Food cluster includes reddish chunk left, with white/yellow speckles, and green stems. This could actually be meat salad? Top dark reddish lettuce. Chunk left looks roasted beet. White crumbles feta. So items: roasted beetroot 70g 30, mixed salad leaves 35g 10, feta cheese 10g 26, vinaigrette 8g 48. Total 123g 114 kcal. Plausible small salad. If no cheese visible perhaps overreach. Should respond with only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted beetroot\",\"grams\":70,\"kcal\":30},{\"name\":\"mixed salad greens\",\"grams\":35,\"kcal\":10},{\"name\":\"feta cheese\",\"grams\":10,\"kcal\":26},{\"name\":\"vinaigrette dressing\",\"grams\":8,\"kcal\":48}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e6e4f3b438e0df392e9e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 521,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 521,
+      "output_tokens_details": {
+        "thinking_tokens": 440
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1128
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:03:17+00:00"
+}

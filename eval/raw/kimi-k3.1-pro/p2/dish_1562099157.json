@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562099157",
+  "elapsed_s": 26.045,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "5045ee4fdbd8084e93aed6c46b6932a15e253addd6f2e10fb6139682f32472e4",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "5045ee4fdbd8084e93aed6c46b6932a15e253addd6f2e10fb6139682f32472e4",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. Should identify foods and estimates. Plate: mixed green salad, sliced orange sweet potato or carrots top? Green beans, chicken drumstick with sauce, piece flatbread? Top right looks pizza slice/naan with raisins? A detailed estimate is required. Only JSON is required. I'll reason visual: top right triangular flatbread with browned spots, likely pizza slice? Cafeteria plate: salad, roasted sweet potato slices, green beans, chicken leg, piece of naan. I'll list every visible food, perhaps 5. Weight salad 70g 25 kcal, sweet potato 80g 75, green beans 60g 20, chicken drumstick 90g 180, flatbread 45g 120. Garnish parsley negligible perhaps not separate. Ensure plausible. Top orange appears carrots? Three rounds orange with dark skin outer, sweet potato. Flatbread perhaps pizza with cheese. Name \"cheese flatbread\" 50 140. Chicken drumstick appears 100g with sauce 200. I'll output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed green salad\",\"grams\":70,\"kcal\":25},{\"name\":\"roasted sweet potato slices\",\"grams\":80,\"kcal\":75},{\"name\":\"green beans\",\"grams\":60,\"kcal\":20},{\"name\":\"sauced chicken drumstick\",\"grams\":100,\"kcal\":200},{\"name\":\"cheese flatbread\",\"grams\":50,\"kcal\":140}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ed4acef78b3859b2de79",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 312,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 312,
+      "output_tokens_details": {
+        "thinking_tokens": 216
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 919
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:30:30+00:00"
+}

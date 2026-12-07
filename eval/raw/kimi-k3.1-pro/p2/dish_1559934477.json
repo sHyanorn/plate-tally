@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559934477",
+  "elapsed_s": 64.699,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9f2101d1394113c82abfb89f88214ebb1245bf600e512af6c8ce6414d20305dd",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9f2101d1394113c82abfb89f88214ebb1245bf600e512af6c8ce6414d20305dd",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect image identify food. Plate small portion pasta salad? I'll list visible items with weight kcal. Should infer: looks like tortellini or ravioli? There are green pasta? At top-right salmon piece orange. Main creamy salad with cabbage? I'll carefully visually analyze. White plate center. Food: top right a cuboid orange piece likely salmon ~30g. Center creamy green salad: possibly broccoli, chicken? There are several pale stuffed pasta pieces and broccoli. Could be tortellini salad with broccoli and salmon. I'll list all visible foods. Should estimate total small ~120g. Main looks pasta with green pesto/cream and flaked salmon? Top right clearly cooked salmon chunk 30g 60 kcal. Center creamy item looks chunks of chicken? At 330,160 white blob with brown speckles could chicken. At 400,240 beige pink flake salmon. Rest pale green ribbons could cucumber/cabbage, green broccoli.\n\nCould be Caesar salad with croutons and salmon? Orange chunk top right definitely perhaps sweet potato? It has whitish fat striations? Cooked salmon yes. Salad consists of lettuce and croutons with dressing. The center white rectangular pieces are croutons? Plate serving perhaps 100g Caesar salad, salmon 30g. I should enumerate cooked salmon 50g 100 kcal, Caesar salad 80g 150? I'll be precise visually: at top right orange cuboid 30g. Center has romaine lettuce, creamy dressing, chicken chunks and croutons. I'll output JSON only. Use items: Caesar salad with chicken? Each visible food not components necessarily. Could say \"chicken Caesar salad\" 100g 190, cooked salmon 30g 62. Yet list every visible food. I can list romaine lettuce with creamy dressing 65g 95; grilled chicken 35g 58; croutons 10g 45; cooked salmon 30g 62. Total 140g 260. Looks plausible. Is top right actually roasted sweet potato 30g 26. Color orange and smooth surface, top looks glazed. Could be a piece of salmon as moist. There is pink chunk below too. I'll respond.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Caesar salad with lettuce and creamy dressing\",\"grams\":70,\"kcal\":125},{\"name\":\"cooked chicken pieces\",\"grams\":35,\"kcal\":58},{\"name\":\"croutons\",\"grams\":10,\"kcal\":45},{\"name\":\"cooked salmon\",\"grams\":35,\"kcal\":73}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e4fcf46cdec262de1af2",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 540,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 540,
+      "output_tokens_details": {
+        "thinking_tokens": 456
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1147
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:54:42+00:00"
+}

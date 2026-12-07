@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562009006",
+  "elapsed_s": 32.045,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9ff1bc3604b9fd969299e188685944e8c0e12b80095f0fb7498c03f3587d877a",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9ff1bc3604b9fd969299e188685944e8c0e12b80095f0fb7498c03f3587d877a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the photo. I'll output JSON items visible food, estimated grams/kcal. Should identify. Plate salad green creamy perhaps caesar, small pizza slice tomato cheese, brown casserole fried rice? Should assess portions. At most 20. Can consolidate. Must respond with valid JSON only.\n\nImage: one plate. Large pile upper left looks perhaps rice with mushrooms? Brown crumbled food with onions, rice. Could be baked pasta? I'll label it generic but accurately: mixed fried rice with vegetables/meat? Creamy romaine salad. Slice of pizza (triangle bottom left) with pepperoni/tomato. Estimate grams salad 140, 180 kcal; pizza 65g 170; stir fry 200g 350. Visible stick crouton? Could include croutons 3g 12. I'll determine the likely portion sizes. Brown dish 180g. Green 150g. Pizza 60g. Total 390g plausible.\n\nPerhaps upper food is \"mujadara\" rice lentils caramelized onion? It appears grains and brown meat. I'll use rice and vegetable stir-fry. Kcal 300. Caesar salad 170g 250. Pizza 70g 180.\n\nOnly JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Rice, meat, and vegetable stir-fry\",\"grams\":190,\"kcal\":330},{\"name\":\"Creamy romaine lettuce salad\",\"grams\":150,\"kcal\":220},{\"name\":\"Pepperoni pizza slice\",\"grams\":65,\"kcal\":175}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2518c69667e499fbe73af",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 324,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 324,
+      "output_tokens_details": {
+        "thinking_tokens": 245
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 931
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:27:40+00:00"
+}

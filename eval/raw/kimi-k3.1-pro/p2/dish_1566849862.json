@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566849862",
+  "elapsed_s": 18.312,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "b0ed0a66600725b786c85abbce8e27ffaa383130d789f3c76ea19ba752368d15",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "b0ed0a66600725b786c85abbce8e27ffaa383130d789f3c76ea19ba752368d15",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. Bowl with dark reddish beans perhaps olives? Should identify food visible. Overhead metal bowl, cluster dark wrinkled oval objects. Could be dates? They look kidney beans? I'll list every visible food, probably one item: black olives? Weight 80g kcal ~92. I'll carefully assess.\n\nImage 640x480, metal mixing bowl. Cluster central lower. Individual glossy dark burgundy shapes, ~20-30 px long. Could be red kidney beans, cooked. They appear plump oval, some split? A few at top: bean-shaped. Most look dark kidney beans. Estimated quantity maybe 100g, 127 kcal. Alternatively kalamata olives 100g 115. Cafeteria plate food tasks often label food like olives. The objects look dates? Wrinkly elongated, sticky cluster, dried dates would 100g 277. They seem small, black/red. Bowl diameter perhaps 25cm. Beans each 2cm. Cluster maybe 1/2 cup 100g. I'll respond JSON only. Could name cooked kidney beans, 100g 127.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked kidney beans\",\"grams\":100,\"kcal\":127}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f920da87dea864979f03",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 261,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 261,
+      "output_tokens_details": {
+        "thinking_tokens": 229
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 868
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:21:10+00:00"
+}

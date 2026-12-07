@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566920339",
+  "elapsed_s": 18.768,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "dbd67cd16de42e62c048ed8c3d45c0a337c86dae25dca0e67645ab8db5506d2e",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "dbd67cd16de42e62c048ed8c3d45c0a337c86dae25dca0e67645ab8db5506d2e",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. Plate with orange roasted sweet potato chunks, whites chopped boiled egg? Looks like egg whites / cauliflower? I'll identify the visible foods. Orange sweet potatoes top. White mass irregular chunky with translucent membranes, likely boiled egg whites, perhaps chopped hard boiled eggs mostly whites. Yellow small bits. Could be cooked cauliflower? Looking closely, shapes egg white, smooth. Typical cafeteria plate photo diet dataset. I'll provide weights kcal. Estimate plate 20 cm square, whites ~200 g, sweet potato ~130 g. Respond with only JSON. Could name roasted sweet potato, boiled egg whites. 140g sweet potato 126 kcal at90. 220g egg white 114. Perhaps 180g. Visually whites ~250g and sweet potato 150g. I can settle 150g sweet potato 135 kcal, 220g egg whites 115. Should food names be singular?",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"roasted sweet potato\", \"grams\": 150, \"kcal\": 135}, {\"name\": \"chopped boiled egg whites\", \"grams\": 220, \"kcal\": 115}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f99b8d580db60ac4ee60",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 250,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 250,
+      "output_tokens_details": {
+        "thinking_tokens": 187
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 857
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:23:16+00:00"
+}

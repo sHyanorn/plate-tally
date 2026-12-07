@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560801859",
+  "elapsed_s": 41.881,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "2bd5154e4ab9325ea257324ea30757649df8b4ea5d8d41354cbbca4327185f2f",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "2bd5154e4ab9325ea257324ea30757649df8b4ea5d8d41354cbbca4327185f2f",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi will analyze the image and respond JSON items estimates. Should identify foods visible: white plate overhead. Pepperoni pizza slice perhaps small personal portion 90g 240 kcal. Roast pork slices perhaps 65g 145. Salad with arugula and tuna? Top meat looks tuna salad? Should detail. Plate: pizza bottom right, slices of pork or beef top/right, arugula salad. Two roasted potato wedges upper center. Cauliflower pieces bottom left and center. Small roasted zucchini piece dark center. Some stray salad bits. List every visible food at most 20. Could consolidate visible foods: pepperoni pizza 95g 260; roast pork 70g 160; arugula 8g 2; roasted potato wedges 35g 60; cauliflower 50g 15; roasted zucchini 15g 15. Top chunk perhaps tuna salad? I'll inspect mental visual. At top right chunk brown gray with creamy edges and arugula. Could be tuna salad 50g. Sliced meat below looks pork tenderloin. Should include tuna salad separately? I should infer. Overhead cafeteria plate perhaps meal: porchetta with tuna? The top looks tuna salad in oil with onions. There are pale bits at very top. Could be vitello tonnato? Actually sliced pork loin and tuna salad? User expects food weights. Reasonable.\n\nJSON only. Could list \"tuna salad\" 45g 90 kcal, \"sliced roast pork\" 60g 140, arugula 8g2, potatoes 35g60, cauliflower 55g20, zucchini 15g10, pizza 95g260. Total ~740. Pizza 95 looks 2 slices? one triangular slice plus crust bottom. 100g 270. Good.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"pepperoni pizza\",\"grams\":95,\"kcal\":260},{\"name\":\"sliced roast pork\",\"grams\":65,\"kcal\":150},{\"name\":\"tuna salad\",\"grams\":45,\"kcal\":90},{\"name\":\"arugula salad\",\"grams\":8,\"kcal\":3},{\"name\":\"roasted potato wedges\",\"grams\":35,\"kcal\":60},{\"name\":\"cauliflower\",\"grams\":55,\"kcal\":18},{\"name\":\"roasted zucchini\",\"grams\":15,\"kcal\":12}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e8661557c6aff1a33f9e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 500,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 500,
+      "output_tokens_details": {
+        "thinking_tokens": 373
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1107
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:09:33+00:00"
+}

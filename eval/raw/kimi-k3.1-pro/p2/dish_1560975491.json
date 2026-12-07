@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560975491",
+  "elapsed_s": 27.235,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "5e617d931d9961690c80142527e5da4d55090542f2755bca81b3701c14d88803",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "5e617d931d9961690c80142527e5da4d55090542f2755bca81b3701c14d88803",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect image. Plate salad pale lettuce pieces likely chopped lettuce with dressing, perhaps cabbage. Should list visible foods, estimate total. I'll output JSON only. I'll estimate grams kcal. Looks ~100 g lettuce salad dressed. Could list \"lettuce salad with creamy dressing\" 100g 60 kcal. Is every visible food lettuce and dressing. The shape leaves romaine iceberg pale. There is shiny creamy dressing. I'll estimate grams and energy separately. Lettuce 90g 14 kcal, dressing 15g 60 kcal. Total ~105. Image serving occupies 200x300 pixels, likely around 90 grams. Could say \"lettuce\" 85g 13 kcal, \"salad dressing\" 15g 70 kcal. No croutons etc. I'll do that.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"chopped lettuce\",\"grams\":85,\"kcal\":13},{\"name\":\"creamy salad dressing\",\"grams\":15,\"kcal\":70}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e88d1679f62b5b0e27d2",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 214,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 214,
+      "output_tokens_details": {
+        "thinking_tokens": 167
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 821
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:10:15+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561405389",
+  "elapsed_s": 39.756,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "61e83ad2bcb9e9904ea29015e460652e03d9e72b3183625b183784c0de847269",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "61e83ad2bcb9e9904ea29015e460652e03d9e72b3183625b183784c0de847269",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect the image and list visible food. White plate rotated. Items chicken breast slices perhaps grilled chicken with stuffing? Broccoli floret. Arugula salad. Chickpeas visible few. Red bell pepper or tomato. Dressing perhaps oil. Every visible food needs an estimate. Image overhead plate perhaps chicken ~110g 180 kcal, broccoli 45g 15, arugula 45g 12, chickpeas 20g 33, red bell pepper 10g 3, olive oil dressing 8g 72. Could list 6. Should assess chicken appears two pieces sliced roasted 100g. Use roasted chicken breast 110g 182. Broccoli 40g 14. Arugula 40g 10. Chickpeas 15g 25. red pepper 10g 3. salad dressing 8g 60. Only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"sliced roasted chicken breast\",\"grams\":110,\"kcal\":182},{\"name\":\"broccoli floret\",\"grams\":45,\"kcal\":15},{\"name\":\"arugula salad\",\"grams\":45,\"kcal\":11},{\"name\":\"chickpeas\",\"grams\":20,\"kcal\":33},{\"name\":\"red bell pepper pieces\",\"grams\":10,\"kcal\":3},{\"name\":\"oil-based salad dressing\",\"grams\":8,\"kcal\":64}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e98ffa40dfb90e8e2413",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 302,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 302,
+      "output_tokens_details": {
+        "thinking_tokens": 187
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 909
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:14:28+00:00"
+}

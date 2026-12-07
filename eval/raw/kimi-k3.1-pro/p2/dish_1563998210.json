@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563998210",
+  "elapsed_s": 10.825,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7f1268b41d388c7d62b2f48c779a5347309de46cdd4b4b0dccea247ac873ad70",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7f1268b41d388c7d62b2f48c779a5347309de46cdd4b4b0dccea247ac873ad70",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. I'll list visible food on plate. Overhead plate with small beige cluster top. Should identify. Looks like perhaps scrambled eggs? Tuna? Chicken salad? Could be a portion of risotto? I'll estimate. I'll use JSON only. Food appears like crumbled/torn chicken? I'll closely mentally zoom: image 640x480. Cluster about x235-500 y10-125. Beige lumpy flaky food. Could be scrambled eggs (pale) or mashed potato? One contiguous serving. I should name likely \"scrambled eggs\". Weight 90g kcal 135. But cluster has fibrous chunks, looks like tuna salad? Could be chicken salad. Cafeteria plate. Only food. Should estimate reasonable. It looks like potato salad? I'll analyze visual. Left at 235 50 jagged flakes, pale yellow. Center 310 50 lumpy. Top center 338 20 white. Right x409-500 y11-106 crumbly tan rectangular chunk. It resembles a serving of stuffing? Breaded? Possibly \"tuna salad\". Should be generic safest \"chicken salad\" 90g 170. Yet no mayo sheen. Could be \"scrambled eggs\" 80g 120. Colors very pale gray-beige due lighting. Eggs usually bright yellow. This looks like mashed potatoes? Mashed potato would be smoother scoop. This is shredded chicken. So \"shredded chicken\" 80g 132. Kimi will output only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"shredded chicken\",\"grams\":85,\"kcal\":140}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f2ad21a6990d577c6323",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 345,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 345,
+      "output_tokens_details": {
+        "thinking_tokens": 313
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 952
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:53:45+00:00"
+}

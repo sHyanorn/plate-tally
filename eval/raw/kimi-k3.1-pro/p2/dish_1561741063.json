@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561741063",
+  "elapsed_s": 25.147,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "324963ef777300096c3c612b01447ee1598ccf8d5d3151c2b79e7633e2dae5ad",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "324963ef777300096c3c612b01447ee1598ccf8d5d3151c2b79e7633e2dae5ad",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should identify the image. White bowl plate food appears white creamy chunks likely cottage cheese? Should I list every visible food item, at most 20. Should estimate grams kcal. Image bowl containing white curds creamy. Could be cottage cheese. 200g 196 kcal? Cottage cheese 98 kcal/100g. Estimate 180g 176. Could also be feta? Looks cottage cheese curds. Required: JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cottage cheese\",\"grams\":180,\"kcal\":176}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ec5551614360b92df642",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 122,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 122,
+      "output_tokens_details": {
+        "thinking_tokens": 91
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 729
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:26:22+00:00"
+}

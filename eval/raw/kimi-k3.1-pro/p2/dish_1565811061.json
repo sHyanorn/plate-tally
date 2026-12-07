@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565811061",
+  "elapsed_s": 15.086,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "c351a10db228441ab065694afd85176cee45f251c3bb66330de7b1eb865bb2b4",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "c351a10db228441ab065694afd85176cee45f251c3bb66330de7b1eb865bb2b4",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi will analyze image overhead plate salad. I'll list every visible food max20 each estimate grams kcal. I'll output JSON only. Foods spinach leaves, shredded carrot, broccoli florets, chicken pieces white. Perhaps no others. I'll estimate weights and kcal. Plate salad spinach perhaps 40g 9 kcal; carrot shredded 60g 25 kcal; broccoli 120g 41 kcal; cooked chicken 70g 116 kcal. Should assess. Broccoli several florets: top central 30g, upper right 20, center left 20, right 25, lower center 35, total 130. Chicken white cubes ~60g. Spinach many leaves 50. Carrot 55. Keep the names concise. Energy factors: chicken breast cooked 165/100 = 99 for60. broccoli34*1.3=44. spinach23*.45=10. carrots41*.6=25. Use items.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Spinach leaves\",\"grams\":45,\"kcal\":10},{\"name\":\"Shredded carrots\",\"grams\":60,\"kcal\":25},{\"name\":\"Broccoli florets\",\"grams\":130,\"kcal\":44},{\"name\":\"Cooked chicken breast\",\"grams\":60,\"kcal\":99}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f6484728cf8f0bb0c1cc",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 280,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 280,
+      "output_tokens_details": {
+        "thinking_tokens": 200
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 887
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:09:04+00:00"
+}

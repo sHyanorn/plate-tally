@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565896745",
+  "elapsed_s": 14.499,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "6818621ee1d156a30447574c0c4889803c1fd14cf681b92eb59dfb8585ad3a66",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "6818621ee1d156a30447574c0c4889803c1fd14cf681b92eb59dfb8585ad3a66",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image. I'll list visible foods, max 20, weights, and kcal. I'll output JSON only. Identify plate: arugula large pile, steak slices top left, salad mix leafy greens spinach? Tomatoes red diced, radish slice, perhaps beets? Be careful. I'll estimate weights and energy. Arugula ~70g 18 kcal. Beef steak 120g 300? Looks 100g cooked 250. Mixed leafy greens ~40g 10. Tomato ~50g 9. Radish 10g 2. Perhaps orange vegetable carrot? There are red cubes and some dark salad dressing. I'll list every visible food, aggregated. I'll scrutinize visual mentally. Plate has meat upper left ~120g, arugula ~80g. Salad lower center includes baby spinach/chard ~35g, chopped tomatoes/red peppers ~45g. Radish one slice ~8g. Could be beet cubes (dark red) plus tomato. Image shows left middle red tomato wedge at x190-236 y207-244; red rectangle at x211-250 y188-213; red central x286-337 y283-317. Dark purple cubes x214 y266 and x283 y326. So beets likely. Orange small chunk x240 y265 could carrot. Avoid being overly detailed and uncertain. Items steak, arugula, mixed leafy greens, tomato, beetroot, radish. Weights sum reasonable. Beef 110g 275 kcal (250/100). Arugula 75g 19. Spinach 30g 7. Tomato 40g 7. Beet 25g 11. Radish 8g 1. No visible dressing, skip.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked beef steak\",\"grams\":110,\"kcal\":275},{\"name\":\"arugula\",\"grams\":75,\"kcal\":19},{\"name\":\"mixed leafy greens\",\"grams\":30,\"kcal\":7},{\"name\":\"tomato\",\"grams\":40,\"kcal\":7},{\"name\":\"beetroot\",\"grams\":25,\"kcal\":11},{\"name\":\"radish\",\"grams\":8,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f6cce28a873e22564e3e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 463,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 463,
+      "output_tokens_details": {
+        "thinking_tokens": 358
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1070
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:11:18+00:00"
+}

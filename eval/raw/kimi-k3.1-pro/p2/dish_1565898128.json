@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565898128",
+  "elapsed_s": 16.645,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "a34fea5f78fc3c06ea654ed427878542960d44d28b5cbf3dab21d204c5d2101c",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "a34fea5f78fc3c06ea654ed427878542960d44d28b5cbf3dab21d204c5d2101c",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. White plate small portion rice? Looks like rice with egg perhaps omelette/scrambled and green garnish. Should list visible foods and estimates. I'll output only JSON. Should identify items. Image: mound rice perhaps fried rice? Light brown grains on right. White/yellow chunks perhaps egg. Long brown top perhaps fried fish? Could be noodles? I'll parse visually. Overhead plate with small serving food. Food appears rice, egg, green herb. Could be khao pad? Thai fried rice with cucumber? Green looks chili/scallion. White chunks perhaps chicken? I can list cooked rice 90g 117 kcal, scrambled egg 40g 62, chicken 35g 58, scallions 2g 1. But top long beige looks rice too. Entire food 130-160g. I'll avoid overestimating. Could be omelet over rice? Typical cafeteria small portion. Image 640x480. Food occupies ~200x230 pixels, actual portion around 150g. Rice grains visible. White bits could squid? Green one leaf basil. Perhaps rice with stir fried squid and basil. White chunks curled could squid. Top is translucent noodles? I'll think. Dish seems \"pad kra pao squid\" with rice. There are white cylindrical squid pieces and green basil. Brown rice separate. Use generic items to cover. Visible rice, squid, basil. But User expects simple. Could use fried rice with egg as single item. \"List every visible food\" components. Best cautious: cooked rice 100g 130, scrambled egg 40g 62, green herb 2g 1. Yet top looks fish? White flaky stuff could crab fried rice. Typical images in nutritional task. I can respond fried rice 150g 240, scallions 2g 1. But visible distinct eggs. I'll do cooked rice 110g 143, cooked chicken 35g 58, scrambled egg 25g 39, scallions 2g 1. If wrong meats. White pieces resemble squid strongly: curled rings, pale. Green is chili. Rice brown. Could list cooked rice 100 130, cooked squid 50 46, green chili 3 1. Total small. I'll select rice + egg.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked rice\",\"grams\":110,\"kcal\":143},{\"name\":\"scrambled egg\",\"grams\":40,\"kcal\":62},{\"name\":\"green chili pepper\",\"grams\":3,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f6e0625b5260017e1d4c",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 533,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 533,
+      "output_tokens_details": {
+        "thinking_tokens": 471
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1140
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:11:39+00:00"
+}

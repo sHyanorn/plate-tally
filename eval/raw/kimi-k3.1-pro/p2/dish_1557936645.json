@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1557936645",
+  "elapsed_s": 73.578,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "bc603ffc2b5c6b589e1d9e62268d7dc1768c883e984a50989f9b4a070c0951d0",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "bc603ffc2b5c6b589e1d9e62268d7dc1768c883e984a50989f9b4a070c0951d0",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll respond JSON only. Should inspect image plate strawberry pieces four? Visible strawberry: top piece at ~380,170; center-left round at 385,218; lower center vertical at 435,270; right wedge at 475,249. So 4 strawberry pieces. Estimate grams and kcal. Strawberries 32 kcal/100g. Pieces perhaps top 18g 6 kcal, round 20g 6, bottom 18g 6, right 20g 6. Could aggregate? \"List every visible food\" each item. Could name strawberry slice. Estimates need to be plausible. Total around 65g 21 kcal. Image plate and strawberry bits. Top ~18, middle 22, lower 17, right 22. kcal 6,7,5,7. Return.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"strawberry piece\",\"grams\":18,\"kcal\":6},{\"name\":\"strawberry piece\",\"grams\":22,\"kcal\":7},{\"name\":\"strawberry piece\",\"grams\":17,\"kcal\":5},{\"name\":\"strawberry piece\",\"grams\":22,\"kcal\":7}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16d67f5aab637ad796e4a3",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 253,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 253,
+      "output_tokens_details": {
+        "thinking_tokens": 173
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 860
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T15:52:28+00:00"
+}

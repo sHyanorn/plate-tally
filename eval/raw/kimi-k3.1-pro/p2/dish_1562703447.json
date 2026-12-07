@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562703447",
+  "elapsed_s": 25.485,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f2dba1fcf2acd4021f5b4970b88f3670de1ebc43b9cf031ee1a8980c670211e9",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f2dba1fcf2acd4021f5b4970b88f3670de1ebc43b9cf031ee1a8980c670211e9",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image. Overhead plate salad greens and slice pizza? I'll list visible foods with weight kcal. Only JSON. Estimate mixed leafy salad perhaps 120g 45 kcal, pizza slice 70g 180 kcal. Could split salad ingredients but visible mostly greens, perhaps tomato. A reasonable approach is likely to list \"mixed green salad\" and \"pizza slice\". Plate appears salad heaping 150g and pizza 65g. Image 640x480. Pizza small wedge. Use 80g 200 kcal, salad 120g 60 kcal (possible dressing). Nothing further is required.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed leafy green salad\",\"grams\":130,\"kcal\":65},{\"name\":\"pizza slice\",\"grams\":75,\"kcal\":190}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ee7ea8818b1d98c26f4a",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 177,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 177,
+      "output_tokens_details": {
+        "thinking_tokens": 130
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 784
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:35:37+00:00"
+}

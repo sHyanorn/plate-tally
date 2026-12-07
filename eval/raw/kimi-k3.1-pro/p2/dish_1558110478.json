@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558110478",
+  "elapsed_s": 61.793,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "546888529752e831ffa737a19e005f9c21c685e39263c33c40f19ee632c461ea",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "546888529752e831ffa737a19e005f9c21c685e39263c33c40f19ee632c461ea",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect image. Plate breakfast: sweet potato pieces, bacon, scrambled eggs, blackberries, strawberries. Should list every visible food likely aggregated categories. Estimate weights/kcal. Sweet potato ~120g 103 kcal. Bacon ~25g 135 kcal. Scrambled eggs ~85g 127 kcal. Blackberries ~50g 22 kcal. Strawberries ~45g 14 kcal. Perhaps estimate visible portions. I'll assess sizes. Plate ~9\". Sweet potatoes ~8 chunks perhaps 150g. Eggs 80g. Bacon 3 strips 30g. Berries blackberries 8? ~60g, strawberries 5 pieces ~45g. Return JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted sweet potato\",\"grams\":140,\"kcal\":120},{\"name\":\"bacon\",\"grams\":30,\"kcal\":160},{\"name\":\"scrambled eggs\",\"grams\":85,\"kcal\":130},{\"name\":\"blackberries\",\"grams\":60,\"kcal\":26},{\"name\":\"strawberries\",\"grams\":45,\"kcal\":14}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16d9e24702e87b40e0e595",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 237,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 237,
+      "output_tokens_details": {
+        "thinking_tokens": 146
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 844
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:07:05+00:00"
+}

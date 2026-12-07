@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558030435",
+  "elapsed_s": 73.53,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7e8eb093a29f90a7f8b10c6bf423cdde15fd13720e7fbc7c8a56c61b0458784c",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7e8eb093a29f90a7f8b10c6bf423cdde15fd13720e7fbc7c8a56c61b0458784c",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should respond with JSON only. Should identify foods: roasted potato chunks, chopped cucumber/honeydew? Looks pale green cubes likely cucumber. Bacon strips. Estimate weights and kcal. Should decide portions. Plate with about 6 potato chunks ~90g 140 kcal if roasted. Cucumber ~70g 11. Bacon cooked 2 strips ~25g 135 kcal. Could be 3? Visible bacon 2-3. Respond with one item per food type, not each chunk. \"List every visible food\" grouped. Use roasted potatoes 90 140, cucumber 70 10, cooked bacon 30 160. Reasonable.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted potato chunks\",\"grams\":90,\"kcal\":140},{\"name\":\"chopped cucumber\",\"grams\":70,\"kcal\":11},{\"name\":\"cooked bacon\",\"grams\":30,\"kcal\":160}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16d8576838b3611aad916e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 201,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 201,
+      "output_tokens_details": {
+        "thinking_tokens": 137
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 808
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:00:23+00:00"
+}

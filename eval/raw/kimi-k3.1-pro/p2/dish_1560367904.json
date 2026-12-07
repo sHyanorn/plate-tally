@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560367904",
+  "elapsed_s": 20.591,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "067e8bb8f051546f49e0458ba62491aff83c001a83ef5b62cefda17f5202b9b7",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "067e8bb8f051546f49e0458ba62491aff83c001a83ef5b62cefda17f5202b9b7",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to analyze the image and output JSON only. I'll list visible food on the plate. There is a meat entree, perhaps roasted chicken thigh with sauce and garnish grapes? I should estimate the weight and kcal. Image 640x480 overhead. Plate huge 450 pixel. Food about 170x140. Looks like a piece of chicken? Brown food perhaps lasagna? There is green grape at top. I'll identify every visible food. Could list roasted chicken thigh in brown sauce 120g 250 kcal, green grape 6g 4 kcal. Perhaps food is piece of meat with gravy. Make it concise. Estimate 130g 260. Visible item one meat and one green grape. Could be beef stew? I'll inspect mentally: irregular browned mass, layered. Top center green round grape. Meat 150g, 300 kcal. It might be chicken cacciatore. A cooked chicken thigh about 120g 250. I'll output only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted chicken thigh with brown sauce\",\"grams\":140,\"kcal\":290},{\"name\":\"green grape\",\"grams\":6,\"kcal\":4}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e56f5aab637ad796fe6d",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 251,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 251,
+      "output_tokens_details": {
+        "thinking_tokens": 202
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 858
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:57:05+00:00"
+}

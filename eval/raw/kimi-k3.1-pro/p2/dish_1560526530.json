@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560526530",
+  "elapsed_s": 29.694,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "591a600c622e55f647ea3d0e202fe00a61dee7bdd6a9a5fe01ea1e3a3337f579",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "591a600c622e55f647ea3d0e202fe00a61dee7bdd6a9a5fe01ea1e3a3337f579",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image plate food. I'll list every visible food max20 estimated weights/kcal. JSON only is required. Identify mixed salad greens spinach etc strawberries, pineapple chunks, roasted potatoes. Perhaps red lettuce, green spinach. Could group mixed leafy salad. Brown bits perhaps roasted potatoes. Plate: green leaves spinach ~40g kcal9, red leaf lettuce ~25g 4, strawberries ~50g16, pineapple ~100g50, roasted potatoes ~120g180? Also dressing? Visible reddish dressing? At bottom left brown rectangular thing possibly salad dressing on plate? Could be something wrapped? I'll scrutinize. Plate white. Food top left leafy spinach, strawberries slices center. Pineapple yellow. Right potatoes. Brown rectangular at bottom left looks perhaps small piece of sausage? Could be salad serving tong? Actually on plate at x273-325 y312-364, reddish brown vertical rectangular cylinder. Perhaps salad dressing pooled? Shape seems a piece of food, perhaps roasted sweet potato? Should infer typical cafeteria meal salad: spinach and spring mix with strawberries and pineapple and roasted breakfast potatoes. Brown thing could balsamic vinaigrette spill, but no need add invisible dressing. Estimate totals.\n\nMixed leafy greens (spinach and lettuce) 65g 15 kcal. Strawberries 45g14. Pineapple 100g50. Roasted potatoes 130g195. Perhaps visible herbs. Output only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed salad greens\",\"grams\":65,\"kcal\":15},{\"name\":\"strawberries\",\"grams\":45,\"kcal\":14},{\"name\":\"pineapple chunks\",\"grams\":100,\"kcal\":50},{\"name\":\"roasted potatoes\",\"grams\":130,\"kcal\":195}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e7868cf2e15dfafa1bee",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 361,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 361,
+      "output_tokens_details": {
+        "thinking_tokens": 285
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 968
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:05:52+00:00"
+}

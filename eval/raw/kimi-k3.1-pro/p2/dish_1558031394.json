@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558031394",
+  "elapsed_s": 87.243,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "caa4b8c00ef0d11b666699bfaa972f6e8f2fb25e83f5b846db74e0304bcb3c57",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "caa4b8c00ef0d11b666699bfaa972f6e8f2fb25e83f5b846db74e0304bcb3c57",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image. I'll output JSON only items every visible food, up to20. Plate cantaloupe chunks, watermelon chunks, roasted sweet potato cubes with skin, and potato? On right looks roasted potato wedges/ chunks greenish skin? Should estimate weights calories. I'll carefully identify. Plate 640x480. Left orange cantaloupe pile maybe 180g. Top watermelon 90g. Center bottom roasted sweet potatoes 180g. Right roasted white potato 130g. Perhaps no need to list each chunk? Usually categories. Calories: cantaloupe 34 kcal/100, 170g=58. Watermelon 30/100 80g=24. Roasted sweet potato 90/100 160g=144. Roasted potato 110/100 130=143. Could be apples? Right pale yellow chunks with brown peel and char, likely roasted potatoes. Should give reasonable estimates. Left cantaloupe volume 200g. I'll estimate based plate: standard plate ~26cm. Foods: cantaloupe ~150g, watermelon 80g, sweet potato 150g, potato 120g. kcal 51,24,135,132. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cantaloupe chunks\",\"grams\":160,\"kcal\":54},{\"name\":\"watermelon chunks\",\"grams\":85,\"kcal\":26},{\"name\":\"roasted sweet potato pieces\",\"grams\":160,\"kcal\":144},{\"name\":\"roasted potato pieces\",\"grams\":130,\"kcal\":143}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2513f35ee771998c619b7",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 326,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 326,
+      "output_tokens_details": {
+        "thinking_tokens": 244
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 933
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:02:35+00:00"
+}

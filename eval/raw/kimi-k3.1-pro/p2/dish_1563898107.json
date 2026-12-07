@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563898107",
+  "elapsed_s": 20.709,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f7522fd5fa4b6d6f05b308dca1c231ba086e154eebc6725ab00e3297582210ad",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f7522fd5fa4b6d6f05b308dca1c231ba086e154eebc6725ab00e3297582210ad",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to identify foods: scrambled eggs, bacon strip, pineapple chunks, blueberries, raspberries, chia pudding. I'll estimate grams kcal. I'll produce JSON only. Assess plate image. Eggs ~90g 140 kcal, bacon cooked 15g 80, pineapple 100g 50, blueberries 30g 17, raspberries 35g 18, chia pudding 90g 100 perhaps. Should every visible food items grouped. Could be chia pudding gray. Use reasonable. Eggs 100g 155. Bacon 18g 100. Pineapple 110g 55. Blueberries 30g 17. Raspberries 40g 21. Chia pudding 100g 120. Ensure exact.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"scrambled eggs\",\"grams\":100,\"kcal\":155},{\"name\":\"bacon\",\"grams\":18,\"kcal\":100},{\"name\":\"pineapple chunks\",\"grams\":110,\"kcal\":55},{\"name\":\"blueberries\",\"grams\":30,\"kcal\":17},{\"name\":\"raspberries\",\"grams\":40,\"kcal\":21},{\"name\":\"chia pudding\",\"grams\":100,\"kcal\":120}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f2336ce2c1d2d8aa74b6",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 259,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 259,
+      "output_tokens_details": {
+        "thinking_tokens": 153
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 866
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:51:39+00:00"
+}

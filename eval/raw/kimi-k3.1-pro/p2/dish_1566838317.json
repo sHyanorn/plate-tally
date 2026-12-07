@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566838317",
+  "elapsed_s": 10.482,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "398cc3cd23823163b064297d1c1dcde11e7b6465960a36ba9955939ffc6c5109",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "398cc3cd23823163b064297d1c1dcde11e7b6465960a36ba9955939ffc6c5109",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. Should list visible foods plate at most20 each estimate grams kcal. Plate has chopped yellow fruit likely pineapple and red watermelon. Should estimate total weights perhaps 90 g pineapple 40 kcal and watermelon 120 g 36. Could list per visible food categories. I'll output JSON only. Make sure it's accurate. I'll assess: yellow chunks ~15 pieces perhaps pineapple 100g. Red watermelon ~15 chunks 130g. Plate. Calories pineapple 50 kcal/100g; watermelon30. Choose pineapple 90g 45 kcal; watermelon 120g 36.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"pineapple chunks\", \"grams\": 90, \"kcal\": 45}, {\"name\": \"watermelon chunks\", \"grams\": 120, \"kcal\": 36}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251bc6e057d739caf2a1f",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 184,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 184,
+      "output_tokens_details": {
+        "thinking_tokens": 123
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 791
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:20:28+00:00"
+}

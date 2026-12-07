@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560368506",
+  "elapsed_s": 29.876,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "449300a607bd6f51ec5c07cca34712b1b8ebe819ab8ba5f51467e612599d0571",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "449300a607bd6f51ec5c07cca34712b1b8ebe819ab8ba5f51467e612599d0571",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. I'll list foods and weights kcal. Plate: meat slices likely pork/chicken? Some fried hash brown? The food at the top looks like a meat stew or brown onion sauce? I'll identify the visible foods. Bottom-left several slices pale cooked meat (turkey/pork/chicken) ~180g. Top brown food appears perhaps stuffing? Could be breaded fried something? Should estimate. Right cooked green vegetable chunks maybe zucchini or chayote? Looks like zucchini. Should provide every visible food likely sliced chicken breast, hash brown? I'll inspect mentally. Top is brown shredded mass with some light pieces and purple onion. Could be pulled pork in gravy? It resembles meat with onion sauce. Cafeteria typical plate: roasted pork slices, \"greek style?\" The top could be fried potatoes? Looking at it: brown crispy patty with visible onion strands, perhaps onion bhaji? Slices meat below. Green zucchini.\n\nI can use generic descriptors to avoid overclaiming: \"sliced cooked pork\", \"meat and onion stew\", \"cooked zucchini\". Weights: sliced meat 160g 250 kcal; stew 140g 220 kcal; zucchini 120g 25 kcal. Should top perhaps hash browns? It has strands purple onion, creamy white chunks. If meat stew 140g. Fine. Only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"sliced roasted pork\",\"grams\":170,\"kcal\":330},{\"name\":\"meat with onions in brown sauce\",\"grams\":140,\"kcal\":240},{\"name\":\"cooked zucchini\",\"grams\":130,\"kcal\":30}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2517287b371768ae834b1",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 346,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 346,
+      "output_tokens_details": {
+        "thinking_tokens": 278
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 953
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:59:27+00:00"
+}

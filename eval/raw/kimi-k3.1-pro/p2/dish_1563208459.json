@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563208459",
+  "elapsed_s": 19.916,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "fe4263cc540bb7120626f857b133757c42d098b734318f71ab60ad8253bf0ebc",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "fe4263cc540bb7120626f857b133757c42d098b734318f71ab60ad8253bf0ebc",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image and produce JSON items food weights kcal. Should identify visible foods: plate with five round slices perhaps banana slices? Left arc five beige round items. Center raspberries? Red cluster likely raspberries. Right orange/brown roasted sweet potato cubes and maybe plantain? I'll estimate item groups. I'll output only JSON.\n\nInspect visual: beige rounds with browned surfaces maybe banana slices? Looks like mini muffins? They look cookies? Five banana slices large ~40 px each, thickness visible. Could be sliced banana? Plate 20 cm. Each 3.5 cm diameter. Perhaps fried plantain slices. Center red are raspberries. Right roasted butternut squash/sweet potato. Some paler pieces apple? Should list visible food, grouped. Estimate: plantain slices 100g 250 kcal; raspberries 60g 31 kcal; roasted sweet potato 100g 110 kcal. The rounds might be banana 100g 89. Looking at leftmost slices: 5 slices with speckled beige surface, each 4 cm across and thickness 1 cm. Banana slice browned? Cafeteria breakfast plate with pancakes? Mini pancakes? They are small round and rough, perhaps mini muffins cut? Typical food recognition tasks: banana, raspberries, roasted sweet potato. Weight likely banana 100 g, raspberries 60 g, sweet potato 100 g. There are 5 banana pieces each ~20g =100. Raspberries cluster 50g. Sweet potato around 120g. I'll output sensible JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"banana slices\",\"grams\":100,\"kcal\":89},{\"name\":\"raspberries\",\"grams\":60,\"kcal\":31},{\"name\":\"roasted sweet potato cubes\",\"grams\":120,\"kcal\":108}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16efbd0b86020cee58d455",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 374,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 374,
+      "output_tokens_details": {
+        "thinking_tokens": 311
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 981
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:41:06+00:00"
+}

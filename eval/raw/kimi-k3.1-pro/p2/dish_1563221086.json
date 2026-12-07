@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563221086",
+  "elapsed_s": 28.593,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d58adf506bdc0810dd3ff07d3c9ec2a7ee1da83dd23906624cbbc7f0e53c1bca",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d58adf506bdc0810dd3ff07d3c9ec2a7ee1da83dd23906624cbbc7f0e53c1bca",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image foods weights calories. I'll respond JSON only. Plate with broccoli top, spinach salad with corn red bell pepper perhaps cucumber zucchini, meat likely sliced pork/beef, fried breaded item. Should list every visible food at most20. Estimate grams. Be reasonable. I should distinguish cooked broccoli 100g 35 kcal; spinach 40g 9; corn 15g14; cucumber/zucchini 30g5; red bell pepper 10g3; sliced cooked meat 100g 200? Looks pork tenderloin 100g 190. Breaded fried strip 35g90. Perhaps dressing 10g45. Visible salad onion? Should inspect. The meat ~100. Broccoli multiple florets ~110. Spinach 45. Yellow bits corn. Red bell pepper. Zucchini. Orange carrot slivers. Crouton? Brown objects among spinach likely beans/raisins? Bottom center two kidney beans? Could list kidney beans 10g13. Avoid overclaiming? Every visible food. One JSON.\n\nCaloric estimates total 500. Meat could grilled chicken? Brown slices looks roast pork, 100g 210. Fried breaded fish stick/chicken strip 35g 95. Salad dressing invisible, not necessary. Include broccoli 110 38, spinach 45 10, zucchini 30 5, corn15 14, red bell pepper 8 2, carrot 8 3, pork 100 200, breaded fried strip 35 95, kidney beans10 13. That's 380. Plate looks amount broccoli ~100, meat ~100. Fine.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked broccoli\",\"grams\":110,\"kcal\":38},{\"name\":\"fresh spinach leaves\",\"grams\":45,\"kcal\":10},{\"name\":\"zucchini\",\"grams\":30,\"kcal\":5},{\"name\":\"corn kernels\",\"grams\":15,\"kcal\":14},{\"name\":\"red bell pepper\",\"grams\":8,\"kcal\":2},{\"name\":\"carrot strips\",\"grams\":8,\"kcal\":3},{\"name\":\"kidney beans\",\"grams\":10,\"kcal\":13},{\"name\":\"sliced roasted pork\",\"grams\":100,\"kcal\":200},{\"name\":\"breaded fried chicken strip\",\"grams\":35,\"kcal\":95}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2519a8f7e7edda58af875",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 489,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 489,
+      "output_tokens_details": {
+        "thinking_tokens": 337
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1096
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:43:12+00:00"
+}

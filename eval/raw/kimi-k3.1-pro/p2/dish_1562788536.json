@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562788536",
+  "elapsed_s": 11.236,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7f6f6160cb436d3559a9302e751e7ccde20b5071b292411ea33df246c991700a",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7f6f6160cb436d3559a9302e751e7ccde20b5071b292411ea33df246c991700a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image. Required: JSON only. Should identify visible foods. Plate has cooked mixed grain/rice with greens? Corn cob two pieces. Red bell pepper strips. Yellow bell pepper perhaps. Mixed wild rice perhaps salad. Should list every visible food and estimate weight/kcal. Can aggregate mixed rice? User every visible food. Items likely \"wild rice\", \"spinach\", \"red bell pepper\", \"yellow bell pepper\", \"corn on cob\". Visible small pale garlic/nut? Image cafeteria plate. I should give reasonable totals. Portion rice ~100g 130 kcal. Leafy greens ~25g 10. Red bell pepper 25g 8. Yellow bell pepper 10g 3. Corn pieces ~100g edible 90. Perhaps rice dish includes green peas? Don't overdo. At most 20. Output exactly JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Cooked wild rice blend\",\"grams\":110,\"kcal\":140},{\"name\":\"Leafy greens\",\"grams\":30,\"kcal\":12},{\"name\":\"Red bell pepper\",\"grams\":30,\"kcal\":9},{\"name\":\"Yellow bell pepper\",\"grams\":10,\"kcal\":3},{\"name\":\"Corn on the cob\",\"grams\":100,\"kcal\":96}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16eee1f1cb013817c8ad92",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 269,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 269,
+      "output_tokens_details": {
+        "thinking_tokens": 175
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 876
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:37:30+00:00"
+}

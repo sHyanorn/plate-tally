@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559238993",
+  "elapsed_s": 51.495,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "3b64db629bc58080ba6b036c553bd9ef956ef4111f8ea6f87adba58496f59135",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "3b64db629bc58080ba6b036c553bd9ef956ef4111f8ea6f87adba58496f59135",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image. I'll output only the JSON. I'll list visible foods: at most 20. Plate strawberries pieces and blueberries. Estimate weights/kcal. Should carefully identify each visible item. Strawberry pieces: top-left large half strawberry, center-right top chunk, left-center half, right small half, bottom large cluster maybe two strawberry halves (one left and one right) = 6 strawberries? Blueberries: top single, small center-left, center dark cluster perhaps two blueberries, left bottom one, right next to strawberry one. Should enumerate.\n\nI'll inspect visually coordinates: 640x480. Blueberry at (329,107). Strawberry top from x268 y113 to347 y189. Blueberry at (292,194). Strawberry left-center x264 y197-260. Blueberry left at269,244. Central dark at349,226 likely one blueberry, with perhaps another at343,218? Strawberry central-right x340 y164 to411 y239. Right strawberry x410 y181 to475 y256. Blueberry x475,227. Bottom left strawberry x304 y247 to392 y338, bottom right strawberry x367 y261 to436 y350. Total 6 strawberry pieces and 5 blueberries perhaps. Estimate strawberries each 15-30g. Top 25g, left 20, center 25, right 20, bottom left 30, bottom right 25 =145g, kcal 46. Blueberries 2g each ~1 kcal. Typical calorie 0.57/g, strawberry .32/g. Can group items by name? User says every visible food, likely each piece item. Output 11 items. Estimates reasonable. Make sure there are no hidden blueberries. Central dark looks one. I'll give top 25 8, left 20 6, center 25 8, right 20 6, bottom left 30 10, bottom right 25 8. Blueberries 2g 1 each. JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"strawberry piece\",\"grams\":25,\"kcal\":8},{\"name\":\"strawberry piece\",\"grams\":20,\"kcal\":6},{\"name\":\"strawberry piece\",\"grams\":25,\"kcal\":8},{\"name\":\"strawberry piece\",\"grams\":20,\"kcal\":6},{\"name\":\"strawberry piece\",\"grams\":30,\"kcal\":10},{\"name\":\"strawberry piece\",\"grams\":25,\"kcal\":8},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e2ac74948f76f392404c",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 594,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 594,
+      "output_tokens_details": {
+        "thinking_tokens": 410
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1201
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:45:00+00:00"
+}

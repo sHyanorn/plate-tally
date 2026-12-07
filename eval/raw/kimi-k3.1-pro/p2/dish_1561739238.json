@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561739238",
+  "elapsed_s": 26.345,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "01a3f22ea7c045147ceb5ab15c1ed9fc33618835cf5bd295cec8c98d0161df92",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "01a3f22ea7c045147ceb5ab15c1ed9fc33618835cf5bd295cec8c98d0161df92",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze image. Should list foods visible. Plate white: feta cheese crumbles/chunks upper left, hash browns? shredded potatoes, black olives? One small black round olive on feta. Roasted sweet potato chunks bottom center, raspberries, blackberries. I'll estimate grams kcal. Output exactly JSON. Should think quantities. Feta perhaps 60 g 160 kcal. Hash browns 45 g 100. Black olive 4g 5. Sweet potatoes 100 g 110? Roasted maybe oil, 120. Raspberries 35g 18. Blackberries 25g 11. Perhaps distinguish foods. Ensure at most 20. Use plausible. Photo plate perhaps feta ~70g, sauerkraut? Shredded food appears hash browns (breakfast potatoes) likely. I'll inspect: white irregular chunks upper left feta. Pale shredded crispy hash brown ~40g. Orange sweet potatoes 90g. Raspberries maybe 5, blackberries 2. Could be strawberry? no. Respond concise JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"feta cheese\",\"grams\":65,\"kcal\":172},{\"name\":\"hash brown potatoes\",\"grams\":45,\"kcal\":110},{\"name\":\"black olive\",\"grams\":4,\"kcal\":5},{\"name\":\"roasted sweet potato\",\"grams\":95,\"kcal\":105},{\"name\":\"raspberries\",\"grams\":35,\"kcal\":18},{\"name\":\"blackberries\",\"grams\":25,\"kcal\":11}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ec381d49770991e5eb53",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 322,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 322,
+      "output_tokens_details": {
+        "thinking_tokens": 217
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 929
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:25:56+00:00"
+}

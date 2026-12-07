@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565123881",
+  "elapsed_s": 23.452,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "db94bb191f94aa57f7a4b5a6e496d4e074668765a2137f73641e6f1f3b1c5bfc",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "db94bb191f94aa57f7a4b5a6e496d4e074668765a2137f73641e6f1f3b1c5bfc",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. I'll list every visible food item at most 20 items, with weights and kcal. I'll use only JSON. Plate rotated. Foods: large salad appears broccoli cauliflower perhaps creamy Caesar? Should identify individual? Could call broccoli and cauliflower salad with creamy dressing 300g 350kcal. Pizza slice ~100g 250. Meat slices roast beef ~90g 160, on bread? Right side brown meat and green perhaps open sandwich? Zucchini yellow squash cooked ~100g 50. Kimi will estimate visually.\n\nSalad big pile ~300 g. Ingredients broccoli, cauliflower, lettuce? Looks creamy broccoli cauliflower salad. 300g 330 kcal. Pizza small rectangular slice cheese ~90g 240. Roast beef ~90g 160. Zucchini ~90g 45. There seems green base under meat likely bread? A slice dark bread ~50g 120, with roast beef. Should include bread. At bottom/right zucchini and yellow squash. Could separately zucchini 60g 20 and yellow squash 50g 20. Total plausible. Salad perhaps 280g 350. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Creamy broccoli and cauliflower salad\",\"grams\":300,\"kcal\":360},{\"name\":\"Cheese pizza slice\",\"grams\":90,\"kcal\":240},{\"name\":\"Roast beef slices\",\"grams\":85,\"kcal\":150},{\"name\":\"Bread under roast beef\",\"grams\":45,\"kcal\":115},{\"name\":\"Cooked zucchini\",\"grams\":65,\"kcal\":25},{\"name\":\"Cooked yellow squash\",\"grams\":55,\"kcal\":25}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f59dc291574f7187011b",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 352,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 352,
+      "output_tokens_details": {
+        "thinking_tokens": 236
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 959
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:06:14+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566589967",
+  "elapsed_s": 15.442,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9d5c7f22de72ccc27eb65698141a3fc6877bba1055d234d2e39c884edf0faee1",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9d5c7f22de72ccc27eb65698141a3fc6877bba1055d234d2e39c884edf0faee1",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll respond JSON only. Should inspect image. White plate two mounds. Left appears cabbage slaw / pasta? Right brown rice/grain stir-fry. Should list every visible food at most20, estimate weights kcal. Could group prepared foods. Make it sensible. Image 640x480. Left looks creamy coleslaw with shredded cabbage, carrots, red cabbage, maybe chicken strips? Right rice jambalaya? Brown rice with vegetables. Should identify. Typical cafeteria plate perhaps cabbage salad and lentil/rice dish. Could list coleslaw 140g 180 kcal, rice vegetable pilaf 220g 330. But total seems large? Portion right ~180g, left ~100g. I should estimate.\n\nI'll examine mental visual: left long pale shreds perhaps cabbage, apple? Purple onion, carrot, green. Cream dressing. Right appears reddish brown sticky grain with green herbs, visible rice. So items: coleslaw 120g 170 kcal; vegetable fried rice 200g 320 kcal. JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"creamy cabbage and carrot coleslaw\",\"grams\":120,\"kcal\":170},{\"name\":\"vegetable fried rice\",\"grams\":200,\"kcal\":320}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f8b24e3ee258ce431067",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 273,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 273,
+      "output_tokens_details": {
+        "thinking_tokens": 219
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 880
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:19:25+00:00"
+}

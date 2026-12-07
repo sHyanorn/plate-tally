@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561739212",
+  "elapsed_s": 23.439,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f307d5cfd5adfe7e73549ba497ff7f4642e382913011ad7662aa5b473dc517d9",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f307d5cfd5adfe7e73549ba497ff7f4642e382913011ad7662aa5b473dc517d9",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image. I'll output JSON only. Should list visible foods. Plate has white chunks likely egg whites? Could be mozzarella? Sweet potato cubes, raspberries, blackberries, one blueberry perhaps. I'll estimate weights/calories. White food appears hard-boiled egg whites, maybe egg salad? There are big white irregular chunks and some yellow? Top white area looks sliced hard boiled eggs, no visible yolk. Could be mozzarella cheese? Cafeteria plate often breakfast with egg whites, sweet potato, berries. Should estimate egg whites 85g 44 kcal. Sweet potatoes 130g 112 kcal. Raspberries 35g 18. Blackberries 2, 20g 9. Blueberry single 2g 1. Could white be feta cheese? It is soft crumbled white, with sheen. Looking closely, large pieces look hard boiled egg white. Calories ~45. Sweet potato ~120. I'll respond with aggregated visible foods at most 20. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"egg whites\",\"grams\":85,\"kcal\":44},{\"name\":\"roasted sweet potato\",\"grams\":130,\"kcal\":117},{\"name\":\"raspberries\",\"grams\":35,\"kcal\":18},{\"name\":\"blackberries\",\"grams\":25,\"kcal\":11},{\"name\":\"blueberry\",\"grams\":2,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ec1ed8ff0c44a9fb916f",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 294,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 294,
+      "output_tokens_details": {
+        "thinking_tokens": 205
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 901
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:25:33+00:00"
+}

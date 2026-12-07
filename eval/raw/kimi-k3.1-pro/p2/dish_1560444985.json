@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560444985",
+  "elapsed_s": 34.059,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "c9df126ef667f65c2275ff83ad1b116b61ee7500466ecbbe53747627699b9d57",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "c9df126ef667f65c2275ff83ad1b116b61ee7500466ecbbe53747627699b9d57",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image, list foods visible and estimates. JSON only is required. Plate breakfast: scrambled eggs, pineapple chunks, watermelon cubes, honeydew melon, cucumber/zucchini? Mixed sauteed vegetables: cucumber, carrots, leafy greens, tomatoes? I'll estimate the portions. I'll mention every visible food item at most 20. Could list scrambled eggs ~70g 110 kcal, pineapple 70g 35, watermelon 160g 48, honeydew 70g 25, mixed cooked vegetables 140g 90. User expects foods individually, possibly zucchini/cucumber, carrots, tomatoes, leafy greens. Image: left pile cucumbers (light green slices) ~60, shredded carrots ~25, leafy greens ~25, roasted tomatoes/red peppers ~50. There appears brown meat? Could be roasted veggies. I'll be reasonable.\n\nI'll parse image geometry. Scrambled eggs top center 80g. Pineapple top right 70. Watermelon central 170. Honeydew 60. Sauteed vegetable medley 150 includes zucchini, carrots, spinach, tomato. Estimate kcal individually with oil maybe. I can just list each. 8 items. Eggs 75g 115. Pineapple 75g 38. Watermelon 170g 51. Honeydew 75g 27. Zucchini/cucumber 60g 15. Carrot 30g 15. Cooked leafy greens 30g 20. Tomato/red pepper 50g 25. Totals 366. Fine. Only JSON is required.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"scrambled eggs\",\"grams\":75,\"kcal\":115},{\"name\":\"pineapple chunks\",\"grams\":75,\"kcal\":38},{\"name\":\"watermelon cubes\",\"grams\":170,\"kcal\":51},{\"name\":\"honeydew melon\",\"grams\":75,\"kcal\":27},{\"name\":\"cooked zucchini\",\"grams\":60,\"kcal\":20},{\"name\":\"shredded carrots\",\"grams\":30,\"kcal\":15},{\"name\":\"cooked leafy greens\",\"grams\":30,\"kcal\":20},{\"name\":\"cooked tomatoes and red peppers\",\"grams\":50,\"kcal\":30}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e6626643293f5e58e927",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 469,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 469,
+      "output_tokens_details": {
+        "thinking_tokens": 325
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1076
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:00:57+00:00"
+}

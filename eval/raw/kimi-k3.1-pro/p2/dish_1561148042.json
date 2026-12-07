@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561148042",
+  "elapsed_s": 40.257,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d4dbb79518ee8f09463198e72fd193de97d7546e3501b89965a86e5815ed36b1",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d4dbb79518ee8f09463198e72fd193de97d7546e3501b89965a86e5815ed36b1",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image. Plate foods: green beans, two meat? Looks like meatloaf/chicken with sauce? Pizza slice, salad, cooked zucchini/cucumber chunks, dark green pepper? Should enumerate visible food at most 20, estimating weight and kcal. The response should be JSON only. Should accurately identify the items.\n\nImage 640x480. White plate rotated overhead. Green beans pile ~90g 40 kcal. Meat: two chunks likely meatloaf? Beige with mushroom sauce. Perhaps chicken? Looks like stuffing? I can label \"meatloaf with gravy\" ~140g 280 kcal. Pizza rectangular ~120g 280 kcal. Mixed green salad ~70g 25 kcal. Zucchini cooked two yellow-green pieces ~70g 25 kcal. Dark green vegetables at top right likely green bell pepper pieces? Looks like 2 large cooked green pepper chunks 70g 20. There is leafy stuff behind salad maybe same. Could combine cooked zucchini and green bell peppers.\n\nKeep the items list focused. I'll estimate visible pizza 100g 270, meat 150g 300, beans 90g 35, salad 70g 30, zucchini 60g 20, green pepper 80g 25. Perhaps salad has shredded carrots negligible. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"green beans\",\"grams\":90,\"kcal\":40},{\"name\":\"meatloaf with gravy\",\"grams\":150,\"kcal\":300},{\"name\":\"cheese pizza\",\"grams\":110,\"kcal\":290},{\"name\":\"mixed green salad with shredded carrots\",\"grams\":75,\"kcal\":35},{\"name\":\"cooked zucchini\",\"grams\":65,\"kcal\":20},{\"name\":\"cooked green bell pepper\",\"grams\":75,\"kcal\":25}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2517e5506734790ecc927",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 387,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 387,
+      "output_tokens_details": {
+        "thinking_tokens": 273
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 994
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:12:11+00:00"
+}

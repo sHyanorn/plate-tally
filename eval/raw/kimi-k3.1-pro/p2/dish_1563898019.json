@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563898019",
+  "elapsed_s": 15.068,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "3eaeb4d810d4185a65b4fb4654f40fbe76a3f06af09917960a140dcb0f544ba8",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "3eaeb4d810d4185a65b4fb4654f40fbe76a3f06af09917960a140dcb0f544ba8",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image. Plate scrambled eggs, bacon strip, gray bread? Looks like possibly biscuit with gravy? Right item slice bread perhaps blue corn? Required: an estimate. I'll output JSON only. I should estimate weight kcal. Scrambled eggs ~100g 155 kcal, bacon 15g 80, bread perhaps 60g 160. Gray item appears slice of bread perhaps blue bread? Could be sausage? It has porous bread texture and crust brown right. I'll name it whole wheat bread. Weight 60g kcal 150. Eggs look 2 eggs ~100g 150. Bacon 12g 65. I'll respond.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"scrambled eggs\",\"grams\":100,\"kcal\":155},{\"name\":\"bacon\",\"grams\":15,\"kcal\":80},{\"name\":\"bread slice\",\"grams\":60,\"kcal\":150}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f21f90b120a310f5339d",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 195,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 195,
+      "output_tokens_details": {
+        "thinking_tokens": 135
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 802
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:51:18+00:00"
+}

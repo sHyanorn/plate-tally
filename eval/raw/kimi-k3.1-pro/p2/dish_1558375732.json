@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558375732",
+  "elapsed_s": 67.61,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "6d08ce05ecb1f044d198ccb1d001c8dcfac0677cfc92e65431ab95a0fcd3d110",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "6d08ce05ecb1f044d198ccb1d001c8dcfac0677cfc92e65431ab95a0fcd3d110",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect image grapes plate. Should list every visible food at most 20 items. Likely each grape individually? Should count visible 13? I'll enumerate. Overhead white plate grapes. Coordinates:\n1 dark red grape at (316,195)\n2 yellow green at (344,220)\n3 red at (397,187)\n4 red/orange at (425,203)\n5 red at (381,216)\n6 red at (419,236)\n7 red at (304,230)\n8 red at (337,259)\n9 red at (308,277)\n10 dark at (332,306)\n11 red at (410,274)\n12 red at (439,271)\nTotal 12. Could be grapes ~5g each kcal 3.45. Typical grape 5g, 3 kcal. Green perhaps 7g 5 kcal. I'll provide JSON only. Estimate 6g each 4 kcal. Large grapes image. Usually tasks expect aggregated? \"List every visible food\" could one item grapes total 72g 50 kcal. But at most 20 items implies identify individual visible food items. Prior style likely output individual grape. I'll do 12. Dark smaller bottom 4g 3. Others 6g 4. Green 7g 5. Sum 69g 48. Use name red grapes? Each \"red grape\".",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"red grape\",\"grams\":6,\"kcal\":4},{\"name\":\"green grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":6,\"kcal\":4},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":6,\"kcal\":4},{\"name\":\"red grape\",\"grams\":4,\"kcal\":3},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16db51d6e3d4b2b79a4ede",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 478,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 478,
+      "output_tokens_details": {
+        "thinking_tokens": 292
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1085
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:13:20+00:00"
+}

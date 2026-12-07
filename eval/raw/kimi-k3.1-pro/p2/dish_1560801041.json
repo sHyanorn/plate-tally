@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560801041",
+  "elapsed_s": 51.755,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7b9a82e5588b9a066041301c0d40293e793f80a926442a409049f5e23ba8c4e5",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7b9a82e5588b9a066041301c0d40293e793f80a926442a409049f5e23ba8c4e5",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should analyze image. I'll list foods estimates. Plate overhead: cauliflower potato salad? Top looks cauliflower and perhaps potatoes creamy. Grain crumbles brown likely ground meat? Salad greens spinach/chard, grilled chicken strips, dark beet? Brown meat tuna? Should identify visible distinct foods max20. I should estimate weights kcal reasonable. Only JSON.\n\nI'll inspect mentally: white square plate. Upper left/top cauliflower florets creamy perhaps potato salad. Grain-like tan mound central could cooked quinoa? Looks bulgur? Brown crumbles on cauliflower, entire central. Chicken strips top right. Dark purple rectangular beet? Right bottom brown chunks perhaps roast beef/tuna. Greens. Perhaps nuts. Should list every visible food. I can name \"cauliflower\", \"creamy dressing\", \"cooked grain (bulgur)\", \"grilled chicken\", \"mixed leafy greens\", \"beet\", \"cooked beef\". Estimates total ~500g. Cauliflower 130g 35, dressing 25g 90, bulgur 120g 100, chicken 70g 115, greens 70g 20, beet 45g 20, beef 80g 160. Could dark item be seaweed? Looks dark brown square, likely beetroot. Food photo perhaps cafeteria healthy plate. Right meat looks tuna steak. Top chicken looks grilled turkey. Grain looks ground nuts? Central coarse tan granular like cooked quinoa, scattered on salad. Use \"cooked quinoa\" 100g 120. Cauliflower seems potato chunks? Top is clearly cauliflower. Bottom left yellow pieces potato? Could potato salad with cauliflower. Should not overthink. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cauliflower\",\"grams\":140,\"kcal\":35},{\"name\":\"creamy dressing\",\"grams\":25,\"kcal\":90},{\"name\":\"cooked quinoa\",\"grams\":110,\"kcal\":132},{\"name\":\"grilled chicken\",\"grams\":65,\"kcal\":107},{\"name\":\"mixed leafy greens\",\"grams\":70,\"kcal\":18},{\"name\":\"beetroot\",\"grams\":45,\"kcal\":19},{\"name\":\"cooked beef\",\"grams\":75,\"kcal\":150}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e8185b7e1fe1305fe9dd",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 460,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 460,
+      "output_tokens_details": {
+        "thinking_tokens": 339
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1067
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:08:00+00:00"
+}

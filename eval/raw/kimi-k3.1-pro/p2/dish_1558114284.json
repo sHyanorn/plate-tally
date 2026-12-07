@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558114284",
+  "elapsed_s": 63.771,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "8764d95c1d435e604bbbd9f3695cc82e21b04289765f63dccb83a63dbb24fa2a",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "8764d95c1d435e604bbbd9f3695cc82e21b04289765f63dccb83a63dbb24fa2a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image and list visible foods with estimated grams kcal. Only JSON. Plate apple, cantaloupe chunks, grapes. Could group foods or individual visible? \"every visible food ... at most 20 items\" likely item categories. Apple ~180g 95 kcal. Cantaloupe ~180g 61 kcal. Red grapes ~150g 104 kcal. Green grape one ~5g 3. I'll estimate. Image apple medium ~180g. Melon pieces ~170. Grapes around 20 red, each 5g =100, kcal69. One green 5g 3. Could list red grapes 120g 83. I'll count 20: apple, cantaloupe chunks, red grapes, green grape. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"apple\",\"grams\":180,\"kcal\":94},{\"name\":\"cantaloupe chunks\",\"grams\":180,\"kcal\":61},{\"name\":\"red grapes\",\"grams\":120,\"kcal\":83},{\"name\":\"green grape\",\"grams\":5,\"kcal\":3}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16da585b1bc44528408556",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 237,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 237,
+      "output_tokens_details": {
+        "thinking_tokens": 162
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 844
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:09:04+00:00"
+}

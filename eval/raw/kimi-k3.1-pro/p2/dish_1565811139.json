@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565811139",
+  "elapsed_s": 28.363,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "380e29ea308b6d9bb45597ffb49781b87ff6dded4daeb9f0a59a1d6916a3e7fe",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "380e29ea308b6d9bb45597ffb49781b87ff6dded4daeb9f0a59a1d6916a3e7fe",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image plate salad. The task is to list every visible food at most 20 items, with estimated weight and calories. A JSON response is required. Identify spinach leaves, shredded carrot, broccoli florets, crumbled white cheese likely feta, diced chicken? There are white cubes irregular. Could be chicken breast and feta. I'll estimate portions. Image plate ~25 cm. Food: baby spinach ~35g 8 kcal, shredded carrot 45g 18, broccoli 100g 34, feta 45g 119, cooked chicken 60g 99? Salad looks white chunks a lot, perhaps tofu? Should infer. Visible large white crumbles and cubes. Could be salad with spinach broccoli carrots chicken feta. Estimate chicken 70g 116, feta 35g 93. Broccoli 90 31. Total ~295. Avoid dressing if it is not visible. Respond JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"baby spinach\",\"grams\":35,\"kcal\":8},{\"name\":\"shredded carrots\",\"grams\":45,\"kcal\":18},{\"name\":\"broccoli florets\",\"grams\":100,\"kcal\":34},{\"name\":\"cooked chicken breast\",\"grams\":70,\"kcal\":116},{\"name\":\"feta cheese\",\"grams\":40,\"kcal\":106}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f673ce4c533f478be5fe",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 282,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 282,
+      "output_tokens_details": {
+        "thinking_tokens": 188
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 889
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:09:46+00:00"
+}

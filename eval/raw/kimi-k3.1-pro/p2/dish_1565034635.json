@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565034635",
+  "elapsed_s": 22.414,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "574e4fde66c58624d565c8bcd153ea6494fe22cd4fec9457061f46657c30a53f",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "574e4fde66c58624d565c8bcd153ea6494fe22cd4fec9457061f46657c30a53f",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to inspect the image. Plate leafy salad with greens, perhaps carrot pieces, crouton? I'll list every visible food at most 20, weights kcal. Required: JSON only. Estimate mixed leafy greens 90g 25 kcal, carrot 15g 6, croutons 5g 20? Visible orange bits likely carrots. Dark purple leaves included greens. I'll avoid an item for each leaf. Could list mixed salad greens 100g 30, carrot 15g 6, crouton 3g 12. Image small. Food looks salad, greens perhaps spinach and lettuce. Orange small chunks and brown crouton. Reasonable.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed salad greens\",\"grams\":90,\"kcal\":25},{\"name\":\"carrot pieces\",\"grams\":15,\"kcal\":6},{\"name\":\"croutons\",\"grams\":4,\"kcal\":16}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f4c9df893711fdd62e69",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 205,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 205,
+      "output_tokens_details": {
+        "thinking_tokens": 142
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 812
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:02:42+00:00"
+}

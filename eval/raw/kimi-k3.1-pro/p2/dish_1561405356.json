@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561405356",
+  "elapsed_s": 31.343,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "e455626beaa3eede73108e4266c3452286221519c9567940a55877abf532de47",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "e455626beaa3eede73108e4266c3452286221519c9567940a55877abf532de47",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect image. Plate with sliced chicken? Some main protein central, perhaps sliced chicken breast with sauce, broccoli two florets, arugula garnish. I'll output JSON only. Estimate weights calories. Central chicken ~120g 200 kcal, broccoli 100g 35, arugula 5g 1, sauce perhaps 15g 25. Should list every visible food. Could name chicken breast with sauce separate? Image central looks perhaps sliced pork loin with creamy sauce? Looks chicken. At most 20. I'll give reasonable: roasted chicken breast 120 198; broccoli 90 31; arugula 5 1; creamy sauce 15 30. Sauce not clearly visible? Brown seasoning. Could include sauce. JSON exact.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"sliced roasted chicken breast\",\"grams\":120,\"kcal\":198},{\"name\":\"broccoli florets\",\"grams\":90,\"kcal\":31},{\"name\":\"arugula leaves\",\"grams\":5,\"kcal\":1},{\"name\":\"savory sauce\",\"grams\":15,\"kcal\":30}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e96a95733dcfc7594327",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 242,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 242,
+      "output_tokens_details": {
+        "thinking_tokens": 158
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 849
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:13:57+00:00"
+}

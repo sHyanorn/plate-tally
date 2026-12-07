@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563221157",
+  "elapsed_s": 26.182,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "4b8ca73536b643b7cb0f6a080a83cc6d800eacbe2893e206701c833c6c786ca0",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "4b8ca73536b643b7cb0f6a080a83cc6d800eacbe2893e206701c833c6c786ca0",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect image. I'll produce JSON with only items. Estimate every visible food on plate at most20. Salad broccoli, leafy greens spinach, lettuce, cauliflower, meat likely pork/turkey, some shredded carrots, corn, perhaps beans, crispy strip. I'll include weights and kcals. Should assess portions. Plate approx salad 200g broccoli 120g, meat 130g, mixed veg. Visible food: broccoli ~120g 41 kcal; cooked sliced pork ~140g 280 kcal; spinach ~35g 8; lettuce/cabbage ~80g 14; cauliflower ~35g 9; carrots ~10g4; corn ~5g5; kidney beans ~8g10; crispy fried strip ~15g60. Salad dressing? none visible. Could simplify foods. JSON exact is required.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"broccoli\",\"grams\":120,\"kcal\":41},{\"name\":\"sliced cooked pork\",\"grams\":140,\"kcal\":280},{\"name\":\"spinach leaves\",\"grams\":35,\"kcal\":8},{\"name\":\"lettuce and cabbage salad\",\"grams\":80,\"kcal\":14},{\"name\":\"cauliflower\",\"grams\":35,\"kcal\":9},{\"name\":\"shredded carrot\",\"grams\":10,\"kcal\":4},{\"name\":\"corn kernels\",\"grams\":5,\"kcal\":5},{\"name\":\"kidney beans\",\"grams\":8,\"kcal\":10},{\"name\":\"crispy fried strip\",\"grams\":15,\"kcal\":60}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f061214d89c661ee0d67",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 326,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 326,
+      "output_tokens_details": {
+        "thinking_tokens": 172
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 933
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:43:41+00:00"
+}

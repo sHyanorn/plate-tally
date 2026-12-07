@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566849987",
+  "elapsed_s": 9.813,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "ab7949112cad2644fb4c2b05608f0b41be6fad3191327514a1226cea6d32e447",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "ab7949112cad2644fb4c2b05608f0b41be6fad3191327514a1226cea6d32e447",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect the image: bowl with diced chicken, shredded carrots, red onion, cherry tomatoes. I'll estimate grams kcal. Required: only a JSON object, exact. Estimate chicken 200? Image bowl full perhaps 180 g cooked chicken ~300 kcal. Carrot 40g 16. Tomatoes 100g 18. Onion 15g 6. Ensure every visible food. Could be bread? White chunks chicken definitely. Diced cooked chicken. At most 20. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked chicken breast, diced\",\"grams\":180,\"kcal\":297},{\"name\":\"cherry tomatoes\",\"grams\":100,\"kcal\":18},{\"name\":\"shredded carrots\",\"grams\":40,\"kcal\":16},{\"name\":\"red onion slices\",\"grams\":15,\"kcal\":6}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f9466e87a309cdf1b0e6",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 185,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 185,
+      "output_tokens_details": {
+        "thinking_tokens": 105
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 792
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:21:52+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565898193",
+  "elapsed_s": 28.623,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9253be23652ca6461c5ec29c31fb2d64980b127cf7af0125853a963c01c4b8f9",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9253be23652ca6461c5ec29c31fb2d64980b127cf7af0125853a963c01c4b8f9",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image and produce only JSON. I'll list every visible food, weight grams and kcal. Plate green beans, salad mixed greens, some kind chicken? Top right perhaps baked white fish/chicken with sauce. Should inspect. Image 640x480 overhead. Green beans pile ~150g. Chicken/fish top looks pale rectangular flaky perhaps baked fish, with small heap tuna? Should identify carefully. White plate. Top portion: a pale beige fillet likely chicken breast with creamy sauce? Salad includes mixed greens lettuce spinach arugula, small white bits perhaps feta cheese. Bottom white radish? Could be mushroom? I'll list the visible foods at most 20. Reasonable grouping: green beans 150g 47 kcal; grilled chicken breast 120g 198; mixed green salad 80g 20; creamy dressing 20g 70. But top looks fish. I'll assess visual: top right item beige yellow fillet, thick ~3 cm, broad; textured surface. At lower left of fillet, beige crumbly food like rice? Could be a piece of salmon? The food seems mashed potatoes? Top long object likely chicken in cream sauce, lower mound perhaps potato salad? Cafeteria plate standard: green beans, fish, lettuce. Could be a serving of cod. It has flaky white edge at top left and gold crust. Lower crumbles likely same fish. So estimate baked white fish 130g 170. Mixed salad 70g 20. Green beans 130g 40. Perhaps dressing 15g 60. Visible white feta chunks 15g 40. At bottom white bit is napkin? Looks white radish or endive. Could include as mixed greens.\n\nAvoid inventing the dressing if it's not visible. Better 3 items. User expects list every visible food, grouped. I can say green beans, baked white fish, mixed leafy salad. Estimates 140g 44 kcal, 130g 170, 70g 25. Are there croutons? no. Do JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"cooked green beans\", \"grams\": 140, \"kcal\": 44}, {\"name\": \"baked white fish\", \"grams\": 130, \"kcal\": 170}, {\"name\": \"mixed leafy green salad\", \"grams\": 70, \"kcal\": 25}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f7153c55b1f9aa0e5855",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 503,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 503,
+      "output_tokens_details": {
+        "thinking_tokens": 421
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1110
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:12:21+00:00"
+}

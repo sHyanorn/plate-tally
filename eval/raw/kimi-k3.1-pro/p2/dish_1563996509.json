@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563996509",
+  "elapsed_s": 18.163,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "0b63667857ca23483b7392a46f366759dc9624e2c125bd36c6e2a53d4a3e0a1e",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "0b63667857ca23483b7392a46f366759dc9624e2c125bd36c6e2a53d4a3e0a1e",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should respond JSON only. Should inspect plate. Arugula salad large, chicken slices, cauliflower, potatoes roasted. Could be salad leaves and some croutons? Should estimate weights kcal. Plate 640x480. Arugula perhaps 70g 18 kcal. Cooked chicken breast 110g 182. Cauliflower 90g 23. Roasted potatoes 70g 105. Perhaps visible orange croutons? Could include parmesan? I'll stick to every visible food, max 20. I'll estimate. Salad green looks arugula, some other baby leaves. Cauliflower pale 4 florets. Chicken 4 strips. Potato 2-3 pieces. There may be dressing oil. Can include olive oil dressing 10g 90? The task food estimation often list basic items. Better items arugula 60g 15, grilled chicken 100g 165, cauliflower 80g 20, roasted potatoes 60g 90. Total 290. Image chicken about 120g. Potato 60. Cauliflower 100. Arugula 70. I'll respond.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Arugula salad greens\",\"grams\":70,\"kcal\":18},{\"name\":\"Cooked chicken breast\",\"grams\":110,\"kcal\":182},{\"name\":\"Cauliflower florets\",\"grams\":90,\"kcal\":23},{\"name\":\"Roasted potatoes\",\"grams\":65,\"kcal\":98}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251a3ba5d7154953e863e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 318,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 318,
+      "output_tokens_details": {
+        "thinking_tokens": 234
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 925
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:53:24+00:00"
+}

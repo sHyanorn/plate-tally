@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563208439",
+  "elapsed_s": 13.155,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "634de38bbdfdc581e19c62626fd11e8bc70932045ace92c200a88427210aaa78",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "634de38bbdfdc581e19c62626fd11e8bc70932045ace92c200a88427210aaa78",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect the image. The output should be a JSON list of foods. Visible four small round items likely mini muffins? And strawberries. Should I count? Plate: 4 beige round items perhaps mini pancakes/muffins? The output should list every visible food, with a maximum of 20 items. Could group foods, perhaps 4 mini muffins weights each? Should estimate. Image: top right one, next left below one, next one at left lower, next lower left. They look mini muffins, perhaps banana muffins. Four mini muffins around 20-25g each. Strawberries pile ~8 berries. I can list \"mini muffin\" x4 25g 90 kcal each, strawberries group 180g 58 kcal. Accuracy is required. Visible red strawberries perhaps 6 large berries. Estimate 160g 51. Could be small cookies? The four round tan things are mini muffins. I can state \"mini muffin\". 20g 80 kcal. Total. I'll output only the JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mini muffin\",\"grams\":25,\"kcal\":90},{\"name\":\"mini muffin\",\"grams\":25,\"kcal\":90},{\"name\":\"mini muffin\",\"grams\":25,\"kcal\":90},{\"name\":\"mini muffin\",\"grams\":25,\"kcal\":90},{\"name\":\"strawberries\",\"grams\":180,\"kcal\":58}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2519815b9701eb252ace2",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 298,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 298,
+      "output_tokens_details": {
+        "thinking_tokens": 210
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 905
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:40:45+00:00"
+}

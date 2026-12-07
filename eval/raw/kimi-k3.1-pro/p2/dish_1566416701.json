@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566416701",
+  "elapsed_s": 10.349,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "bd22f3f161d85a740a0489d61651d04a4f8dd012955138ba8e67079c2d667cdc",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "bd22f3f161d85a740a0489d61651d04a4f8dd012955138ba8e67079c2d667cdc",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image. I'll output only JSON. Should list visible food on plate at most 20 items estimate weight kcal. Plate leftover food looks perhaps fish/chicken and leafy greens and rice? Should inspect mentally. White plate center food scraps beige chunks, green leaves. Likely cafeteria meal. Should identify visible foods. Could be fish with spinach? Looking central pile beige shredded meat, green cabbage, rice grains? Should provide items perhaps cooked fish 80g 140 kcal, cooked spinach 35g 15, white rice 20g 26. Right isolated mound looks rice/fish mix 20g. Should not overclaim. Could list mixed fish and vegetables as single \"cooked fish and leafy greens\" but request every visible food. Better \"cooked fish\" 90g 160, \"cooked leafy greens\" 40g 25, \"cooked rice\" 25g 33. Image central perhaps chicken and cabbage. I'll scrutinize. Central texture chunks off-white with dark skin, rice grain-like. Green dark strips. This could leftover chicken adobo with kangkong. Mound right brown rice-like, perhaps fish. Plate food total ~150g. I'll use \"cooked chicken\", \"cooked leafy greens\", \"cooked rice\". Calories chicken 90g 160, greens 35g 20, rice 25g 33. JSON only.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked chicken\",\"grams\":85,\"kcal\":145},{\"name\":\"cooked leafy greens\",\"grams\":35,\"kcal\":20},{\"name\":\"cooked rice\",\"grams\":25,\"kcal\":33}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f812a4e10e6b5c806dcc",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 349,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 349,
+      "output_tokens_details": {
+        "thinking_tokens": 287
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 956
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:16:46+00:00"
+}

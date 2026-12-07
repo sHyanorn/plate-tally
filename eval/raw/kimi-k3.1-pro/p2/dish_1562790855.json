@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562790855",
+  "elapsed_s": 20.872,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "75bfb058523918424f558f557b263804c2a294293881fa728b11082d6b390dd4",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "75bfb058523918424f558f557b263804c2a294293881fa728b11082d6b390dd4",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to analyze the image. I'll list visible foods and estimated grams/kcal. Required: JSON only. Plate appears salad? Left grilled chicken? I'll inspect. White plate overhead. Food looks mashed/scrambled? Right fried rice or stuffing with spinach, perhaps two portions of same dish. Center-left perhaps salmon? Should identify every visible food. Image low res. Plate 640x480. Left tan chunky food with dark bits, perhaps baked potato? Right brown crumbly casserole with greens. Spinach leaves bottom. Could be chicken salad and quinoa? Should decide likely cafeteria plate: grilled chicken breast with stuffing? Sweet potato? Perhaps food is scrambled tofu? I should provide items separate: cooked chicken breast 140g 231 kcal; grain and vegetable pilaf 200g 300; fresh spinach 30g 7. But visible right has brown rice or lentils. Left looks chicken with sauce. Could list \"grilled chicken breast\", \"rice and vegetable pilaf\", \"spinach leaves\". Make the total plausible. Left shape looks chicken pieces perhaps turkey. Right possibly bread stuffing. If it's fried rice with mushrooms and spinach. I can name \"rice, mushroom and spinach pilaf\". Weights kcal. Left 150 g at 250. Right 220g 330. Spinach 25g 6. I'll keep everything visible, max 20. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cooked chicken breast\",\"grams\":140,\"kcal\":231},{\"name\":\"rice, mushroom and spinach pilaf\",\"grams\":220,\"kcal\":330},{\"name\":\"fresh spinach leaves\",\"grams\":25,\"kcal\":6}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ef51b3fa453d8ede2396",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 349,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 349,
+      "output_tokens_details": {
+        "thinking_tokens": 283
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 956
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:39:16+00:00"
+}

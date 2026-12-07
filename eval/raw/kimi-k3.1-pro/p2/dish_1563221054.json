@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563221054",
+  "elapsed_s": 24.361,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "c9c2d2e5d63de8d37ba73eceacf22153fbc303b002e01e26c10153d9de4d4cca",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "c9c2d2e5d63de8d37ba73eceacf22153fbc303b002e01e26c10153d9de4d4cca",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image, then output only JSON items. Estimate foods. Plate salad mixed greens spinach lettuce, shredded carrots, croutons? Meat grilled chicken chunks perhaps tuna? There is breadstick/pizza strip bottom. Should identify visible items and weights and calories. I should list every visible food max20. Image plate with salad center-left, chicken right. Yellow bell pepper? Dressing? A piece of bread crust bottom. Perhaps salad: spinach ~25g 6 kcal, lettuce/cabbage 15g 3, shredded carrot 5g 2, grilled chicken 100g 165, crouton 10g 45, breadstick 15g 50, olive oil dressing 5g45. Yellow at right is corn kernel? Small yellow bit right likely bell pepper. Yellow crinkly top appears crouton? I'll consider typical cafeteria plate: spinach salad, chicken. Salad contains romaine, shredded carrots, red kidney bean at bottom, crouton. Bread pizza crust. I can provide plausible. Ensure numeric.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Grilled chicken pieces\",\"grams\":110,\"kcal\":182},{\"name\":\"Spinach leaves\",\"grams\":30,\"kcal\":7},{\"name\":\"Mixed lettuce\",\"grams\":20,\"kcal\":3},{\"name\":\"Shredded carrots\",\"grams\":8,\"kcal\":3},{\"name\":\"Croutons\",\"grams\":12,\"kcal\":49},{\"name\":\"Kidney bean\",\"grams\":3,\"kcal\":4},{\"name\":\"Breadstick\",\"grams\":18,\"kcal\":58},{\"name\":\"Salad dressing\",\"grams\":8,\"kcal\":48}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2519a14557c90a3f2fcd0",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 351,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 351,
+      "output_tokens_details": {
+        "thinking_tokens": 214
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 958
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:42:48+00:00"
+}

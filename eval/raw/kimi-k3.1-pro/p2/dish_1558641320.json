@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558641320",
+  "elapsed_s": 44.726,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f7c3f0fc45767264dfec06617379e8848db59b5fc9c8c123e40b1a37bfc34179",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f7c3f0fc45767264dfec06617379e8848db59b5fc9c8c123e40b1a37bfc34179",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to analyze image and output JSON only. I'll list every visible food on plate at most 20. Apple, carrot slices, corn cob two pieces, cherry tomatoes 8? Should estimate weight and kcal each. Could group foods? \"every visible food\" items can be e.g. apple 150g 78, carrot slices 70g 29, corn 2 pieces 100g 96, cherry tomatoes 8 100g 18. Better individual visible items? Likely item categories accepted. I should accurately count tomatoes: one near carrot (449,230), one 385,278, then 276,330, 335,318, 399,327, 452,324, 365,363, 440,365 = 8. Carrots about 80g. Corn rounds 2, edible maybe 90g. Apple 150g. Output only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Apple\",\"grams\":150,\"kcal\":78},{\"name\":\"Sliced carrots\",\"grams\":75,\"kcal\":31},{\"name\":\"Corn on the cob, 2 pieces\",\"grams\":100,\"kcal\":96},{\"name\":\"Cherry tomatoes, 8 pieces\",\"grams\":100,\"kcal\":18}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e028992772178d4cbdef",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 274,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 274,
+      "output_tokens_details": {
+        "thinking_tokens": 189
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 881
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:34:15+00:00"
+}

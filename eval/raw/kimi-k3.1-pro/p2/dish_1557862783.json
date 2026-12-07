@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1557862783",
+  "elapsed_s": 49.705,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "ee5cea71bf9ca69cf3af9d66d753a93f52e0569ab31dd0ace49050f7488ea7e3",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "ee5cea71bf9ca69cf3af9d66d753a93f52e0569ab31dd0ace49050f7488ea7e3",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll respond JSON only. Should inspect image. Plate with roast beef slices top, mashed potatoes? Cauliflower? Bottom turkey/chicken with gravy, stuffing? Should identify visible foods and estimate weights/kcal. Likely roast beef ~120g 250 kcal, mashed potatoes 140g 160 kcal, turkey 80g 120 kcal, gravy 40g 35 kcal. Image: top red meat. Middle looks mashed potatoes/cauliflower. Bottom cubes light meat. Could be roast beef, mashed potatoes, turkey, gravy. Perhaps cauliflower specifically? White chunky side appears mashed potatoes. I'll respond concise.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roast beef\",\"grams\":120,\"kcal\":250},{\"name\":\"mashed potatoes\",\"grams\":150,\"kcal\":170},{\"name\":\"diced turkey\",\"grams\":80,\"kcal\":120},{\"name\":\"gravy\",\"grams\":40,\"kcal\":35}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25134b72c7023bce3700f",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 203,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 203,
+      "output_tokens_details": {
+        "thinking_tokens": 127
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 810
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T15:51:38+00:00"
+}

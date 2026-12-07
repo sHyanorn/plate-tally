@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566414291",
+  "elapsed_s": 21.796,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "ff7ad126f8906b59c7dfe6ac5b830dafd87c7384d9cd350339f8d138c7890a86",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "ff7ad126f8906b59c7dfe6ac5b830dafd87c7384d9cd350339f8d138c7890a86",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should respond with JSON only. Should inspect image. Plate visible roasted potato wedges, quinoa salad with red bell pepper, red onion, zucchini/yellow squash, perhaps couscous? Shredded cheese on top, lettuce perhaps. I'll list visible food items with weights and kcal estimates. At most 20. I can include roasted potato wedges 160g 260 kcal; quinoa vegetable salad 100g 140; red bell pepper 20g 6; red onion 10g 4; zucchini 30g 5; shredded cheddar 10g 40; mixed lettuce 10g 2. But avoid double counting if quinoa vegetable salad. I'll think about visible foods. Plate perhaps salad quinoa and vegetables plus roast potatoes and cheese. Quinoa ~60g cooked =72 kcal. Couscous? Image top left white grain spherical, looks couscous perhaps quinoa. Could label quinoa and roasted vegetable salad. User wants every visible food. Better granular items. Roasted potato wedges 170g 280. Cooked quinoa 60g 72. Roasted zucchini 35g 15. Roasted red bell pepper 25g 10. Red onion 12g 5. Shredded cheddar cheese 12g 48. Leafy lettuce 8g 1. Perhaps yellow squash 25g 8. Also eggplant? Dark vegetable near top. Could be roasted mixed vegetables. Keep concise. Only JSON is required.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Roasted potato wedges\",\"grams\":170,\"kcal\":280},{\"name\":\"Cooked quinoa\",\"grams\":60,\"kcal\":72},{\"name\":\"Roasted zucchini\",\"grams\":35,\"kcal\":15},{\"name\":\"Roasted yellow squash\",\"grams\":25,\"kcal\":10},{\"name\":\"Roasted red bell pepper\",\"grams\":25,\"kcal\":10},{\"name\":\"Red onion\",\"grams\":12,\"kcal\":5},{\"name\":\"Shredded cheddar cheese\",\"grams\":12,\"kcal\":48},{\"name\":\"Mixed lettuce\",\"grams\":8,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f7e760dae1c88b0e7b9c",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 439,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 439,
+      "output_tokens_details": {
+        "thinking_tokens": 297
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1046
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:16:01+00:00"
+}

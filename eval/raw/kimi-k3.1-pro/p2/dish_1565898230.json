@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565898230",
+  "elapsed_s": 19.901,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "3ed30be2497a77ce603354fbddb1784a987ef0e8e405c0ed3fbd16f6d6cec832",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "3ed30be2497a77ce603354fbddb1784a987ef0e8e405c0ed3fbd16f6d6cec832",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze image and list visible foods grams kcal. I'll output only JSON. Should infer plate rotated. Items: white omelet/egg white with herbs, quinoa or rice? green salad mixed leaves spinach lettuce, green beans, tuna? meat? I'll inspect visual mentally. Plate: white rectangular. Top left pale folded omelette ~100g. Next beige grain quinoa ~40g. Leafy salad ~60g. Green beans ~100g. Central/right seems tuna salad with tomatoes, perhaps cooked meat? Visible tuna flakes, brown chunks. I'll separate items: canned tuna ~70g, cherry tomatoes ~30g, possibly beef? The large brown bottom right looks tuna? Looks like meat stew or tuna with dressing. I should enumerate visible food at most 20. Can list prepared tuna salad 100g, green beans 90g, omelette 90g, mixed leafy greens 50g, quinoa 35g, cherry tomatoes 25g. Perhaps there is salmon? Central pink tuna definitely. Brown right might beef/meat. I'll estimate kcal: omelette 130, quinoa 45, greens 15, green beans 30, tuna 90, tomatoes 6, brown meat? Could combine tuna and meat 120g 190. A plausible answer is required. I'll output exact.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Egg white omelet with herbs\",\"grams\":90,\"kcal\":110},{\"name\":\"Cooked quinoa\",\"grams\":35,\"kcal\":42},{\"name\":\"Mixed leafy green salad\",\"grams\":55,\"kcal\":18},{\"name\":\"Cooked green beans\",\"grams\":95,\"kcal\":33},{\"name\":\"Tuna salad\",\"grams\":95,\"kcal\":150},{\"name\":\"Cherry tomatoes\",\"grams\":30,\"kcal\":6},{\"name\":\"Cooked beef\",\"grams\":55,\"kcal\":140}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f727d9668a37623ecadc",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 397,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 397,
+      "output_tokens_details": {
+        "thinking_tokens": 269
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1004
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:12:49+00:00"
+}

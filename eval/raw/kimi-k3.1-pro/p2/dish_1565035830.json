@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565035830",
+  "elapsed_s": 18.349,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d96bcb98516cd8eb94da5b5198197145cbe29c7f01d80901957b3677e4098bb4",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d96bcb98516cd8eb94da5b5198197145cbe29c7f01d80901957b3677e4098bb4",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi will respond with JSON only. Should inspect image. Plate foods: diced chicken breast, boiled cauliflower, cherry tomatoes, green bell pepper strips, red onion slices. Estimate weights calories. Plate size visual. Chicken ~140g? cauliflower ~100g, tomatoes ~70g, green pepper ~50g, onion ~50g. Calories chicken 231 (165/100), cauli 25, tomatoes 13, pepper 10, onion 20. I'll respond only JSON. Ensure every visible food. Could chicken 130g 215. Cauliflower 110g 28. Tomatoes 65g 12. Green bell pepper 45g 9. Red onion 45g 18. Fine.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"diced cooked chicken breast\",\"grams\":140,\"kcal\":231},{\"name\":\"boiled cauliflower\",\"grams\":110,\"kcal\":28},{\"name\":\"cherry tomatoes\",\"grams\":65,\"kcal\":12},{\"name\":\"green bell pepper strips\",\"grams\":45,\"kcal\":9},{\"name\":\"sliced red onion\",\"grams\":45,\"kcal\":18}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f5207d9848d3a5349a99",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 246,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 246,
+      "output_tokens_details": {
+        "thinking_tokens": 149
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 853
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:04:08+00:00"
+}

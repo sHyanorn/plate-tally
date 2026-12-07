@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560526447",
+  "elapsed_s": 42.194,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "b8dcd3f1123a96b92d065781c86656bfb7bc15251691cc0b6cd3947c343044c9",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "b8dcd3f1123a96b92d065781c86656bfb7bc15251691cc0b6cd3947c343044c9",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze the image. Plate small salad two portions? Green spinach leaves, mixed leafy greens, shredded carrot. I'll list every visible food at most 20. Could itemize spinach salad 70g 25? Mixed lettuce 70g 15, shredded carrots 10g 4. Perhaps dressing visible sheen, 5g 30. I'll respond with JSON. Estimate. Green leaves on left appear spinach with julienne carrots. Right mixed baby greens/lettuce red leaf. No other obvious. Total perhaps 130g. Spinach 65g kcal 15, mixed lettuce 65g kcal 12, carrot 8g 3, vinaigrette 5g 25. Only one object.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"fresh spinach leaves\",\"grams\":65,\"kcal\":15},{\"name\":\"mixed baby lettuce greens\",\"grams\":70,\"kcal\":14},{\"name\":\"shredded carrot\",\"grams\":8,\"kcal\":3},{\"name\":\"salad dressing\",\"grams\":5,\"kcal\":25}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e7132b82a1d8e52ff46c",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 231,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 231,
+      "output_tokens_details": {
+        "thinking_tokens": 151
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 838
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:03:51+00:00"
+}

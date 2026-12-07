@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563565354",
+  "elapsed_s": 20.461,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d5a94faa5bf7a14afcb14f832add4dd054891c9b574c84f8a1ee3b19288d7f3a",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d5a94faa5bf7a14afcb14f832add4dd054891c9b574c84f8a1ee3b19288d7f3a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect the image. I'll output JSON only. Visible foods: likely baked fish fillet creamy herb sauce? Left beige elongated item perhaps chicken breast/fish. Right top piece with green broccoli? It looks green floret? I'll assess. Plate white. Left fish fillet creamy 120g 180 kcal. Right upper perhaps baked potato? A meat portion beige with green broccoli at top. Corn two pieces. I'll list every visible food. Could list creamy fish fillet 100g 160, roasted chicken with broccoli 90g 140? I'll parse image more. Left beige fish with herbs sauce, 100g. Right top irregular food, gray-brown creamed something perhaps chicken fricassee. Green on top appears broccoli floret 20g. Corn two cob rounds each 45g. Could simplify items: fish fillet in cream sauce, chicken in mushroom sauce, broccoli, corn on cob x2. Estimate.\n\nOnly JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"fish fillet in creamy herb sauce\",\"grams\":110,\"kcal\":180},{\"name\":\"meat in creamy mushroom sauce\",\"grams\":100,\"kcal\":190},{\"name\":\"broccoli\",\"grams\":25,\"kcal\":9},{\"name\":\"corn on the cob\",\"grams\":45,\"kcal\":43},{\"name\":\"corn on the cob\",\"grams\":50,\"kcal\":48}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16f14fdb61c3bca1bddf20",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 297,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 297,
+      "output_tokens_details": {
+        "thinking_tokens": 196
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 904
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:47:48+00:00"
+}

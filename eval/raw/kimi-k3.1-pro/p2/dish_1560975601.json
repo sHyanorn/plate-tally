@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560975601",
+  "elapsed_s": 28.829,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "c0ac1f3cb2ea9d453fe6d81f175a728d9afc25758edb2575071c2caf27b65c83",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "c0ac1f3cb2ea9d453fe6d81f175a728d9afc25758edb2575071c2caf27b65c83",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should analyze the image. I'll list visible foods with estimated grams and kcal. Plate: upper left green salad iceberg lettuce cucumber? creamy dressing. Bottom left broccoli. Top right stew tomato-based perhaps chicken cacciatore with onions? Bottom right beef? Mixed rice dish with ground beef, broccoli, red pepper tomato, green pepper, tofu? I should be careful.\n\nRequired: JSON only. I can group items. Estimate amounts: salad 130g 90 kcal perhaps creamy dressing. Steamed broccoli 50g 17. Chicken tomato stew 160g 240. Beef and rice stir-fry 140g 230. Could list every visible food at most 20. It may be salad with lettuce/cucumber, chicken cacciatore, rice ground beef vegetables. Better separate foods? User asks every visible food. I can do sensible distinct dishes. Salad creamy 120g 105. Tomato braised chicken 170g 260. Broccoli 45g 15. Ground beef rice vegetable mixture 150g 245. Total 635. Reasonable plate ~485g. Top right looks possibly meatballs? Two chunks. Name \"Chicken in tomato sauce\" works. Bottom appears ground beef with broccoli, bell peppers and rice. Make no extra claims. Could split salad lettuce cucumber and dressing but weights estimation difficult. Visible pale bits perhaps eggs? Caesar salad. Top left lettuce, croutons? Dressing. Better \"Creamy dressed green salad\". Bottom \"Beef, rice and vegetable stir-fry\". Include broccoli separately as visible side.\n\nJSON exact shape.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Creamy dressed green salad\",\"grams\":130,\"kcal\":110},{\"name\":\"Steamed broccoli\",\"grams\":45,\"kcal\":16},{\"name\":\"Chicken in tomato sauce with vegetables\",\"grams\":170,\"kcal\":260},{\"name\":\"Ground beef, rice and vegetable stir-fry\",\"grams\":150,\"kcal\":245}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e89ff46cdec262de1f20",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 415,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 415,
+      "output_tokens_details": {
+        "thinking_tokens": 325
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1022
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:10:42+00:00"
+}

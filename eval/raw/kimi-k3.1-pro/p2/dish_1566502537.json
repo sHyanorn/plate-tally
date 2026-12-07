@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566502537",
+  "elapsed_s": 14.532,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9b89bb66debf4368ac32d52c2b4cf3956089133b0bcc4a123befc1b2fae2600a",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9b89bb66debf4368ac32d52c2b4cf3956089133b0bcc4a123befc1b2fae2600a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. Plate has leafy spinach salad, meat perhaps grilled chicken/pork? Corn cob slice, some shredded orange carrot? Brussels sprout, black olive? I'll list every visible food at most 20 each grams kcal. The JSON should be reasonable. Foods: roasted meat 100g 220 kcal, spinach 60g 14, corn 35g 34, Brussels sprout 15g 7, carrot shreds 10g 4, olive 5g 6 perhaps. Also perhaps grain/stuffing in piece left? I'll analyze visually. White square plate. Pile dark green raw spinach ~60g. Bottom left entree 3 sliced chunks light brown likely pork loin or chicken with crust, orange bits. Left triangular crispy wedge maybe potato gratin? Could be piece of chicken. A black ring on top looks black olive. Small brussels sprout green half. Corn. Can use separate items meat and roasted potato. Perhaps there are peppers too but skip. I'll respond only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"sliced roasted pork\",\"grams\":110,\"kcal\":240},{\"name\":\"roasted potato wedge\",\"grams\":40,\"kcal\":75},{\"name\":\"fresh spinach leaves\",\"grams\":55,\"kcal\":13},{\"name\":\"corn on the cob slice\",\"grams\":35,\"kcal\":34},{\"name\":\"Brussels sprout\",\"grams\":15,\"kcal\":6},{\"name\":\"shredded carrot\",\"grams\":10,\"kcal\":4},{\"name\":\"black olive\",\"grams\":4,\"kcal\":5}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251ba86e973549b458b78",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 338,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 338,
+      "output_tokens_details": {
+        "thinking_tokens": 211
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 945
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:18:22+00:00"
+}

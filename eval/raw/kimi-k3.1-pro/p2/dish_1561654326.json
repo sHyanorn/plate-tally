@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561654326",
+  "elapsed_s": 15.3,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "2e60a84f2abedd76356d2d5c0e3de9aecd78b1a1a7d879001dc63de7e3a21a48",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "2e60a84f2abedd76356d2d5c0e3de9aecd78b1a1a7d879001dc63de7e3a21a48",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image and list the foods: salad greens, spinach arugula, mixed lettuce, raspberry? The red visible items are likely raspberries or strawberries? I'll estimate the small portion. Only a JSON response is required. Should consider every visible food. Plate contains salad greens ~25 g kcal 6, raspberries maybe 2 ~8g 4. Possibly salad greens variety all item mixed greens. Perhaps green peas? Image central green yellow bits maybe cucumber? I'll inspect mentally. Plate small pile: arugula/spinach leaves, red leaf lettuce, a couple raspberries at top. Could name mixed salad greens 30g 7 kcal, raspberries 10g 5. No dressing visible. Use grams numbers.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed salad greens\",\"grams\":30,\"kcal\":7},{\"name\":\"raspberries\",\"grams\":10,\"kcal\":5}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25184b84b76fcba128417",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 195,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 195,
+      "output_tokens_details": {
+        "thinking_tokens": 149
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 802
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:19:34+00:00"
+}

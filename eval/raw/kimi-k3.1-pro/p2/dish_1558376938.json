@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558376938",
+  "elapsed_s": 59.498,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "318bbc47007f41bb3f0f768c7a6d6cd688b9e0f257bb4b014c95c1a18908f6c5",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "318bbc47007f41bb3f0f768c7a6d6cd688b9e0f257bb4b014c95c1a18908f6c5",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should analyze the image. I'll list each visible food on plate at most 20. Looks 14 red grapes. Should estimate grams kcal each. Count precisely. Plate grapes: top 1; upper left 1; upper mid small 1; upper right 1; left mid 1; mid left dark 1; mid center 1; mid right 1; right 1; lower left 1; lower center left 1; lower center dark 1; lower mid big 1; lower right 1 =14. Each grape ~8g 5.5 kcal. Could use 8g 6 kcal each. Should estimate whether red seedless grapes are typical, 69 kcal/100g. 8g =5.52. JSON items each red grape grams 8 kcal 6. Ensure only object.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"red grape\",\"grams\":8,\"kcal\":6},{\"name\":\"red grape\",\"grams\":9,\"kcal\":6},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":9,\"kcal\":6},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":9,\"kcal\":6},{\"name\":\"red grape\",\"grams\":7,\"kcal\":5},{\"name\":\"red grape\",\"grams\":8,\"kcal\":6},{\"name\":\"red grape\",\"grams\":9,\"kcal\":6},{\"name\":\"red grape\",\"grams\":8,\"kcal\":6},{\"name\":\"red grape\",\"grams\":6,\"kcal\":4},{\"name\":\"red grape\",\"grams\":10,\"kcal\":7},{\"name\":\"red grape\",\"grams\":10,\"kcal\":7}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16dccec05a20132bc1f5c3",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 391,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 391,
+      "output_tokens_details": {
+        "thinking_tokens": 179
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 998
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:19:49+00:00"
+}

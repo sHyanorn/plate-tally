@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563996441",
+  "elapsed_s": 14.543,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7cfd586212df7c6300c0d108b54a53bda2ebb95904fb45b2b0918c44e477d504",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7cfd586212df7c6300c0d108b54a53bda2ebb95904fb45b2b0918c44e477d504",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to identify salad greens with small croutons? Overhead white plate pile arugula, perhaps tiny croutons. I'll estimate weight energy. Only JSON is required. Items at most 20. Could name arugula salad 45g 15 kcal, croutons 4g 16 kcal, olive oil? Visible small brown cubes, likely croutons. Dressing not visible avoid. Total greens 45 g kcal 11. Croutons 4 g 16. Be sensible.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Arugula and mixed leafy greens\",\"grams\":45,\"kcal\":12},{\"name\":\"Croutons\",\"grams\":4,\"kcal\":16}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251a3649274b0be136e00",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 160,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 160,
+      "output_tokens_details": {
+        "thinking_tokens": 110
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 767
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:53:03+00:00"
+}

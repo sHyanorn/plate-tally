@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563305513",
+  "elapsed_s": 22.925,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "a248f4bd2d79299597d4a60ef5f5a4e983917dd2fa3300bdbed531c858969b16",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "a248f4bd2d79299597d4a60ef5f5a4e983917dd2fa3300bdbed531c858969b16",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should analyze the image. Plate pizza slices pieces. I'll list every visible food, with item weights and kcal. I can aggregate pizza perhaps 3 slices? Image shows square pizza cut pieces, maybe 4 pieces. I'll estimate. Should output only JSON. Determine total pizza perhaps 320g 850 kcal? Image plate large, pizza slices one left piece ~80g, bottom ~90g, right upper ~110g, right lower ~100g. Total 380g 1000 kcal. Better visible appears 4 slices rectangular cheese pizza. Names individually? \"cheese pizza\" entries. Could one item \"cheese pizza\" grams 350 kcal 930. Every visible food is same pizza. I'll be reasonable: 4 pieces. Estimate left 80g 215, front 90g 240, back right 100g 270, front right 90g 240. total 965. Pizza 265 kcal/100. Could simply one aggregate. The user says list every visible food, at most 20. Usually response items one pizza. I'll output 360g 950.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cheese pizza\",\"grams\":360,\"kcal\":950}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2519c8d497a148dd2eec9",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 263,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 263,
+      "output_tokens_details": {
+        "thinking_tokens": 229
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 870
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:45:27+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561654374",
+  "elapsed_s": 33.896,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7407e46ac29f688e3c956a95ed296eba1870bf5442024701f6b7103bbd154ccf",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7407e46ac29f688e3c956a95ed296eba1870bf5442024701f6b7103bbd154ccf",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image and output JSON only. Should list visible food: scrambled eggs, mixed salad greens, Brussels sprouts roasted, cherry tomatoes perhaps two. Estimate grams kcal. Plate portion eggs ~130g 190 kcal. Salad mixed greens ~50g 15. Brussels sprouts ~90g 45. Cherry tomatoes ~25g 5. Should account oil? Could combine. Visible raspberries? Looking image: red round cherry tomato and elongated red below. Greens spinach arugula etc. Brussels 5 pieces. I can list 4. Ensure reasonable. Scrambled eggs ~120g 180. Brussels sprouts roasted 90g 60. Cherry tomatoes 20g 4. Mixed salad greens 50g 12. Only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Scrambled eggs\",\"grams\":130,\"kcal\":190},{\"name\":\"Roasted Brussels sprouts\",\"grams\":90,\"kcal\":60},{\"name\":\"Mixed salad greens\",\"grams\":50,\"kcal\":15},{\"name\":\"Cherry tomatoes\",\"grams\":25,\"kcal\":5}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16eaf7b3fa453d8ede1c87",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 230,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 230,
+      "output_tokens_details": {
+        "thinking_tokens": 152
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 837
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:20:26+00:00"
+}

@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558373008",
+  "elapsed_s": 59.386,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "b94fba10b12188a21613b89f737dfb39d6609db672c5064fece0ad358a08d269",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "b94fba10b12188a21613b89f737dfb39d6609db672c5064fece0ad358a08d269",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll inspect the image. Plate has roasted potato wedges/chunks perhaps sweet potatoes? Brown skin red/orange flesh. I'll list each visible item max20 weights kcal. Likely roasted sweet potato pieces. Count 6? I'll inspect carefully. Overhead white plate. Pieces: top-left center around 333,205 chunk. top-middle 373,191 wedge. top-right 419,203 chunk. middle-left lower 309,267 wedge. center 352,270 wedge. middle 363,249 small chunk. bottom 377,319 chunk. That's 7 pieces. Could be roasted red potatoes, perhaps sweet potato. Color orange flesh and brown skin. Roasted sweet potato chunks. Estimate total ~160g? Plate ~25cm, chunks 5cm. Each 20-30g. 7 x25=175. Calories roasted sweet potato ~90 kcal/100 if plain. Could assign 25g 23 kcal etc. Required: JSON only. I'll formulate seven items. Top pieces 30g 28,25g23,35g33, left30g28, center30g28, small20g18,bottom35g33. Total205g 191. Looks plausible. If regular roasted potatoes kcal 130/100 with oil. Image dataset likely food weights/cal. Should estimate. Use roasted sweet potato 90. 7 visible.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted sweet potato chunk\",\"grams\":30,\"kcal\":27},{\"name\":\"roasted sweet potato chunk\",\"grams\":25,\"kcal\":23},{\"name\":\"roasted sweet potato chunk\",\"grams\":35,\"kcal\":32},{\"name\":\"roasted sweet potato wedge\",\"grams\":30,\"kcal\":27},{\"name\":\"roasted sweet potato chunk\",\"grams\":30,\"kcal\":27},{\"name\":\"roasted sweet potato chunk\",\"grams\":20,\"kcal\":18},{\"name\":\"roasted sweet potato chunk\",\"grams\":35,\"kcal\":32}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25146974d784d9523a907",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 420,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 420,
+      "output_tokens_details": {
+        "thinking_tokens": 283
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1027
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:10:58+00:00"
+}

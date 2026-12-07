@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561405411",
+  "elapsed_s": 20.394,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "362c004ab229f54f263d899376d30e32eee6a4c7701f1c731c321a57ba2f5488",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "362c004ab229f54f263d899376d30e32eee6a4c7701f1c731c321a57ba2f5488",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to analyze the image food. I'll output JSON only. Should identify visible foods and weights kcal. Plate has perhaps tuna salad sandwich? I'll inspect. White plate, center yellow couscous? Food looks open faced? There is tuna fish salad at left, yellow rice/couscous with dried cranberries/raisins, arugula salad, chickpeas, tomatoes, cucumber perhaps. Should enumerate visible food, at most 20. Estimate plausible serving. I'll describe.\n\nCentral item appears perhaps baked potato topped tuna and grated cheese? Yellow is couscous, yes fluffy granular. At left beige tuna salad. Yellow grain perhaps curried couscous 140g ~158 kcal? Cooked couscous 112 kcal/100g. Raisins few 5g 15. Arugula 45g 11. Chickpeas 20g 33. Cherry tomato/red pepper 15g 4. Cucumber small slice ~10g 2. Tuna salad ~100g 190. Total around 400. Could be coronation chicken? Left looks tuna mayo. Yellow rice 120g 160. Add broccoli? Green clump top could broccoli under arugula? Looks arugula only. Salad leaves at top left lettuce/cucumber. Should list every visible food. Could group \"arugula salad\" but visible items separately.\n\nPerhaps center is couscous with tuna, dried cranberries. Use items: tuna salad 90g 171, couscous 140g 157, arugula 40g 10, chickpeas 20g 33, raisins 8g 24, cucumber 12g 2, cherry tomatoes 20g 4. No need for extra explanation.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"tuna salad\",\"grams\":90,\"kcal\":171},{\"name\":\"cooked couscous\",\"grams\":140,\"kcal\":157},{\"name\":\"arugula\",\"grams\":40,\"kcal\":10},{\"name\":\"chickpeas\",\"grams\":20,\"kcal\":33},{\"name\":\"raisins\",\"grams\":8,\"kcal\":24},{\"name\":\"cucumber\",\"grams\":12,\"kcal\":2},{\"name\":\"cherry tomatoes\",\"grams\":20,\"kcal\":4}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a25180ba847e8d831e9033",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 477,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 477,
+      "output_tokens_details": {
+        "thinking_tokens": 352
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 1084
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:15:08+00:00"
+}

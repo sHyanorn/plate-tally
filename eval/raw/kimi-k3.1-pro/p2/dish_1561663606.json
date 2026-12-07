@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561663606",
+  "elapsed_s": 37.443,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "92a786dc99ea9e8b6102ba59d0193ca3e5d052fe9d935f999b86fc591d1940fb",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "92a786dc99ea9e8b6102ba59d0193ca3e5d052fe9d935f999b86fc591d1940fb",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze image. I'll list visible food items max20 each weight kcal. Plate appears leftovers chicken pieces? Fried chicken bones/meat and corn two slices. I'll estimate. I can list fried chicken pieces 3 portions? Image overhead 640x480. Plate big. Top-left chicken piece ~90g, lower left ~120g, center-right piece ~80g, lower-right ~90g. Two corn rounds ~35g each. Be careful: food could be cooked chicken on bone. Estimate energy. I'll give JSON only. Items visible perhaps 4 chicken pieces and 2 corn. Typical fried chicken roasted? Looks chicken pieces mostly bones. Weights: top 85g 175 kcal, left 120g 240, middle 95g 185, bottom right 110g 200, corn 30g 29, 40g 38. Sum realistic. Should estimate edible total. The top piece 80g fried chicken 190. Left pile 110g 230. Center 90g 180. Bottom 100g 190. Corn small 35g 33, 45g 43. Use generic names.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Cooked chicken piece\",\"grams\":85,\"kcal\":180},{\"name\":\"Cooked chicken pieces\",\"grams\":120,\"kcal\":245},{\"name\":\"Cooked chicken piece\",\"grams\":90,\"kcal\":180},{\"name\":\"Cooked chicken piece\",\"grams\":105,\"kcal\":200},{\"name\":\"Corn on the cob slice\",\"grams\":35,\"kcal\":33},{\"name\":\"Corn on the cob slice\",\"grams\":45,\"kcal\":43}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16eb8ff6d9d6a1f3248426",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 353,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 353,
+      "output_tokens_details": {
+        "thinking_tokens": 239
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 960
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:22:57+00:00"
+}

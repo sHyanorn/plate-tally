@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565035774",
+  "elapsed_s": 8.39,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "d825066e5bcdb7f6157ff7b34d74021d3086ad9c34a47aa30a787ced7013f151",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "d825066e5bcdb7f6157ff7b34d74021d3086ad9c34a47aa30a787ced7013f151",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze the image. Plate contains cauliflower florets top, green bell pepper slices middle, red onion slices right. I'll estimate the weights/calories. The response should only be JSON. Estimate cauliflower 120g 30 kcal, green bell pepper 60g 12, red onion 60g 24. Image plate small perhaps cauliflower 100g, pepper 45, onion 55. Choose plausible. Visible food cauliflower ~120g, green pepper ~55g, red onion ~65g. Calories cauliflower 25/100 =30; pepper 20/100 11; onion 40/100 26. Respond.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cauliflower florets\",\"grams\":120,\"kcal\":30},{\"name\":\"green bell pepper slices\",\"grams\":55,\"kcal\":11},{\"name\":\"red onion slices\",\"grams\":65,\"kcal\":26}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251ad26ce7448a608f3a9",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 198,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 198,
+      "output_tokens_details": {
+        "thinking_tokens": 131
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 805
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T18:03:47+00:00"
+}

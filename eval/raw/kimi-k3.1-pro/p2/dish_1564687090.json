@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564687090",
+  "elapsed_s": 14.474,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi needs to respond JSON only. Should inspect image. Plate: green beans large pile, sliced beef steak top left, ratatouille/vegetable stew top right, grain/lentil salad with tofu? I'll identify. Top left slices meat, perhaps roast beef ~90g 180 kcal. Green beans ~170g 53 kcal. Ratatouille ~130g 110. Right lower mixture brown lentils or buckwheat with feta cubes and basil leaves. Estimate: lentils 100g 116 kcal; feta 35g 93; basil negligible. Perhaps visible foods up to 20, can combine. I'll list every visible food. Could do beef, green beans, ratatouille, lentil salad, feta cheese, basil. Image: top right could be caponata with eggplant, peppers, tomato. Lower right salad brown lentils with pale cubes, perhaps tofu/feta. Estimate weights. Plate typical cafeteria: meat 80, green beans 150, ratatouille 130, lentil salad 130. Energy reasonable.\n\nOnly JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Sliced roast beef\",\"grams\":90,\"kcal\":200},{\"name\":\"Cooked green beans\",\"grams\":170,\"kcal\":60},{\"name\":\"Ratatouille (mixed vegetables in tomato sauce)\",\"grams\":140,\"kcal\":110},{\"name\":\"Cooked lentil salad\",\"grams\":110,\"kcal\":140},{\"name\":\"Feta cheese cubes\",\"grams\":35,\"kcal\":93},{\"name\":\"Fresh basil leaves\",\"grams\":3,\"kcal\":1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a251a877677cdbb96e5217",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 341,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 341,
+      "output_tokens_details": {
+        "thinking_tokens": 221
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 948
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:58:39+00:00"
+}

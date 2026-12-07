@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558720236",
+  "elapsed_s": 30.914,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "89c190213bbacfc5c6839ca4bc60e40781f77e3c0c317e1a8fa97fdecd3598a4",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "89c190213bbacfc5c6839ca4bc60e40781f77e3c0c317e1a8fa97fdecd3598a4",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll respond with JSON only. I'll estimate foods: carrots, cauliflower, almonds, apple. Should I estimate visible weights and calories? Plate almonds substantial ~80g? Carrots 100g, cauliflower 50g, apple 150g. Almonds image ~100? Calories carrots 41 kcal/100, cauliflower 25, almonds 579, apple 52. So items names perhaps \"Carrots\" 110g 45, \"Cauliflower\" 50 13, \"Almonds\" 75 434, \"Apple\" 150 78. Keep out any extras.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"Carrots\",\"grams\":110,\"kcal\":45},{\"name\":\"Cauliflower\",\"grams\":50,\"kcal\":13},{\"name\":\"Almonds\",\"grams\":75,\"kcal\":434},{\"name\":\"Apple\",\"grams\":150,\"kcal\":78}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2515e406374deafe60e8e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 196,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 196,
+      "output_tokens_details": {
+        "thinking_tokens": 122
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 803
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:37:13+00:00"
+}

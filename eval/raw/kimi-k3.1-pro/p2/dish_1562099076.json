@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562099076",
+  "elapsed_s": 23.437,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "08020dd3de84fd31cc61ba0ed681bedbcb6f257b1b3728d9bbe9154bb13327fa",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "08020dd3de84fd31cc61ba0ed681bedbcb6f257b1b3728d9bbe9154bb13327fa",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I'll analyze image. Plate mostly cropped top. Visible carrots? Orange sliced carrots likely cooked carrot slices, cluster top center. Right top bread/cookie? Looks slice of raisin bread? Should list every visible food. Estimate weights. I'll output JSON only. I'll inspect mentally image 640x480. At top center orange vegetable slices, perhaps carrots 5 slices. Right light brown baked good with dark raisins/chocolate chips. Could be fruitcake or raisin bread. I'll itemize. Carrots 60g 25 kcal. Raisin bread 40g 120 kcal. Should determine if visible portion only partial. Right wedge approx 130x100 pixels, irregular slice. Looks like chocolate chip cookie? Off-white interior and brown pieces, surface bread-like. Could be slice of fruit cake / raisin bread. Name \"raisin bread\" safe. Carrots 55g 23. Raisin bread 45g 135. Output.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"cooked carrot slices\", \"grams\": 60, \"kcal\": 25}, {\"name\": \"raisin bread\", \"grams\": 45, \"kcal\": 135}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-01a2518e860e72e9aff5ffd2",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 255,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 255,
+      "output_tokens_details": {
+        "thinking_tokens": 193
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 862
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:30:07+00:00"
+}

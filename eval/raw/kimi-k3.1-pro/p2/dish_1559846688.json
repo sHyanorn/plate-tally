@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559846688",
+  "elapsed_s": 44.095,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "9ffb20cf0129297fff6795e1bce0bec03bef731395059ceb71343643076562fd",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "9ffb20cf0129297fff6795e1bce0bec03bef731395059ceb71343643076562fd",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "Kimi should inspect image. I'll produce JSON only. I'll list visible foods and estimates. Plate salad greens, beet slice, white cheese/goat cheese/feta, croutons or roasted veg? Should estimate total small salad ~120g. Visible lettuce/spinach greens 35g 10 kcal. Beet 35g 15. Goat cheese 25g 80. Croutons/roasted potato? Brown cubes around top and left. Could be roasted squash? Should decide. Salad with beetroot goat cheese and croutons/walnuts? Image plate small. Brown-orange chunks appear at top center and left bottom, likely roasted sweet potato. Nuts darker near center. Vinaigrette maybe. List mixed leafy greens 40g 12, beetroot 30g 13, goat cheese 25g 85, croutons 15g 60, walnuts 8g 52, dressing 10g 60. Total 282. Make sure every visible food is covered. Salad likely beet goat cheese candied walnuts croutons. I'll carefully see: white block 35? 30g. Beet round 30g. Leaves ~40. Golden cubes 20. Nuts 10. Dressing no visible maybe skip. JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"mixed leafy salad greens\",\"grams\":40,\"kcal\":12},{\"name\":\"beetroot\",\"grams\":35,\"kcal\":15},{\"name\":\"goat cheese\",\"grams\":30,\"kcal\":90},{\"name\":\"croutons\",\"grams\":20,\"kcal\":80},{\"name\":\"walnuts\",\"grams\":8,\"kcal\":52},{\"name\":\"salad dressing\",\"grams\":10,\"kcal\":60}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e3bf732a7d9648c9cad4",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 370,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 370,
+      "output_tokens_details": {
+        "thinking_tokens": 262
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 977
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:49:38+00:00"
+}

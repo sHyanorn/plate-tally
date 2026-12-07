@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1559844458",
+  "elapsed_s": 29.599,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "18f8d3bcfe70c4fc3d5395d9db2cebd895f513eba2b5bf11d0da394e3ba69a04",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "18f8d3bcfe70c4fc3d5395d9db2cebd895f513eba2b5bf11d0da394e3ba69a04",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze image: plate cluster cherry tomatoes, count visible perhaps 16. Required: list every visible food, max 20. Could aggregate cherry tomatoes with estimated grams/kcal. User expects per item? \"List every visible food\" can list one name with total estimated weight. Should I estimate count? Image small tomatoes about 15. Weight ~120 g, 22 kcal. A JSON object is required. I'll count visually: cluster right. Tomato top x485 y192, x453 y228, x487 y226, x522 y244, x424 y253, x457 y267, x480 y290, x413 y286, x442 y302, x405 y316, x379 y333, x445 y332, x424 y353, x486 y346, x506 y276 perhaps 15. ~15*10g =150g, 27 kcal. Small red cherry tomatoes perhaps grapes? Looks tomatoes. Use 150 and 27.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"cherry tomatoes\",\"grams\":150,\"kcal\":27}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16e39e214d89c661edfa89",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 234,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 234,
+      "output_tokens_details": {
+        "thinking_tokens": 203
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 841
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T16:49:09+00:00"
+}

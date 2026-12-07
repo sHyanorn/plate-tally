@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562963246",
+  "elapsed_s": 17.972,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "558423a7465b91f13cdf04d620b5b160657544f1f6a2f9fa5265c3d06f2b613b",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "558423a7465b91f13cdf04d620b5b160657544f1f6a2f9fa5265c3d06f2b613b",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should analyze image plate food looks partially eaten pizza slice rectangular on right. I'll list visible food likely pizza 120g 300kcal. Should estimate based on photo. Plate large, remaining piece ~150g? Be accurate. Image 640x480. Food area x435-620 y90-377. Looks two connected rectangular pizza pieces? Perhaps lasagna/pizza. Crust? Toppings tomato cheese, green peppers. A rectangular slice pizza, partially eaten. Estimate 140g 350 kcal. I'll respond with only JSON.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"pizza with tomato sauce, cheese, and vegetable toppings\",\"grams\":140,\"kcal\":350}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16ef7d275f752d6a99a05e",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 151,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 151,
+      "output_tokens_details": {
+        "thinking_tokens": 112
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 758
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T17:39:59+00:00"
+}
