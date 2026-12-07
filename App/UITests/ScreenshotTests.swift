@@ -66,6 +66,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(rows.element(boundBy: 0).label.contains("2 meals"))
             XCTAssertTrue(rows.element(boundBy: 0).label.contains("≈ 656 kcal"))
             XCTAssertTrue(rows.element(boundBy: 1).label.contains("1 meal"))
+            XCTAssertFalse(rows.element(boundBy: 1).label.contains("1 meals"))
             XCTAssertFalse(rows.element(boundBy: 1).label.contains("2026"))
             XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
             snap("history", look)

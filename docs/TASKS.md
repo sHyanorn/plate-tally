@@ -63,7 +63,7 @@ No UI code. Each module has tests that run on Linux without network. M1.4 (FoodD
 - [ ] M3.1 Signing of the full app, reusing G2.3.
 - [ ] M3.2 Upload of the full app to TestFlight from CI, reusing G2.3.
 - [ ] M3.3 Beta test group.
-- [ ] M3.4 Install on the author's device.
+- [x] M3.4 Install on the author's device. Build 36.1, installed on 2026-12-07.
 - [ ] M3.5 First week of use: notes on errors, cost and corrections.
 - [x] M3.6 Fixes after the first use of build 36.1 (D030).
   - [x] M3.6.1 Today on the start screen and a history of the days in place of the date picker (R28).
