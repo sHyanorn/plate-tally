@@ -230,6 +230,8 @@ Rationale: Moss marks results and nothing else, so on the day screen the intake 
 
 Alternatives: The system's stock list and form. Several accent colours, one for each kind of number. A saturated accent. Photos of the meals on the cards of the day, which would need the photo stored (R11). Colour sets in an asset catalog.
 
+Update 2026-12-07: Each app has one asset catalog, holding only its icon (M3.0): one 1024 px PNG without alpha, rendered from an SVG in App/Icons. The app's icon is its price tag, a moss card with the punched hole and two canvas bars in place of the label and the number, on the canvas colour. The measurement app's icon swaps the two colours. The colours of the screens stay in code.
+
 ## D018: Energy converter and the factor 4.18
 
 Date: 2026-11-23

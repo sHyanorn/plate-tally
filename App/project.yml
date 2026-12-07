@@ -44,6 +44,8 @@ targets:
         SWIFT_VERSION: "6.0"
         # The platform preset says 1,2. This app is for an iPhone.
         TARGETED_DEVICE_FAMILY: "1"
+        # Sources/Assets.xcassets, rendered from Icons/AppIcon.svg.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Info.plist
       properties:
@@ -109,6 +111,8 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
+        # PhoneRun/Assets.xcassets, rendered from Icons/PhoneRunIcon.svg.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: PhoneRun-Info.plist
       properties:
