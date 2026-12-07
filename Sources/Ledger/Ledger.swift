@@ -1,6 +1,13 @@
 import Core
 import Foundation
 
+/// One day that has a meal, as the history lists it (R28).
+public struct DayTotal: Equatable, Sendable {
+    public let day: LocalDay
+    public internal(set) var mealCount: Int
+    public internal(set) var kcal: Double
+}
+
 /// The saved meals (R11, R12). A value: the app holds one and writes `encoded()` to its file.
 public struct Ledger: Equatable, Sendable {
     public private(set) var meals: [Meal] = []
@@ -32,6 +39,22 @@ public struct Ledger: Equatable, Sendable {
     /// The sum of the day's items, worked out on demand so that an edit is always in it.
     public func intake(on day: LocalDay) -> Double {
         meals(on: day).reduce(0) { $0 + $1.totalKcal }
+    }
+
+    /// Each day that has a meal, newest first. A day's kcal is summed in the order `intake(on:)`
+    /// uses, so the two give the same Double.
+    public func dayTotals() -> [DayTotal] {
+        let byTime = meals.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
+        var totals: [DayTotal] = []
+        for (_, meal) in byTime {
+            if totals.last?.day == meal.at.day {
+                totals[totals.count - 1].mealCount += 1
+                totals[totals.count - 1].kcal += meal.totalKcal
+            } else {
+                totals.append(DayTotal(day: meal.at.day, mealCount: 1, kcal: 0 + meal.totalKcal))
+            }
+        }
+        return totals.reversed()
     }
 
     private func position(of id: UUID) throws(LedgerError) -> Int {

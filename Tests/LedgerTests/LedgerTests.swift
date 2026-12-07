@@ -135,6 +135,51 @@ private let oneMeal = #"{"meals":[\#(riceMealJSON)],"version":1}"#
     }
 }
 
+@Suite struct DayTotalTests {
+    @Test func anEmptyLedgerHasNoDays() {
+        #expect(Ledger().dayTotals() == [])
+    }
+
+    @Test func daysComeNewestFirstWithTheirMealsAndTheIntakeOfTheDay() throws {
+        let saved = try ledger(
+            try meal([melon], id: 1, at: "2026-11-24T19:00"), try meal([rice, peas], id: 2, at: "2025-12-31T23:59"),
+            try meal([peas], id: 3, at: "2026-11-24T08:00"), try meal([rice], id: 4, at: "2026-11-23T12:30"),
+            try meal([melon], id: 5, at: "2026-11-23T12:30"))
+        let totals = saved.dayTotals()
+        #expect(totals.map(\.day) == [try day("2026-11-24"), try day("2026-11-23"), try day("2025-12-31")])
+        #expect(totals.map(\.mealCount) == [2, 2, 1])
+        #expect(totals.map(\.kcal) == [124, 255, 259])
+        for total in totals { #expect(total.kcal == saved.intake(on: total.day)) }
+    }
+
+    @Test func aDayAgreesWithIntakeToTheLastBit() throws {
+        // By time the sum is 0.1 + 0.2 + 0.3; newest first it would be 0.3 + 0.2 + 0.1, which
+        // differs in the last bit.
+        let bites = [0.1, 0.2, 0.3].map { FoodItem(name: "bite", grams: 1, kcal: $0) }
+        let saved = try ledger(
+            try meal([bites[2]], id: 1, at: "2026-11-23T20:00"), try meal([bites[0]], id: 2, at: "2026-11-23T08:00"),
+            try meal([bites[1]], id: 3, at: "2026-11-23T12:00"))
+        let total = try #require(saved.dayTotals().first)
+        #expect(total.kcal == saved.intake(on: try day("2026-11-23")))
+        #expect(total.kcal == 0.1 + 0.2 + 0.3)
+        #expect(total.kcal != 0.3 + 0.2 + 0.1)
+    }
+
+    @Test func aMovedMealAndADeletedMealChangeTheirDays() throws {
+        var saved = try ledger(
+            try meal([rice], id: 1, at: "2026-11-23T23:50"), try meal([peas], id: 2, at: "2026-11-23T12:00"))
+        try saved.replace(try meal([rice], id: 1, at: "2026-11-24T00:10"))
+        #expect(saved.dayTotals().map(\.day) == [try day("2026-11-24"), try day("2026-11-23")])
+        try saved.delete(id: mealID(2))
+        #expect(saved.dayTotals() == [DayTotal(day: try day("2026-11-24"), mealCount: 1, kcal: 195)])
+    }
+
+    @Test func aMealWithNoItemsCountsWithZeroKcal() throws {
+        let saved = try ledger(try meal([], id: 1))
+        #expect(saved.dayTotals() == [DayTotal(day: try day("2026-11-23"), mealCount: 1, kcal: 0)])
+    }
+}
+
 @Suite struct LedgerFileTests {
     @Test func theFileIsTheDocumentedJSON() throws {
         let data = try ledger(try meal([rice], id: 1)).encoded()
