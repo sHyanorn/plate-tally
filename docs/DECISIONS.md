@@ -387,3 +387,15 @@ Rationale: One workflow file keeps one counter of runs (D010). A re-run keeps it
 The costs. Any step after the key is written could use it with the Admin role, so those steps run only xcodebuild, the system's tools and this file's own scripts. An upload run takes the time of both signed archives, two exports per app and the processing wait on top of the unsigned job.
 
 Alternatives: A distribution certificate and profiles kept in secrets with manual signing, renewed each year. A second workflow file for signing, which would count its runs from 1 (D010). Signing in every run, pushes included. The run number alone as the build number. fastlane, a larger tool than two xcodebuild commands need.
+
+## D029: Stop the measurement on the phone; the app calls the hosted model only
+
+Date: 2026-12-07
+
+Decision: The owner stopped the measurement of Qwen3.5-4B on his phone (amendment 4, D025) on 2026-12-07, before it ran. M5.9, M5.10 and M5.11 will not run. The app calls Claude Sonnet 5.5 with P2 only (D009) and runs no model on the device (D001). The plan of D024 ends here. The measurement app and the on-device code (App/PhoneRun, App/LocalModel, the package's PhoneRun module, their tests and their CI steps) stay in the repository, unused; the app still links LocalModel and calls it from no screen.
+
+Rationale: After build 36.1 of the app was installed on his phone, the owner judged the hosted model good in use, and a hosted call uses none of the phone's processing.
+
+The costs. Whether Qwen3.5-4B works on the phone stays unmeasured, so the phone cell of amendment 4 has no records. Each analysis is still a paid call, and the photo still goes to Anthropic. CI still builds and tests the measurement app in every run (about 5 minutes, D027), and a run started by hand with `export` or `upload` still signs it, and with `upload` uploads it (D028).
+
+Alternatives: Run the measurement as planned. Remove the measurement app and its CI steps now.

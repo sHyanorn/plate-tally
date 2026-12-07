@@ -80,6 +80,8 @@ Not commitments.
 
 Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on the author's phone. The app keeps the hosted model until a measurement on that phone shows it does.
 
+Stopped on 2026-12-07 before the measurement on the phone ran; the app calls the hosted model only (D029).
+
 - [ ] M5.1 Plan of the milestone, ending in a measurement on that phone.
 - [x] M5.2 Reply handling in the package: remove a leading empty thinking block (amendment 3), and judge the 1,200 recorded P2 replies of four cells as the evaluation did.
 - [ ] M5.3 Local client: the llama.cpp b12927 calls in one C file, reproducing recorded replies of qwen3.5-4b-q4_k_m-a3 byte for byte on the PC.
@@ -88,6 +90,6 @@ Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on
 - [x] M5.6 Measurement build: model and image download with SHA-256 checks, the run with its stop rules and resumption, records in the format of eval/raw, export as one file.
 - [x] M5.7 Amendment 4: the phone cell, its trial, bar, usability condition and stop rules, approved by the owner before the run.
 - [x] M5.8 Increased memory limit capability in the App ID and the signing profiles (needs G1). The signed measurement app carries the entitlement and the app does not (runs 47780601019 and 47790666022).
-- [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8).
-- [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS).
-- [ ] M5.11 If offered: model choice in settings, download on Wi-Fi with resume and SHA-256 check, licence notices, refusals when the model cannot run.
+- [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8). Stopped by the owner on 2026-12-07 (D029).
+- [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS). Stopped by the owner on 2026-12-07 (D029).
+- [ ] M5.11 If offered: model choice in settings, download on Wi-Fi with resume and SHA-256 check, licence notices, refusals when the model cannot run. Stopped by the owner on 2026-12-07 (D029).

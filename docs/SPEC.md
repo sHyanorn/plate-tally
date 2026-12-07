@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D028).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D029).
 
 ## Purpose
 
@@ -137,7 +137,7 @@ Build and release:
 - The project file is generated in CI from a text spec, App/project.yml. It is never committed (D008). The generator is XcodeGen, pinned by version and checksum (D010).
 - CI on Linux runs the repository checks and the package tests.
 - CI on a hosted macOS runner builds the app and its tests for an iPhone simulator, archives the app for a device without signing, and runs the app's unit and UI tests and the package tests on the simulator (D016). A run started by hand can also sign both apps and check them, or upload them to TestFlight; a push never signs (D028).
-- The same job builds the measurement build (App/PhoneRun, D027), a second app that runs amendment 4 on the author's phone: it builds that app and its tests for the simulator, runs its unit and UI tests, checks the export its unit tests write with the PC importer, and archives it for a device without signing. The job fails when the llama binary in either unsigned archive differs from the device binary of the llama.cpp b12927 release.
+- The same job builds the measurement build (App/PhoneRun, D027), a second app built to run amendment 4 on the author's phone, a measurement stopped before it ran (D029): it builds that app and its tests for the simulator, runs its unit and UI tests, checks the export its unit tests write with the PC importer, and archives it for a device without signing. The job fails when the llama binary in either unsigned archive differs from the device binary of the llama.cpp b12927 release.
 - No model API key is ever in the repository, a workflow or a build (D007). Signing and upload use the team's App Store Connect key from the repository's secrets (D028).
 
 ## Privacy
