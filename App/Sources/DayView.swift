@@ -22,7 +22,6 @@ struct DayView: View {
     @State private var path: [Route] = []
     @State private var showSettings = false
     @State private var showConverter = false
-    @State private var choosingSource = false
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var pickedItem: PhotosPickerItem?
@@ -69,11 +68,9 @@ struct DayView: View {
                 let stacked = typeSize.isAccessibilitySize
                 let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                 layout {
-                    Button(action: startCapture) {
-                        Label("Add meal", systemImage: "camera").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PillButtonStyle())
-                    .accessibilityIdentifier("add-meal")
+                    addMeal
+                        .buttonStyle(PillButtonStyle())
+                        .accessibilityIdentifier("add-meal")
                     Button {
                         showConverter = true
                     } label: {
@@ -115,13 +112,6 @@ struct DayView: View {
             pickedItem = nil
             Task { await load(item) }
         }
-        .confirmationDialog("Add meal", isPresented: $choosingSource, titleVisibility: .hidden) {
-            if CameraPicker.isAvailable {
-                Button("Take photo") { showCamera = true }
-            }
-            Button("Choose photo", action: choosePhoto)
-            Button("Cancel", role: .cancel) {}
-        }
         .alert(
             LocalizedStringKey(model.hasKey ? "Daily limit reached" : "No API key"), isPresented: $showRefusal
         ) {
@@ -162,12 +152,26 @@ struct DayView: View {
         }
     }
 
-    /// The limit and the key are checked before the photo is taken, so no photo is wasted (R19, R20).
-    private func startCapture() {
+    /// A menu of the photo sources that grows out of the button. The limit and the key are checked before the
+    /// photo is taken, so no photo is wasted: while either refuses, the button shows the refusal (R19, R20).
+    @ViewBuilder private var addMeal: some View {
+        let label = Label("Add meal", systemImage: "camera").frame(maxWidth: .infinity)
         if model.analysisRefusal == nil {
-            choosingSource = true
+            Menu {
+                if CameraPicker.isAvailable {
+                    Button("Take photo", systemImage: "camera") { showCamera = true }
+                }
+                Button("Choose photo", systemImage: "photo.on.rectangle", action: choosePhoto)
+            } label: {
+                label
+            }
+            .menuStyle(.button)
         } else {
-            showRefusal = true
+            Button {
+                showRefusal = true
+            } label: {
+                label
+            }
         }
     }
 

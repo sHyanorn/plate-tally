@@ -67,6 +67,7 @@ No UI code. Each module has tests that run on Linux without network. M1.4 (FoodD
 - [ ] M3.5 First week of use: notes on errors, cost and corrections.
 - [ ] M3.6 Fixes after the first use of build 36.1 (D030).
   - [x] M3.6.1 Today on the start screen and a history of the days in place of the date picker (R28).
+  - [x] M3.6.2 The photo source chosen from a menu on the Add meal button.
 
 ## M4 Later ideas
 
