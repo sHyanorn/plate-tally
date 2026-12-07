@@ -104,7 +104,7 @@ Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mai
 
 - [x] M6.1 Amendment 5 and D031, registered before any call with a key.
 - [x] M6.2 Evaluation code of the cell: the request, the cost in CNY, rules 12 and 13, the trial check, and the check that the published cells keep their counts.
-- [ ] M6.3 Trial: 11 calls; records into eval/trial.
-- [ ] M6.4 Run on the 300 sample dishes; records into eval/raw.
-- [ ] M6.5 Score and publish the cell; record the outcome in DECISIONS.
+- [x] M6.3 Trial: 11 calls; records into eval/trial.
+- [x] M6.4 Run on the 300 sample dishes; records into eval/raw.
+- [x] M6.5 Score and publish the cell; record the outcome in DECISIONS.
 - [ ] M6.6 If the bar is met and a decision chooses it: the model in the app's settings.

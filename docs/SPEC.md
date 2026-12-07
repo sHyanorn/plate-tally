@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D030).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D032).
 
 ## Purpose
 
@@ -15,9 +15,9 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - Platform: iOS 26.0 or later, iPhone only, native SwiftUI (D010).
 - Distribution: TestFlight, one user. Builds run on hosted macOS runners.
-- Model: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, with the item-list prompt the evaluation calls P2 (D001, D002, D009). The app calls one model and uses the measured prompt.
+- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings, each with the item-list prompt the evaluation calls P2 (D001, D002, D009, D031, D032). Each analysis calls the chosen model with the measured request and prompt.
 - Interface languages: Chinese (the default) and English, chosen in settings and applied at once. The three-part error texts (R26) are in English (D015).
-- Out of scope: weight goals, deficit, advice, accounts, a server of our own, analytics, other vendors' models, a food table (D011).
+- Out of scope: weight goals, deficit, advice, accounts, a server of our own, analytics, models other than these two, a choice of endpoint or region, a food table (D011).
 
 ## Requirements
 
@@ -45,16 +45,16 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Cost and limit
 
-- R17. After each call whose response has `usage` fields the app shows its cost in USD, computed from those fields and the price table.
-- R18. The app shows cost totals per day and per month.
-- R19. The daily call limit defaults to 30 and is set in settings from 1 to 100. At the limit the app refuses a new analysis and says the limit and the count. Browsing and editing stay available.
-- R20. The user types the API key in settings. The app stores it in the keychain. Without a key the app refuses an analysis and says that a key is missing.
+- R17. After each call whose response has `usage` fields the app shows its cost, computed from those fields and the price table, in the currency its provider bills: USD for Claude Sonnet 5.5, CNY for Kimi K3.1 Pro.
+- R18. The app shows cost totals per day and per month, one line per currency. Amounts in two currencies are never added.
+- R19. The daily call limit defaults to 30 and is set in settings from 1 to 100. The limit counts the calls to both models together. At the limit the app refuses a new analysis and says the limit and the count. Browsing and editing stay available.
+- R20. The user chooses the model and types its API key in settings. The app stores each provider's key in the keychain, one item per provider. Without a key for the chosen model the app refuses an analysis and says that a key is missing.
 
 ### Non-functional
 
 - R21. Only the analysis of a new photo needs the network. Energy, browsing and editing records, recomputation after edits and cost totals work offline.
-- R22. The only network destination the app contacts is the Anthropic API. There is no analytics and no account. The measurement build (D027), a second app for the measurement of amendment 4, contacts only huggingface.co and the hosts under hf.co that it redirects to, for the two model files, and storage.googleapis.com, for the dish images, over Wi-Fi only.
-- R23. The key is stored only in the keychain and is sent only to the Anthropic API. It is never written to a record, a log, a file or a build.
+- R22. The only network destinations the app contacts are the API of the chosen model: the Anthropic API, or Moonshot AI's API at api.moonshot.cn. There is no analytics and no account. The measurement build (D027), a second app for the measurement of amendment 4, contacts only huggingface.co and the hosts under hf.co that it redirects to, for the two model files, and storage.googleapis.com, for the dish images, over Wi-Fi only.
+- R23. Each key is stored only in the keychain and is sent only to its own provider: the Anthropic key to the Anthropic API, the Kimi key to api.moonshot.cn. It is never written to a record, a log, a file or a build.
 - R24. The Swift package builds and its tests pass on Linux, without network and without a key. No test and no CI job calls a paid API.
 - R25. Energy is a pure function of its inputs. The same input gives the same output.
 - R26. An error message states what happened, what was expected and what was seen.
@@ -106,17 +106,22 @@ The app has no food table. The energy of an item is the model's estimate or the 
 
 ## Cost
 
-Cost of a call = input_tokens times input price plus output_tokens times output price, each price per million tokens, from the response's `usage` fields.
+Cost of a call, from the response's `usage` fields, each price per million tokens:
 
-| Model             | Input USD per million | Output USD per million |
-|-------------------|-----------------------|------------------------|
-| Claude Sonnet 5.5 | 2.00                  | 10.00                  |
+- Claude Sonnet 5.5, in USD: input_tokens times the input price plus output_tokens times the output price. The request never asks for the cache, so the cache counts are 0 and are not costed.
+- Kimi K3.1 Pro, in CNY, as amendment 5 costs it: (input_tokens plus cache writes with a lifetime of 5 minutes) times the input price, plus cache writes of 1 hour times their price, plus cache_read_input_tokens times the cache read price, plus output_tokens, thinking tokens included, times the output price. input_tokens excludes the tokens read from and written to the cache; the 5-minute writes are cache_creation_input_tokens minus the 1-hour writes, and 0 if those exceed them. The platform caches a repeated prefix by itself.
 
-Source: vendor pricing page, read 2026-11-22. The prices live in one table in the Cost module with the date they were read.
+| Model             | Currency | Input | Output | Cache read | Cache write, 5 minutes | Cache write, 1 hour | Read on               |
+|-------------------|----------|-------|--------|------------|------------------------|---------------------|-----------------------|
+| Claude Sonnet 5.5 | USD      | 2.00  | 10.00  |            |                        |                     | 2026-11-22            |
+| Kimi K3.1 Pro     | CNY      | 13.00 | 68.00  | 1.30       | 13.00                  | 26.00               | 2026-12-07T12:18:39Z  |
 
-- A call is costed, logged and counted against the daily limit when its response has a `usage` object with input_tokens and output_tokens, each 0 or more, whatever its status and whatever else is wrong with it. What is wrong is shown as an error with its reason code. A response without one is neither costed nor logged.
+Sources: the providers' pricing pages, on the dates above. The prices live in one table in the Cost module with the date they were read. Kimi's cost is in CNY, the currency of its platform's bill, so no exchange rate enters it (D032).
+
+- A call is costed, logged and counted against the daily limit when its response has a `usage` object with input_tokens and output_tokens, each 0 or more, and cache counts, where present, of 0 or more, whatever its status and whatever else is wrong with it. What is wrong is shown as an error with its reason code. A response without one is neither costed nor logged.
 - A call counts against the daily limit from before its request leaves. When it ends without usage, such as after a timeout or a cancel, it stops counting.
 - Day and month are local calendar day and month.
+- Each call record holds its cost and its currency. A record written before the second model has no currency and is read as USD.
 
 ## Architecture
 
@@ -126,15 +131,15 @@ Logic lives in a Swift package at the repository root (Package.swift, Sources/, 
 |------------|---------------------------------------------------------------------------|
 | Core       | Shared types: food item, meal, limits, dates, errors, energy units, number fields, stored files. No dependencies. |
 | Energy     | Mifflin-St Jeor, activity factors.                                        |
-| Estimation | Request, JPEG check (R2, R3), reply parsing and validation (R5, R6).      |
+| Estimation | The two models and their requests, JPEG check (R2, R3), reply parsing and validation (R5, R6). |
 | Ledger     | Meal records, daily totals, edit and recompute, the forms of an item and of the converter. |
-| Cost       | Price table, per-call cost from usage, day and month totals, call limit.  |
+| Cost       | Price table in USD and CNY, per-call cost from usage, day and month totals per currency, call limit. |
 | Tally      | State of the app: meals, call log and settings in their files, clock, one analysis, transport seam (D015). |
 | PhoneRun   | The measurement build's logic: the cell's files and dishes, downloads, the order of calls, stop rules, records, run file, export manifest, screen texts. |
 
 Every other module uses Core. Tally uses all the others but PhoneRun. PhoneRun uses Estimation, and only the measurement build links it.
 
-The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis, item list with editing, converter, settings for language, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call), and the keychain.
+The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis, item list with editing, converter, settings for language, model, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call to Anthropic and 120 s to Moonshot AI), and the keychain, one item per provider.
 
 Build and release:
 
@@ -146,16 +151,18 @@ Build and release:
 
 ## Privacy
 
-Leaves the device, to the Anthropic API, once per analysis:
+Leaves the device, to the API of the chosen model (the Anthropic API, or Moonshot AI's at api.moonshot.cn), once per analysis:
 
 - the resized JPEG photo,
 - the fixed prompt,
-- the API key, as the credential of that request.
+- that provider's API key, as the credential of that request.
 
-No profile, record or other setting is sent. The profile, activity factor, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. The key is sent in no other request. Its keychain item is for this device only and does not move to a new device.
+No profile, record or other setting is sent. The profile, activity factor, model choice, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. A key is sent in no other request and never to the other provider. Each key's keychain item is for this device only and does not move to a new device.
 
 While the app is not active, a blank cover in the background colour lies over the analysis and the draft meal, the screens that show the photo, to keep the photo out of the picture of the screen that the system keeps for the app switcher.
 
-What Anthropic does with the photo is governed by its terms for the API. This project has no control over it. Do not photograph anything you do not want sent.
+What the provider does with the photo is governed by its terms for the API. This project has no control over it. Do not photograph anything you do not want sent.
+
+With Kimi K3.1 Pro chosen, the photo and the prompt go to Moonshot AI's platform for mainland China. Its model use agreement lets it use the inputs and outputs of the calls to improve its service (https://platform.kimi.com/docs/agreement/modeluse.md, version of 2026-08-24), and its privacy policy stores personal information in China (https://platform.kimi.com/docs/agreement/userprivacy.md), both read 2026-12-07.
 
 The measurement build (D027) is a second app. It holds no key and no profile, meal or photo of the author's. When the author presses Start, it downloads the two model files of amendment 4 from huggingface.co, following a redirect only to a host under hf.co, and the 310 dish images of the trial and the sample from the public Nutrition5k bucket at storage.googleapis.com. It downloads over Wi-Fi only, not over a personal hotspot or a network in Low Data Mode; without such a network a download waits. Each request asks for one of these files and carries the headers the system adds by default, among them a user agent that names the app, its build number and the versions of the system's network library and kernel. These hosts see that, the phone's IP address and which files it asks for. The downloads, 3,831,772,502 bytes, stay in Application Support/PhoneRun/downloads, excluded from the device's backups, until the app is deleted. Its records and run file stay in Application Support/PhoneRun/run, which the backups include, and otherwise leave the phone only when the author exports them through the share sheet.
