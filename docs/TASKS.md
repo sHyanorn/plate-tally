@@ -33,7 +33,7 @@ The half of G2 that needs no paid account comes first, so the build route is kno
 - [ ] G2 Smoke test of the upload route: a minimal app built on a hosted macOS runner and uploaded to TestFlight.
   - [x] G2.1 Minimal app and its project spec.
   - [x] G2.2 Unsigned build and archive on a hosted macOS runner.
-  - [ ] G2.3 Signing and upload to TestFlight (needs G1).
+  - [x] G2.3 Signing and upload to TestFlight (needs G1). Export run 47780601019, upload run 47790666022: build 36.1 of both apps, both VALID.
 
 ## M1 Logic as a Swift package, tested on Linux
 
@@ -59,7 +59,7 @@ No UI code. Each module has tests that run on Linux without network. M1.4 (FoodD
 
 ## M3 First installable build
 
-- [ ] M3.0 App icon.
+- [x] M3.0 App icon. In build 36.1 of both apps (run 47790666022).
 - [ ] M3.1 Signing of the full app, reusing G2.3.
 - [ ] M3.2 Upload of the full app to TestFlight from CI, reusing G2.3.
 - [ ] M3.3 Beta test group.
@@ -87,7 +87,7 @@ Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on
 - [x] M5.5 Smoke run on the hosted macOS runner: the CPU path on trial dishes, compared with the PC records (the runner's paravirtual GPU cannot run the model).
 - [x] M5.6 Measurement build: model and image download with SHA-256 checks, the run with its stop rules and resumption, records in the format of eval/raw, export as one file.
 - [x] M5.7 Amendment 4: the phone cell, its trial, bar, usability condition and stop rules, approved by the owner before the run.
-- [ ] M5.8 Increased memory limit capability in the App ID and the signing profiles (needs G1).
+- [x] M5.8 Increased memory limit capability in the App ID and the signing profiles (needs G1). The signed measurement app carries the entitlement and the app does not (runs 47780601019 and 47790666022).
 - [ ] M5.9 Trial and run on the author's device; records into eval/trial and eval/raw (needs M3.2, M5.7 and M5.8).
 - [ ] M5.10 Score and publish the phone cell; record whether the app offers the model and which model is the default (DECISIONS).
 - [ ] M5.11 If offered: model choice in settings, download on Wi-Fi with resume and SHA-256 check, licence notices, refusals when the model cannot run.
