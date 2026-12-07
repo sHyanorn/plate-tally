@@ -1,0 +1,89 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1557937335",
+  "elapsed_s": 65.389,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "4a96b5bc6abe9707acd8aac1219508429cbb5ef2748009aa1d4bbb6e3f7ccaca",
+  "image_width": 640,
+  "model": "kimi-k3.1-pro",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "4a96b5bc6abe9707acd8aac1219508429cbb5ef2748009aa1d4bbb6e3f7ccaca",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "kimi-k3.1-pro",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": null,
+        "thinking": "I should inspect the image and output JSON only. Should identify food. Plate has five pieces? Looks roasted sweet potato? Orange rectangular chunks and brown piece. I'll list each visible food, weights kcal. Estimate small chunks. Image 640x480, plate. Five chunks: left dark brown/orange piece ~25g, top orange 20g, right brown 20g, middle orange 25g, bottom orange 30g. Could be roasted sweet potato pieces. Left looks perhaps meat? Cafeteria plate food perhaps five sweet potato fried pieces. The estimate should be reasonable. Baked sweet potato 90 kcal/100g. 120g total 108. Could items roasted sweet potato. JSON with five.",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\":[{\"name\":\"roasted sweet potato piece\",\"grams\":25,\"kcal\":23},{\"name\":\"roasted sweet potato piece\",\"grams\":20,\"kcal\":18},{\"name\":\"roasted sweet potato piece\",\"grams\":20,\"kcal\":18},{\"name\":\"roasted sweet potato piece\",\"grams\":25,\"kcal\":23},{\"name\":\"roasted sweet potato piece\",\"grams\":30,\"kcal\":27}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "chatcmpl-6b16d30b9c201970fd57cb3d",
+    "model": "kimi-k3.1-pro",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 512
+      },
+      "cache_creation_input_tokens": 512,
+      "cache_read_input_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 249,
+      "inference_geo": "not_available",
+      "input_tokens": 95,
+      "output_tokens": 249,
+      "output_tokens_details": {
+        "thinking_tokens": 148
+      },
+      "prompt_tokens": 607,
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": null,
+      "total_tokens": 856
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-07T15:37:50+00:00"
+}
