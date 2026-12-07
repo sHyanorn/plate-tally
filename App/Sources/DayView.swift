@@ -3,16 +3,23 @@ import PhotosUI
 import SwiftUI
 import Tally
 
-/// The day (R15): what was eaten, the intake and the estimated expenditure. No difference, no target (D004).
+/// A screen on the stack above today.
+enum Route: Hashable {
+    case meal(UUID)
+    case history
+    case day(LocalDay)
+}
+
+/// Today (R15) with the bar that adds a meal. Past days open from the history (R28).
 struct DayView: View {
     let model: AppModel
     let keys: any KeyStore
 
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var selected: Date
-    @State private var path: [UUID] = []
+    /// Read from the clock again when the app becomes active, so the screen moves on after midnight.
+    @State private var today: LocalDay
+    @State private var path: [Route] = []
     @State private var showSettings = false
     @State private var showConverter = false
     @State private var choosingSource = false
@@ -22,67 +29,41 @@ struct DayView: View {
     @State private var photo: Photo?
     @State private var showRefusal = false
     @State private var photoProblem: Problem?
-    @State private var deleting: Meal?
-    @State private var deleteProblem: Problem?
 
     init(model: AppModel, keys: any KeyStore) {
         self.model = model
         self.keys = keys
-        _selected = State(initialValue: model.instant(of: model.now))
+        _today = State(initialValue: model.today)
     }
 
-    private var day: LocalDay { model.localTime(of: selected)?.day ?? model.today }
-    private var meals: [Meal] { model.meals(on: day) }
     /// Grows with every saved item, whichever screen saved it, and with nothing else.
     private var storedItems: Int { model.ledger.meals.reduce(0) { $0 + $1.items.count } }
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                title
-                    .textRole(.pageTitle)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.6)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("day-title")
-                    .plainListRow()
-                EnergyHero(intake: model.intake(on: day), expenditure: model.expenditure) { showSettings = true }
-                    .plainListRow()
-                if meals.isEmpty {
-                    EmptyDay().plainListRow()
-                }
-                ForEach(meals, id: \.id) { meal in
-                    Button {
-                        path.append(meal.id)
-                    } label: {
-                        MealCard(
-                            meal: meal,
-                            time: model.instant(of: meal.at)
-                                .formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("meal-row")
-                    .cardListRow()
-                    .swipeActions(edge: .trailing) {
-                        Button("Delete", role: .destructive) { deleting = meal }
-                    }
-                }
+            DayContent(model: model, day: today, today: today, path: $path) {
+                showSettings = true
             }
-            .listStyle(.plain)
-            .listRowSpacing(Metrics.gap)
-            .scrollContentBackground(.hidden)
-            .background(Palette.canvas)
-            .foregroundStyle(Palette.ink)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { showSettings = true }
                         .accessibilityIdentifier("settings")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    DatePicker("Day", selection: $selected, displayedComponents: .date).labelsHidden()
+                    Button("History", systemImage: "calendar") { path.append(.history) }
+                        .accessibilityIdentifier("history")
                 }
             }
-            .navigationDestination(for: UUID.self) { StoredMealView(model: model, id: $0) }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .meal(let id):
+                    StoredMealView(model: model, id: id)
+                case .history:
+                    HistoryView(model: model, today: today, open: open)
+                case .day(let day):
+                    DayContent(model: model, day: day, today: today, path: $path) { showSettings = true }
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 // At accessibility text sizes the two labels do not fit side by side, so the pills stack.
                 let stacked = typeSize.isAccessibilitySize
@@ -141,14 +122,6 @@ struct DayView: View {
             Button("Choose photo", action: choosePhoto)
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog(
-            "Delete this meal?",
-            isPresented: Binding(main: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible, presenting: deleting
-        ) { meal in
-            Button("Delete", role: .destructive) { delete(meal) }
-            Button("Cancel", role: .cancel) {}
-        }
         .alert(
             LocalizedStringKey(model.hasKey ? "Daily limit reached" : "No API key"), isPresented: $showRefusal
         ) {
@@ -164,7 +137,6 @@ struct DayView: View {
             }
         }
         .problemAlert("Could not use the photo", $photoProblem)
-        .problemAlert("Could not delete", $deleteProblem)
         // While the capture flow is open it shows this problem itself: from the day, the alert would close the
         // cover and lose the draft.
         .problemAlert(
@@ -177,13 +149,17 @@ struct DayView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             model.refreshKey()
-            selected = model.instant(of: model.now)
+            today = model.today
         }
     }
 
-    private var title: Text {
-        day == model.today
-            ? Text("Today") : Text(selected.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)))
+    /// Today is the root, so its row in the history goes back there; any other day opens above the history.
+    private func open(_ day: LocalDay) {
+        if day == today {
+            path.removeAll()
+        } else {
+            path.append(.day(day))
+        }
     }
 
     /// The limit and the key are checked before the photo is taken, so no photo is wasted (R19, R20).
@@ -229,6 +205,80 @@ struct DayView: View {
                     what: "the photo cannot be loaded", expected: "image data from the library",
                     saw: error.localizedDescription))
         }
+    }
+}
+
+/// "Today", or the weekday, day and month, with the year when it is not this year.
+@MainActor
+func dayName(_ day: LocalDay, today: LocalDay, model: AppModel, locale: Locale) -> Text {
+    if day == today { return Text("Today") }
+    // Noon, because a clock change at midnight can skip the first hour of a day. 12:00 is always a valid time.
+    let noon = model.instant(of: try! LocalDateTime(day: day, hour: 12, minute: 0))
+    let style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+    return Text(noon.formatted((day.year == today.year ? style : style.year()).locale(locale)))
+}
+
+/// One day: what was eaten, the intake and the estimated expenditure. No difference, no target (D004). A meal
+/// opens on a tap and is deleted by a swipe.
+private struct DayContent: View {
+    let model: AppModel
+    let day: LocalDay
+    let today: LocalDay
+    @Binding var path: [Route]
+    let addProfile: () -> Void
+
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var deleting: Meal?
+    @State private var deleteProblem: Problem?
+
+    private var meals: [Meal] { model.meals(on: day) }
+
+    var body: some View {
+        List {
+            dayName(day, today: today, model: model, locale: locale)
+                .textRole(.pageTitle)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("day-title")
+                .plainListRow()
+            EnergyHero(intake: model.intake(on: day), expenditure: model.expenditure, addProfile: addProfile)
+                .plainListRow()
+            if meals.isEmpty {
+                EmptyDay().plainListRow()
+            }
+            ForEach(meals, id: \.id) { meal in
+                Button {
+                    path.append(.meal(meal.id))
+                } label: {
+                    MealCard(
+                        meal: meal,
+                        time: model.instant(of: meal.at)
+                            .formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("meal-row")
+                .cardListRow()
+                .swipeActions(edge: .trailing) {
+                    Button("Delete", role: .destructive) { deleting = meal }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .listRowSpacing(Metrics.gap)
+        .scrollContentBackground(.hidden)
+        .background(Palette.canvas)
+        .foregroundStyle(Palette.ink)
+        .confirmationDialog(
+            "Delete this meal?",
+            isPresented: Binding(main: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible, presenting: deleting
+        ) { meal in
+            Button("Delete", role: .destructive) { delete(meal) }
+            Button("Cancel", role: .cancel) {}
+        }
+        .problemAlert("Could not delete", $deleteProblem)
     }
 
     private func delete(_ meal: Meal) {
@@ -321,8 +371,8 @@ private struct MealCard: View {
     }
 }
 
-/// A day without meals: an outlined card that names the state. The button below says what to do.
-private struct EmptyDay: View {
+/// A day without meals, or a history without days: an outlined card that names the state.
+struct EmptyDay: View {
     @ScaledMetric(relativeTo: .title) private var circle: CGFloat = 64
 
     var body: some View {

@@ -8,7 +8,8 @@ import UIKit
 /// The UI tests start the app with `-ui-test`. The app then runs on a fresh folder, a fixed clock, an
 /// in-memory key and a canned model reply, and a generated picture stands in for the camera and the
 /// library, so a test needs no network and no key. The options:
-/// `-ui-key` starts with a key, `-ui-profile` with a profile, `-ui-seed` with two meals today,
+/// `-ui-key` starts with a key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
+/// of 2026-11-21 and 2025-12-31,
 /// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline` picks the reply,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
@@ -113,6 +114,14 @@ enum UITestHarness {
                         FoodItem(name: "Grilled chicken", grams: 100, kcal: 165),
                         FoodItem(name: "Broccoli", grams: 90, kcal: 31),
                     ]))
+            try model.add(
+                Meal(
+                    id: UUID(), at: try! LocalDateTime("2026-11-21T19:30"),
+                    items: [FoodItem(name: "Noodle soup", grams: 450, kcal: 480)]))
+            try model.add(
+                Meal(
+                    id: UUID(), at: try! LocalDateTime("2025-12-31T20:00"),
+                    items: [FoodItem(name: "Dumplings", grams: 300, kcal: 560)]))
         } catch {
             fatalError("UI test seed: expected the seed to be stored, saw \(error)")
         }

@@ -17,6 +17,13 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["add-profile"].exists)
             snap("day-empty", look)
 
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["history-row"].exists)
+            snap("history-empty", look)
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
+
             app.buttons["add-meal"].tap()
             let alert = app.alerts["No API key"]
             XCTAssertTrue(alert.waitForExistence(timeout: 5))
@@ -41,6 +48,49 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
             snap("day-meals-ax", look)
+        }
+    }
+
+    // MARK: History
+
+    /// The history lists the days with meals, newest first; a past day opens with its meals, and Today goes back
+    /// to the start (R28).
+    func testTheHistoryOpensPastDays() {
+        eachAppearance(["-ui-key", "-ui-profile", "-ui-seed"]) { app, look in
+            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            let rows = app.buttons.matching(identifier: "history-row")
+            XCTAssertEqual(rows.count, 3)
+            XCTAssertTrue(rows.element(boundBy: 0).label.contains("Today"))
+            XCTAssertTrue(rows.element(boundBy: 0).label.contains("2 meals"))
+            XCTAssertTrue(rows.element(boundBy: 0).label.contains("≈ 656 kcal"))
+            XCTAssertTrue(rows.element(boundBy: 1).label.contains("1 meal"))
+            XCTAssertFalse(rows.element(boundBy: 1).label.contains("2026"))
+            XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
+            snap("history", look)
+
+            rows.element(boundBy: 1).tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
+            XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
+            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 480 kcal")
+            XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "meal-row").count, 1)
+            XCTAssertFalse(app.buttons["add-meal"].exists)
+            snap("history-day", look)
+
+            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["meal-total"].label, "≈ 480 kcal")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 480 kcal")
+
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            app.buttons.matching(identifier: "history-row").element(boundBy: 0).tap()
+            XCTAssertTrue(app.buttons["add-meal"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
+            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
         }
     }
 
@@ -289,6 +339,13 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["add-item"].waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.buttons["add-item"].label, "Add item")
             snap("meal-stored", look + "-zh")
+        }
+        eachAppearance(["-ui-seed", "-ui-language", "zh"], looks: ["light"]) { app, look in
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            XCTAssertNotEqual(app.staticTexts["history-title"].label, "History")
+            XCTAssertEqual(app.buttons.matching(identifier: "history-row").count, 3)
+            snap("history", look + "-zh")
         }
     }
 

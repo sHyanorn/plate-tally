@@ -399,3 +399,15 @@ Rationale: After build 36.1 of the app was installed on his phone, the owner jud
 The costs. Whether Qwen3.5-4B works on the phone stays unmeasured, so the phone cell of amendment 4 has no records. Each analysis is still a paid call, and the photo still goes to Anthropic. CI still builds and tests the measurement app in every run (about 5 minutes, D027), and a run started by hand with `export` or `upload` still signs it, and with `upload` uploads it (D028).
 
 Alternatives: Run the measurement as planned. Remove the measurement app and its CI steps now.
+
+## D030: Today on the start screen and a history in place of the date picker
+
+Date: 2026-12-07
+
+Decision: The day view always opens on today. The date picker in its toolbar goes, and a calendar button in its place opens a history: one list of the days that have a meal, newest first, each with its date, its number of meals and its intake (R28). A tap on a day opens that day's view above the history, with its meals, which open and delete as on today; the row of today goes back to the start. A past day has no Add meal bar, because a new meal and the converter add to today. The history shows no expenditure and no difference (R15, D004). It is summed from the stored meals each time it is shown (`Ledger.dayTotals`), with no new field and no migration.
+
+Rationale: On build 36.1 the owner found two boxes at the top right and no list of past days. iOS 26 sets each toolbar item on a glass capsule, and the compact date picker draws its own grey capsule inside it. The picker showed one day at a time. Expenditure is not stored per day: it comes from the current profile, so a column of it would show the same figure on every row. 22,000 meals, six a day for ten years, over 3,667 days take 1.2 ms to sum in a release build on a Linux x86 PC (best of 20), so the list needs no cache.
+
+The costs. A given past day takes two taps and a scroll, where the picker took a date. A past day shows the expenditure of the current profile, as the picker's past days did.
+
+Alternatives: A compact date picker without the glass beside a history button. Rows with the current expenditure, the same on every row, or with a difference, which D004 excludes. A chart.

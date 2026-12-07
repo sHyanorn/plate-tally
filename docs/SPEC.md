@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D029).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D030).
 
 ## Purpose
 
@@ -40,7 +40,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of four activity factors.
 - R14. Estimated daily expenditure = REE times the activity factor, with REE from the Mifflin-St Jeor equation (see Energy).
-- R15. The day view shows each meal, the day's intake and the estimated expenditure. It shows no difference between them and no target.
+- R15. The day view shows each meal, the day's intake and the estimated expenditure. It shows no difference between them and no target. The day view opens on today.
 - R16. Expenditure is marked as an estimate with the sign ≈.
 
 ### Cost and limit
@@ -62,6 +62,10 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 ### Energy on labels
 
 - R27. A converter turns the energy on a food label into one item, at 4.18 kJ per kcal (D018). It takes the energy of a serving and its grams, or the energy per 100 g and the grams eaten, in kJ or kcal. The item joins the latest meal of today or starts a new meal at the current time. The item form also takes its energy in kJ. An item stores kcal without rounding, keeps the bounds of R5 and carries ≈ like every item (R9). A conversion makes no call.
+
+### History
+
+- R28. A history lists each day that has a meal, newest first, with its number of meals and its intake. A day opens in the day view. The history shows no expenditure, no difference and no target.
 
 ## Flow
 
@@ -130,7 +134,7 @@ Logic lives in a Swift package at the repository root (Package.swift, Sources/, 
 
 Every other module uses Core. Tally uses all the others but PhoneRun. PhoneRun uses Estimation, and only the measurement build links it.
 
-The app target holds what needs the platform: the screens (day view, photo capture or pick, analysis, item list with editing, converter, settings for language, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call), and the keychain.
+The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis, item list with editing, converter, settings for language, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call), and the keychain.
 
 Build and release:
 
