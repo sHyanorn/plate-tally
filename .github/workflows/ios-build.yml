@@ -446,24 +446,30 @@ jobs:
           DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
         run: |
           xcodebuild -help | sed -n '/Available keys for -exportOptionsPlist/,$p'
-          for destination in export upload; do
-            cat > "$RUNNER_TEMP/signed/options-$destination.json" <<EOF
+          for name in PlateTally PlateTallyPhoneRun; do
+            # The app may go to external testers; the measurement app stays internal only (D033).
+            internal=""
+            if [ "$name" = PlateTallyPhoneRun ]; then
+              internal=', "testFlightInternalTestingOnly": true'
+            fi
+            for destination in export upload; do
+              cat > "$RUNNER_TEMP/signed/options-$name-$destination.json" <<EOF
           {
             "method": "app-store-connect",
             "destination": "$destination",
             "signingStyle": "automatic",
             "teamID": "$DEVELOPMENT_TEAM",
-            "manageAppVersionAndBuildNumber": false,
-            "testFlightInternalTestingOnly": true
+            "manageAppVersionAndBuildNumber": false$internal
           }
           EOF
-            plutil -convert xml1 -o "$RUNNER_TEMP/signed/options-$destination.plist" "$RUNNER_TEMP/signed/options-$destination.json"
+              plutil -convert xml1 -o "$RUNNER_TEMP/signed/options-$name-$destination.plist" "$RUNNER_TEMP/signed/options-$name-$destination.json"
+            done
           done
           for name in PlateTally PlateTallyPhoneRun; do
             xcodebuild -exportArchive \
               -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
               -exportPath "$RUNNER_TEMP/signed/export/$name" \
-              -exportOptionsPlist "$RUNNER_TEMP/signed/options-export.plist" \
+              -exportOptionsPlist "$RUNNER_TEMP/signed/options-$name-export.plist" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$ASC_KEY_PATH" \
               -authenticationKeyID "$ASC_KEY_ID" \
@@ -522,7 +528,7 @@ jobs:
             xcodebuild -exportArchive \
               -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
               -exportPath "$RUNNER_TEMP/signed/upload/$name" \
-              -exportOptionsPlist "$RUNNER_TEMP/signed/options-upload.plist" \
+              -exportOptionsPlist "$RUNNER_TEMP/signed/options-$name-upload.plist" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$ASC_KEY_PATH" \
               -authenticationKeyID "$ASC_KEY_ID" \

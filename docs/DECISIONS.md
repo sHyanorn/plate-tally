@@ -394,6 +394,8 @@ The costs. Any step after the key is written could use it with the Admin role, s
 
 Alternatives: A distribution certificate and profiles kept in secrets with manual signing, renewed each year. A second workflow file for signing, which would count its runs from 1 (D010). Signing in every run, pushes included. The run number alone as the build number. fastlane, a larger tool than two xcodebuild commands need.
 
+Update 2026-12-08: "The export options are method app-store-connect, automatic signing, the team, the build number as built, and TestFlight internal testing only; the builds are for the author's phone and are never submitted for review." now holds for the measurement app only. The app's builds are uploaded without TestFlight internal testing only, so they can go to an external TestFlight group and through Beta App Review (D033).
+
 ## D029: Stop the measurement on the phone; the app calls the hosted model only
 
 Date: 2026-12-07
@@ -445,3 +447,13 @@ Rationale: The owner asked for a second model API for people in mainland China (
 The costs. Kimi K3.1 Pro is less accurate than the default: its MAE is 20.3 kcal higher, 95% interval [10.9, 29.9], and the upper end of that interval, 29.897 kcal as computed, met the bar of 30 kcal with 0.1 kcal to spare. It overestimates: its signed mean error is 40.8 kcal (95% interval 23.3 to 58.3), 38.2 kcal above Sonnet's (95% interval of the difference 25.5 to 51.0). The measurement took one reply per dish, at the model's fixed temperature of 1.0 and effort low only. It sent the dataset's 640 x 480 PNGs; the app sends JPEGs with a 1024 px long side, and the platform gives no formula for the tokens of an image, so the app's cost per call and its accuracy may differ. In the run a call cost ¥0.0247 on average, with 175.5 thinking tokens per reply billed as output, against 0.002342 USD for a Sonnet call in the evaluation. The seconds per call (mean 29.2, median 25.2, 90th percentile 57.8) were measured from the owner's PC in Australia, not from mainland China. With Kimi chosen, the photo goes to Moonshot AI, whose terms let it use the inputs and outputs of the calls to improve its service and store personal information in China; the owner accepted these terms, and the privacy section of the specification states them. A user of both models needs a key of each, and the totals in two currencies are not added. This is one more comparison against the same bar, at 95% and with no correction for the added comparisons (D031).
 
 Alternatives: Keep Claude Sonnet 5.5 as the only model. Make Kimi K3.1 Pro the default. Offer Moonshot AI's international platform as well, whose accounts and keys are separate. Show Kimi's cost in USD at a fixed exchange rate, or add the two currencies into one total. A free-form endpoint or model id. Effort high or max, which are not measured.
+
+## D033: Upload the app for external TestFlight testing; the measurement app stays internal only
+
+Date: 2026-12-08
+
+Decision: The app's builds are uploaded without the export option TestFlight internal testing only, so a build can go to an external TestFlight group and through Beta App Review. The measurement app keeps the option, so its builds stay internal only. Each app has its own export options file in the workflow. This changes the part of D028 that says the export options include TestFlight internal testing only and that the builds are never submitted for review. The app is still not released on the App Store.
+
+Rationale: The owner decided on 2026-12-08 to submit the app for Beta App Review in an external group. The option is fixed when a build is uploaded, so no build uploaded before this change can be offered to an external group.
+
+Alternatives: Keep both apps internal only. Drop the option for both apps.
