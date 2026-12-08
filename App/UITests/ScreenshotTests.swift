@@ -127,13 +127,14 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.textFields["item-kcal"].value as? String, "1630.2")
             XCTAssertEqual(app.staticTexts["kcal-equivalent"].label, "= 390 kcal")
             snap("item-edit-kj", look)
+            XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
             app.buttons["item-save"].tap()
-            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["meal-total"].label, "≈ 555 kcal")
+            XCTAssertTrue(app.buttons["item-save"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(waitForLabel(app.staticTexts["meal-total"], "≈ 555 kcal"))
 
             app.buttons["meal-save"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 555 kcal")
+            XCTAssertTrue(waitForLabel(app.staticTexts["intake"], "≈ 555 kcal"))
 
             // A saved meal opens with its items and is deleted after a confirmation.
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
@@ -228,7 +229,8 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["Choose photo"].tap()
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             app.buttons["meal-save"].tap()
-            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
+            XCTAssertTrue(waitUntilHittable(app.buttons["add-meal"]))
 
             app.buttons["add-meal"].tap()
             let alert = app.alerts["Daily limit reached"]
@@ -459,6 +461,24 @@ final class ScreenshotTests: XCTestCase {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
         }
         field.typeText(text)
+    }
+
+    /// Waits until the label of the element is the text. A screen under a closing sheet or cover is already in
+    /// the tree, so a read at once can see it before the change reaches it.
+    private func waitForLabel(_ element: XCUIElement, _ text: String, timeout: TimeInterval = 5) -> Bool {
+        let labelled = NSPredicate(format: "label == %@", text)
+        let expectation = XCTNSPredicateExpectation(predicate: labelled, object: element)
+        let result = XCTWaiter().wait(for: [expectation], timeout: timeout)
+        if result != .completed {
+            XCTFail("\(element): expected the label \(text), saw \(element.exists ? element.label : "no element")")
+        }
+        return result == .completed
+    }
+
+    /// Waits until the element takes a tap. While a sheet or cover closes, a tap on the screen below is lost.
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
     /// True when some element of the screen has the text in its label.
