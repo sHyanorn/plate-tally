@@ -8,13 +8,10 @@ on:
       - "Sources/**"
       - "Package.swift"
       - ".github/workflows/ios-build.yml"
-      # The measurement app's export is checked by the PC importer against its fixture.
-      - "eval/plate_eval/phone.py"
-      - "eval/tests/fixtures/phone/**"
   workflow_dispatch:
     inputs:
       signing:
-        description: "none: the unsigned job. export: also sign both apps and check them. upload: also upload both to TestFlight."
+        description: "none: the unsigned job. export: also sign the app and check it. upload: also upload it to TestFlight."
         type: choice
         options: [none, export, upload]
         default: none
@@ -37,18 +34,12 @@ env:
   # higher number. A new workflow file would count its runs from 1 (D010).
   BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
   ASC_API: https://api.appstoreconnect.apple.com/v1
-  # llama.cpp b12927 (M5.4, option a'): the phone runs the release's device slice, the bytes the
-  # release digest names; the simulator slice is built here from the same commit by the same script.
-  LLAMA_CPP_COMMIT: 76500211950d5337bc5750df4dd98e8584ed1384
-  LLAMA_XCFRAMEWORK_URL: https://github.com/ggml-org/llama.cpp/releases/download/b12927/llama-b12927-xcframework.zip
-  LLAMA_XCFRAMEWORK_SHA256: e69ba6feaadf505bf2e3227704c8ee1af2a68a0243adf1a4f98dfce7a2361b9d
 
 jobs:
   build:
     name: Build on macOS
     runs-on: macos-26
-    # The simulator slice of llama.cpp takes about 9 minutes of a job of about 32 (run 47279497994).
-    # Signing adds two archives and exports; an upload adds up to 30 minutes of waiting for processing.
+    # Signing adds an archive and two exports; an upload adds up to 30 minutes of waiting for processing.
     timeout-minutes: 90
     steps:
       # No step needs the token after the checkout, and third-party code runs in this job.
@@ -98,94 +89,6 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
-      - name: Check out llama.cpp at b12927
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ggml-org/llama.cpp
-          ref: ${{ env.LLAMA_CPP_COMMIT }}
-          path: llama.cpp
-          persist-credentials: false
-
-      # llama.cpp's own script, unchanged. The release ran it for the device and macOS slices only.
-      - name: Build the simulator slice of llama.cpp
-        working-directory: llama.cpp
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$LLAMA_CPP_COMMIT" ]; then
-            echo "error: expected llama.cpp at $LLAMA_CPP_COMMIT, saw $(git rev-parse HEAD)" >&2
-            exit 1
-          fi
-          cmake --version | head -n 1
-          ./build-xcframework.sh ios-sim
-
-      # The package's binary target (App/LocalModel/Package.swift) must exist before Xcode
-      # resolves the packages.
-      - name: Merge the release's device slice with the simulator slice
-        run: |
-          curl --fail --silent --show-error --location \
-            --output "$RUNNER_TEMP/llama-xcframework.zip" "$LLAMA_XCFRAMEWORK_URL"
-          echo "$LLAMA_XCFRAMEWORK_SHA256  $RUNNER_TEMP/llama-xcframework.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/llama-xcframework.zip" -d "$RUNNER_TEMP/llama-release"
-          device="$(find "$RUNNER_TEMP/llama-release" -type d -name llama.xcframework)/ios-arm64"
-          sim="$GITHUB_WORKSPACE/llama.cpp/build-ios-sim"
-          for path in "$device/llama.framework/llama" "$device/dSYMs/llama.dSYM" \
-            "$sim/framework/llama.framework/llama" "$sim/dSYMs/llama.dSYM"; do
-            if [ ! -e "$path" ]; then
-              echo "error: expected $path, it is missing; the release zip holds:" >&2
-              find "$RUNNER_TEMP/llama-release" -maxdepth 4 >&2
-              exit 1
-            fi
-          done
-          # The client compiles against one set of headers for both slices.
-          diff -r "$device/llama.framework/Headers" "$sim/framework/llama.framework/Headers"
-          diff -r "$device/llama.framework/Modules" "$sim/framework/llama.framework/Modules"
-          merged=App/LocalModel/llama.xcframework
-          xcodebuild -create-xcframework \
-            -framework "$device/llama.framework" -debug-symbols "$device/dSYMs/llama.dSYM" \
-            -framework "$sim/framework/llama.framework" -debug-symbols "$sim/dSYMs/llama.dSYM" \
-            -output "$merged"
-          if ! cmp "$device/llama.framework/llama" "$merged/ios-arm64/llama.framework/llama"; then
-            echo "error: expected the merged device slice to be the release's bytes, it is not" >&2
-            exit 1
-          fi
-          echo "LLAMA_RELEASE_DEVICE_BINARY=$device/llama.framework/llama" >> "$GITHUB_ENV"
-          {
-            echo "## llama.cpp b12927 (SHA-256)"
-            echo "$LLAMA_XCFRAMEWORK_SHA256  release zip, checked against the release digest"
-            echo "$(shasum -a 256 < "$device/llama.framework/llama" | cut -d ' ' -f 1)  device slice: the release's ios-arm64 binary, merged unchanged"
-            echo "$(shasum -a 256 < "$sim/framework/llama.framework/llama" | cut -d ' ' -f 1)  simulator slice: built here from $LLAMA_CPP_COMMIT"
-            lipo -info "$merged"/*/llama.framework/llama
-          } | tee "$RUNNER_TEMP/llama.txt"
-
-      # The measurement app writes this file into its run file (amendment 4, Build): the commit and the run that
-      # built it, and the SHA-256 of the release zip, of its device binary and of the client files, computed here.
-      # entitlement is false here, for the unsigned archive and the tests; the signed archive gets a copy with true.
-      - name: Write the build information of the measurement app
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os
-          def sha256(path):
-              with open(path, "rb") as f:
-                  return hashlib.sha256(f.read()).hexdigest()
-          client = "App/LocalModel/Sources/LocalModel/"
-          info = {
-              "commit": os.environ["GITHUB_SHA"],
-              "run_number": int(os.environ["GITHUB_RUN_NUMBER"]),
-              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-              "release_zip_sha256": sha256(os.environ["RUNNER_TEMP"] + "/llama-xcframework.zip"),
-              "llama_device_binary_sha256": sha256(os.environ["LLAMA_RELEASE_DEVICE_BINARY"]),
-              "client_sha256": {
-                  "local_model.c": sha256(client + "local_model.c"),
-                  "local_model.h": sha256(client + "include/local_model.h"),
-              },
-              "entitlement": False,
-          }
-          with open("App/PhoneRun/BuildInfo.json", "w") as f:
-              json.dump(info, f, indent=2, sort_keys=True)
-              f.write("\n")
-          PY
-          { echo "## BuildInfo.json of the measurement app"; echo '```'; cat App/PhoneRun/BuildInfo.json; echo '```'; } \
-            | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Generate the project
         run: |
           xcodegen --version
@@ -210,16 +113,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
-      - name: Build the measurement app and its tests for the simulator
-        run: |
-          xcodebuild build-for-testing \
-            -project App/PlateTally.xcodeproj \
-            -scheme PlateTallyPhoneRun \
-            -configuration Debug \
-            -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/dd" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
-
       - name: Archive for a device without signing
         run: |
           xcodebuild archive \
@@ -231,81 +124,29 @@ jobs:
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
-      - name: Archive the measurement app for a device without signing
-        run: |
-          xcodebuild archive \
-            -project App/PlateTally.xcodeproj \
-            -scheme PlateTallyPhoneRun \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/PlateTallyPhoneRun.xcarchive" \
-            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
-
       - name: Write evidence
         run: |
-          apps="PlateTally PlateTallyPhoneRun"
+          archive="$RUNNER_TEMP/PlateTally.xcarchive"
+          app="$archive/Products/Applications/PlateTally.app"
           {
             echo "## xcodebuild -version"
             xcodebuild -version
-            for name in $apps; do
-              archive="$RUNNER_TEMP/$name.xcarchive"
-              app="$archive/Products/Applications/$name.app"
-              echo "# $name"
-              echo "## Archive Info.plist"
-              plutil -p "$archive/Info.plist"
-              echo "## App Info.plist"
-              plutil -p "$app/Info.plist"
-              echo "## Build platform, minimum system and SDK"
-              xcrun vtool -show-build "$app/$name"
-              echo "## Signature (not signed is expected)"
-              codesign -dv "$app" 2>&1 || true
-              echo "## Archive contents"
-              find "$archive" -maxdepth 4 | sort
-            done
+            echo "## Archive Info.plist"
+            plutil -p "$archive/Info.plist"
+            echo "## App Info.plist"
+            plutil -p "$app/Info.plist"
+            echo "## Build platform, minimum system and SDK"
+            xcrun vtool -show-build "$app/PlateTally"
+            echo "## Signature (not signed is expected)"
+            codesign -dv "$app" 2>&1 || true
+            echo "## Archive contents"
+            find "$archive" -maxdepth 4 | sort
+            echo "## Size"
           } | tee "$RUNNER_TEMP/evidence.txt"
-          # What llama.cpp adds to each unsigned archive, and whether the phone gets the release bytes.
-          # The zip's SHA-256 pins the device binary; an archive that holds other bytes fails the
-          # job, after the lines below reach the run summary. The measurement app's line is the one
-          # amendment 4 asks for: the llama binary in its unsigned archive.
-          bytes() { find "$1" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }'; }
-          differs=""
-          {
-            cat "$RUNNER_TEMP/llama.txt"
-            for name in $apps; do
-              app="$RUNNER_TEMP/$name.xcarchive/Products/Applications/$name.app"
-              fw="$app/Frameworks/llama.framework"
-              echo "# $name"
-              echo "$(shasum -a 256 < "$fw/llama" | cut -d ' ' -f 1)  llama binary in the archive"
-              if cmp -s "$fw/llama" "$LLAMA_RELEASE_DEVICE_BINARY"; then
-                echo "The archive's llama binary is the release's device binary."
-              else
-                echo "The archive's llama binary differs from the release's device binary."
-                differs="$differs $name"
-              fi
-              echo "## Size"
-              echo "llama.framework in the app: $(bytes "$fw") bytes (binary $(stat -f %z "$fw/llama"))"
-              echo "the app: $(bytes "$app") bytes"
-              echo "## The app links"
-              otool -L "$app/$name" | grep llama
-            done
-          } > "$RUNNER_TEMP/llama-archive.txt"
-          tee -a "$RUNNER_TEMP/evidence.txt" < "$RUNNER_TEMP/llama-archive.txt"
-          # The evidence file is kept for a day; the run's summary keeps these lines with the run.
-          { echo '```'; cat "$RUNNER_TEMP/llama-archive.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$differs" ]; then
-            echo "error: expected each archive's llama binary to be the release's device binary ($LLAMA_RELEASE_DEVICE_BINARY); it differs in:$differs" >&2
-            exit 1
-          fi
-          # The archived measurement app carries the build information of this run and llama.cpp's licence.
-          app="$RUNNER_TEMP/PlateTallyPhoneRun.xcarchive/Products/Applications/PlateTallyPhoneRun.app"
-          for pair in "App/PhoneRun/BuildInfo.json BuildInfo.json" "llama.cpp/LICENSE LICENSE"; do
-            set -- $pair
-            if ! cmp "$1" "$app/$2"; then
-              echo "error: expected $app/$2 to be $1 of this run, it is not" >&2
-              exit 1
-            fi
-          done
+          size="the app: $(find "$app" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }') bytes"
+          echo "$size" | tee -a "$RUNNER_TEMP/evidence.txt"
+          # The evidence file is kept for a day; the run's summary keeps the size with the run.
+          { echo '```'; echo "$size"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -333,36 +174,6 @@ jobs:
             | tee "$RUNNER_TEMP/app-tests.log" || status=$?
           date -u
           exit "$status"
-
-      # The unit tests write the export zip of the fixture's calls to PHONE_RUN_EXPORT_DIR (ExportTests).
-      - name: Test the measurement app on the simulator
-        run: |
-          date -u
-          status=0
-          TEST_RUNNER_SCREENSHOT_DIR="$RUNNER_TEMP/screenshots" \
-            TEST_RUNNER_PHONE_RUN_EXPORT_DIR="$RUNNER_TEMP/phone-run-export" xcodebuild test-without-building \
-            -project App/PlateTally.xcodeproj \
-            -scheme PlateTallyPhoneRun \
-            -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/dd" \
-            -parallel-testing-enabled NO \
-            -resultBundlePath "$RUNNER_TEMP/phone-run-tests.xcresult" 2>&1 \
-            | tee "$RUNNER_TEMP/phone-run-tests.log" || status=$?
-          date -u
-          exit "$status"
-
-      # The handover from the phone to the PC before any phone: a zip that the app's code wrote and the system
-      # zipped in the simulator, checked by the import's check mode, which uses only the standard library.
-      - name: Check the measurement app's export on the PC importer
-        run: |
-          zip="$RUNNER_TEMP/phone-run-export/qwen3.5-4b-q4_k_m-phone.zip"
-          if [ ! -f "$zip" ]; then
-            echo "error: expected the export the unit tests write at $zip, saw: $(ls -R "$RUNNER_TEMP/phone-run-export" 2>&1)" >&2
-            exit 1
-          fi
-          python3 --version
-          unzip -l "$zip"
-          PYTHONPATH=eval python3 -m plate_eval.phone check "$zip"
 
       # The package tests ran on Linux already. This run checks them against the Foundation of the
       # platform the app ships on.
@@ -399,46 +210,30 @@ jobs:
           fi
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
-      # The unsigned archive and the tests above keep entitlement false; the uploaded app carries the limit.
-      - name: Mark the measurement app's build information as entitled
-        if: env.SIGNING != 'none'
-        run: |
-          python3 - <<'PY'
-          import json
-          path = "App/PhoneRun/BuildInfo.json"
-          with open(path) as f:
-              info = json.load(f)
-          info["entitlement"] = True
-          with open(path, "w") as f:
-              json.dump(info, f, indent=2, sort_keys=True)
-              f.write("\n")
-          PY
-
-      - name: Archive both apps signed
+      - name: Archive the app signed
         if: env.SIGNING != 'none'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
         run: |
-          for name in PlateTally PlateTallyPhoneRun; do
-            xcodebuild archive \
-              -project App/PlateTally.xcodeproj \
-              -scheme "$name" \
-              -configuration Release \
-              -destination 'generic/platform=iOS' \
-              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
-              -allowProvisioningUpdates \
-              -authenticationKeyPath "$ASC_KEY_PATH" \
-              -authenticationKeyID "$ASC_KEY_ID" \
-              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-              CODE_SIGN_STYLE=Automatic \
-              DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
-              CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
-          done
+          xcodebuild archive \
+            -project App/PlateTally.xcodeproj \
+            -scheme PlateTally \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/signed/PlateTally.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
-      # The options are the ones this Xcode lists for -exportOptionsPlist; the run prints them.
-      - name: Export both apps signed
+      # The options are the ones this Xcode lists for -exportOptionsPlist; the run prints them. Without
+      # TestFlight internal testing only, a build can go to an external group (D033).
+      - name: Export the app signed
         if: env.SIGNING != 'none'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -446,105 +241,79 @@ jobs:
           DEVELOPMENT_TEAM: ${{ vars.DEVELOPMENT_TEAM }}
         run: |
           xcodebuild -help | sed -n '/Available keys for -exportOptionsPlist/,$p'
-          for name in PlateTally PlateTallyPhoneRun; do
-            # The app may go to external testers; the measurement app stays internal only (D033).
-            internal=""
-            if [ "$name" = PlateTallyPhoneRun ]; then
-              internal=', "testFlightInternalTestingOnly": true'
-            fi
-            for destination in export upload; do
-              cat > "$RUNNER_TEMP/signed/options-$name-$destination.json" <<EOF
+          for destination in export upload; do
+            cat > "$RUNNER_TEMP/signed/options-$destination.json" <<EOF
           {
             "method": "app-store-connect",
             "destination": "$destination",
             "signingStyle": "automatic",
             "teamID": "$DEVELOPMENT_TEAM",
-            "manageAppVersionAndBuildNumber": false$internal
+            "manageAppVersionAndBuildNumber": false
           }
           EOF
-              plutil -convert xml1 -o "$RUNNER_TEMP/signed/options-$name-$destination.plist" "$RUNNER_TEMP/signed/options-$name-$destination.json"
-            done
+            plutil -convert xml1 -o "$RUNNER_TEMP/signed/options-$destination.plist" "$RUNNER_TEMP/signed/options-$destination.json"
           done
-          for name in PlateTally PlateTallyPhoneRun; do
-            xcodebuild -exportArchive \
-              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
-              -exportPath "$RUNNER_TEMP/signed/export/$name" \
-              -exportOptionsPlist "$RUNNER_TEMP/signed/options-$name-export.plist" \
-              -allowProvisioningUpdates \
-              -authenticationKeyPath "$ASC_KEY_PATH" \
-              -authenticationKeyID "$ASC_KEY_ID" \
-              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          done
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/signed/PlateTally.xcarchive" \
+            -exportPath "$RUNNER_TEMP/signed/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/signed/options-export.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-      # What TestFlight would get: a distribution signature, this run's build number, the increased memory
-      # limit in the measurement app alone, and the entitled build information in it.
-      - name: Check the signed apps
+      # What TestFlight would get: a distribution signature and this run's build number.
+      - name: Check the signed app
         if: env.SIGNING != 'none'
         run: |
-          for name in PlateTally PlateTallyPhoneRun; do
-            ipas=("$RUNNER_TEMP/signed/export/$name"/*.ipa)
-            if [ "${#ipas[@]}" -ne 1 ] || [ ! -f "${ipas[0]}" ]; then
-              echo "error: expected one .ipa for $name, saw: $(ls "$RUNNER_TEMP/signed/export/$name")" >&2
-              exit 1
-            fi
-            unzip -q "${ipas[0]}" -d "$RUNNER_TEMP/signed/ipa-$name"
-            app="$RUNNER_TEMP/signed/ipa-$name/Payload/$name.app"
-            codesign --verify --deep --strict "$app"
-            codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/signed/$name-entitlements.plist"
-            version=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
-            if [ "$version" != "$BUILD_NUMBER" ]; then
-              echo "error: expected $name with build number $BUILD_NUMBER, saw $version" >&2
-              exit 1
-            fi
-          done
-          app="$RUNNER_TEMP/signed/ipa-PlateTallyPhoneRun/Payload/PlateTallyPhoneRun.app"
-          if ! cmp App/PhoneRun/BuildInfo.json "$app/BuildInfo.json"; then
-            echo "error: expected the signed measurement app to carry the entitled BuildInfo.json of this run, it does not" >&2
+          ipas=("$RUNNER_TEMP/signed/export"/*.ipa)
+          if [ "${#ipas[@]}" -ne 1 ] || [ ! -f "${ipas[0]}" ]; then
+            echo "error: expected one .ipa, saw: $(ls "$RUNNER_TEMP/signed/export")" >&2
+            exit 1
+          fi
+          unzip -q "${ipas[0]}" -d "$RUNNER_TEMP/signed/ipa"
+          app="$RUNNER_TEMP/signed/ipa/Payload/PlateTally.app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/signed/entitlements.plist"
+          version=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
+          if [ "$version" != "$BUILD_NUMBER" ]; then
+            echo "error: expected build number $BUILD_NUMBER, saw $version" >&2
             exit 1
           fi
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import os, plistlib, sys
-          errors = []
-          for name, entitled in (("PlateTally", False), ("PlateTallyPhoneRun", True)):
-              with open(f"{os.environ['RUNNER_TEMP']}/signed/{name}-entitlements.plist", "rb") as f:
-                  entitlements = plistlib.load(f)
-              print(f"{name} {os.environ['BUILD_NUMBER']}, entitlement keys: {', '.join(sorted(entitlements))}")
-              limit = any(k.endswith(".kernel.increased-memory-limit") and v is True for k, v in entitlements.items())
-              if limit != entitled:
-                  errors.append(f"expected {name} {'with' if entitled else 'without'} the increased memory limit")
-              if entitlements.get("get-task-allow", False):
-                  errors.append(f"expected {name} with a distribution signature, saw get-task-allow true")
-          if errors:
-              sys.exit("error: " + "; ".join(errors))
+          with open(f"{os.environ['RUNNER_TEMP']}/signed/entitlements.plist", "rb") as f:
+              entitlements = plistlib.load(f)
+          print(f"PlateTally {os.environ['BUILD_NUMBER']}, entitlement keys: {', '.join(sorted(entitlements))}")
+          if entitlements.get("get-task-allow", False):
+              sys.exit("error: expected a distribution signature, saw get-task-allow true")
           PY
 
-      - name: Upload both apps to TestFlight
+      - name: Upload the app to TestFlight
         if: env.SIGNING == 'upload'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          for name in PlateTally PlateTallyPhoneRun; do
-            xcodebuild -exportArchive \
-              -archivePath "$RUNNER_TEMP/signed/$name.xcarchive" \
-              -exportPath "$RUNNER_TEMP/signed/upload/$name" \
-              -exportOptionsPlist "$RUNNER_TEMP/signed/options-$name-upload.plist" \
-              -allowProvisioningUpdates \
-              -authenticationKeyPath "$ASC_KEY_PATH" \
-              -authenticationKeyID "$ASC_KEY_ID" \
-              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          done
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/signed/PlateTally.xcarchive" \
+            -exportPath "$RUNNER_TEMP/signed/upload" \
+            -exportOptionsPlist "$RUNNER_TEMP/signed/options-upload.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
       # A build can be installed once its processing state is VALID.
-      - name: Read the processing state of both builds
+      - name: Read the processing state of the build
         if: env.SIGNING == 'upload'
         timeout-minutes: 30
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          bundle() { plutil -extract ApplicationProperties.CFBundleIdentifier raw "$RUNNER_TEMP/signed/$1.xcarchive/Info.plist"; }
-          python3 - "$(bundle PlateTally)" "$(bundle PlateTallyPhoneRun)" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          bundle=$(plutil -extract ApplicationProperties.CFBundleIdentifier raw "$RUNNER_TEMP/signed/PlateTally.xcarchive/Info.plist")
+          python3 - "$bundle" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
           def b64(data):
@@ -599,7 +368,7 @@ jobs:
           for bundle, state in states.items():
               print(f"{bundle} build {build}: {state}")
           if any(state != "VALID" for state in states.values()):
-              sys.exit(f"error: expected both builds VALID, saw {states}")
+              sys.exit(f"error: expected the build VALID, saw {states}")
           PY
 
       - name: Remove the App Store Connect key
@@ -630,15 +399,6 @@ jobs:
         with:
           name: app-tests-xcresult
           path: ${{ runner.temp }}/app-tests.xcresult
-          retention-days: 3
-          if-no-files-found: warn
-
-      - name: Upload the result bundle of the measurement app tests
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: phone-run-tests-xcresult
-          path: ${{ runner.temp }}/phone-run-tests.xcresult
           retention-days: 3
           if-no-files-found: warn
 

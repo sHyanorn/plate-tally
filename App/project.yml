@@ -11,9 +11,6 @@ options:
 packages:
   PlateTallyKit:
     path: ..
-  # llama.cpp b12927 and its client (M5.4). CI puts LocalModel/llama.xcframework in place first.
-  LocalModel:
-    path: LocalModel
 targets:
   PlateTally:
     type: application
@@ -32,9 +29,6 @@ targets:
         product: Ledger
       - package: PlateTallyKit
         product: Tally
-      # Linked and embedded; no screen calls it yet.
-      - package: LocalModel
-        product: LocalModel
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally
@@ -85,80 +79,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.ui-tests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
-  # The measurement build of amendment 4, a second app: installing it never replaces Plate Tally on the
-  # phone, and deleting it deletes its 3.83 GB of downloads. It links no API, key or ledger code.
-  PlateTallyPhoneRun:
-    type: application
-    platform: iOS
-    sources:
-      # BuildInfo.json is written here by CI before the project is generated; a local build has none.
-      - PhoneRun
-      # The chat prompt that gave the PC's replies, passed to the client byte for byte.
-      - path: LocalModel/Fixtures/prompt.txt
-        buildPhase: resources
-      # llama.cpp's MIT licence, from the b12927 checkout that CI makes before the project is generated.
-      - path: ../llama.cpp/LICENSE
-        buildPhase: resources
-    dependencies:
-      - package: PlateTallyKit
-        product: PhoneRun
-      - package: LocalModel
-        product: LocalModel
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
-        SWIFT_VERSION: "6.0"
-        TARGETED_DEVICE_FAMILY: "1"
-        # PhoneRun/Assets.xcassets, rendered from Icons/PhoneRunIcon.svg.
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    # M5.8: the model files, 3,707,660,704 bytes, load into the app's memory. Only this App ID has the
-    # capability; an unsigned build ignores the file.
-    entitlements:
-      path: PhoneRun.entitlements
-      properties:
-        com.apple.developer.kernel.increased-memory-limit: true
-    info:
-      path: PhoneRun-Info.plist
-      properties:
-        CFBundleDisplayName: PT Measure
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # Its only encryption is HTTPS.
-        ITSAppUsesNonExemptEncryption: false
-        UILaunchScreen: {}
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-  PlateTallyPhoneRunTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - PhoneRunUnitTests
-      # The export fixture of eval/plate_eval/phone.py, as the folder `phone`.
-      - path: ../eval/tests/fixtures/phone
-        type: folder
-        buildPhase: resources
-    dependencies:
-      - target: PlateTallyPhoneRun
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run.unit-tests
-        SWIFT_VERSION: "6.0"
-        GENERATE_INFOPLIST_FILE: YES
-  PlateTallyPhoneRunUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources: [PhoneRunUITests]
-    dependencies:
-      - target: PlateTallyPhoneRun
-      # The tests find each text by its ScreenText value, as the screen writes it.
-      - package: PlateTallyKit
-        product: PhoneRun
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.shyanorn.plate-tally.phone-run.ui-tests
-        SWIFT_VERSION: "6.0"
-        GENERATE_INFOPLIST_FILE: YES
 # XcodeGen writes a scheme only for a declared one, and the CI commands name it.
 schemes:
   PlateTally:
@@ -169,11 +89,3 @@ schemes:
       targets:
         - PlateTallyTests
         - PlateTallyUITests
-  PlateTallyPhoneRun:
-    build:
-      targets:
-        PlateTallyPhoneRun: all
-    test:
-      targets:
-        - PlateTallyPhoneRunTests
-        - PlateTallyPhoneRunUITests
