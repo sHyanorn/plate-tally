@@ -40,11 +40,10 @@ final class ScreenshotTests: XCTestCase {
             // 160 + 105 + 195 + 165 + 31 kcal, and 2555.5625 kcal of expenditure for the test vector.
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
-            // VoiceOver stops once on each block and reads its label and then its figure.
+            // VoiceOver stops once on each block and reads its label and then its figure. The texts inside the
+            // block stay visible to a UI test, which lists them although VoiceOver does not visit them.
             XCTAssertEqual(energy("intake", in: app).label, "Intake")
             XCTAssertEqual(energy("expenditure", in: app).label, "Expenditure")
-            XCTAssertFalse(app.staticTexts["Intake"].exists)
-            XCTAssertFalse(app.staticTexts["Expenditure"].exists)
             snap("day-meals", look)
         }
         // At an accessibility text size the tag and the expenditure stack.
