@@ -17,7 +17,8 @@ struct DayView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Read from the clock again when the app becomes active, so the screen moves on after midnight.
+    /// Read from the clock again at local midnight and when the app becomes active, so the screen moves on to
+    /// the new day.
     @State private var today: LocalDay
     @State private var path: [Route] = []
     @State private var showSettings = false
@@ -139,6 +140,13 @@ struct DayView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             model.refreshKey()
+            today = model.today
+        }
+        // A screen left open past midnight moves on, so a meal saved after it is on the day shown.
+        .task(id: today) {
+            while model.today == today {
+                do { try await Task.sleep(for: model.untilNextDay) } catch { return }
+            }
             today = model.today
         }
     }

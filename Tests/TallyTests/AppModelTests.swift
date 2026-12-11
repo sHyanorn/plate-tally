@@ -31,13 +31,14 @@ private final class Rig {
 
     /// A model at 2026-11-23 12:30 UTC. Call again to simulate a restart over the same files.
     func model(
-        ledger: URL? = nil, calls: URL? = nil, timeZone: TimeZone = TimeZone(identifier: "UTC")!
+        ledger: URL? = nil, calls: URL? = nil, timeZone: TimeZone = TimeZone(identifier: "UTC")!,
+        at instant: Date = Date(timeIntervalSince1970: 1_795_437_000)
     ) throws -> AppModel {
         let key = key
         return try AppModel(
             ledgerFile: FileStore(url: ledger ?? ledgerURL), callFile: FileStore(url: calls ?? callURL),
             settingsFile: FileStore(url: settingsURL), send: transport.transport,
-            keyPresent: { $0 == .kimi ? key.kimiOn : key.on }, clock: { Date(timeIntervalSince1970: 1_795_437_000) }, timeZone: timeZone)
+            keyPresent: { $0 == .kimi ? key.kimiOn : key.on }, clock: { instant }, timeZone: timeZone)
     }
 
     /// A place where no file can be written: its parent is a regular file.
@@ -109,6 +110,22 @@ private let testVector = {
         rig.key.kimiOn = true
         model.refreshKey()
         #expect(model.hasKey)
+    }
+
+    /// The day view sleeps this long and then moves to the new day.
+    @Test func theNextDayStartsAtLocalMidnight() throws {
+        #expect(try Rig().model().untilNextDay == .seconds(11.5 * 3600))
+        let shanghai = try Rig().model(timeZone: TimeZone(identifier: "Asia/Shanghai")!)
+        #expect(shanghai.untilNextDay == .seconds(3.5 * 3600))
+    }
+
+    /// Cuba moved its clocks from 00:00 to 01:00 on 2026-03-08, so that day began at 01:00. From 23:00 the
+    /// evening before, 04:00 UTC, that is one hour.
+    @Test func whereMidnightIsSkippedTheDayStartsAtItsFirstTime() throws {
+        let havana = try Rig().model(
+            timeZone: TimeZone(identifier: "America/Havana")!, at: Date(timeIntervalSince1970: 1_772_942_400))
+        #expect(havana.now == (try LocalDateTime("2026-03-07T23:00")))
+        #expect(havana.untilNextDay == .seconds(3600))
     }
 
     @Test func aLocalTimeAndItsInstantGoBothWays() throws {

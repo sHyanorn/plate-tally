@@ -49,9 +49,20 @@ public final class AppModel {
 
     // MARK: Time
 
-    /// The clock is read here and nowhere else. A real instant is within the years 1 to 9999.
+    /// The clock is read here and in `untilNextDay`, nowhere else. A real instant is within the years 1 to 9999.
     public var now: LocalDateTime { try! LocalDateTime(clock(), in: timeZone) }
     public var today: LocalDay { now.day }
+
+    /// The time from the clock to the start of the next local day, which the day view waits for. Where the zone
+    /// skips midnight, the day starts at the first time it has.
+    public var untilNextDay: Duration {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let instant = clock()
+        // Every instant lies in a day of the Gregorian calendar.
+        let day = calendar.dateInterval(of: .day, for: instant)!
+        return .seconds(day.end.timeIntervalSince(instant))
+    }
 
     /// For a date picker. An instant outside the years 1 to 9999 gives nil.
     public func localTime(of date: Date) -> LocalDateTime? { try? LocalDateTime(date, in: timeZone) }

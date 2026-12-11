@@ -56,6 +56,17 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The clock starts 30 s before midnight. The open day moves on to the new one, which has no meals yet.
+    func testTheDayMovesOnAtMidnight() {
+        eachAppearance(["-ui-seed", "-ui-midnight"], looks: ["light"]) { app, _ in
+            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
+            XCTAssertTrue(waitForFigure("intake", in: app, "0 kcal", timeout: 60))
+            XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
+            XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.exists)
+        }
+    }
+
     // MARK: History
 
     /// The history lists the days with meals, newest first; a past day opens with its meals, and Today goes back

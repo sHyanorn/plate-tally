@@ -5,13 +5,14 @@ import SwiftUI
 import Tally
 import UIKit
 
-/// The UI tests start the app with `-ui-test`. The app then runs on a fresh folder, a fixed clock, an
-/// in-memory key and a canned model reply, and a generated picture stands in for the camera and the
-/// library, so a test needs no network and no key. The options:
+/// The UI tests start the app with `-ui-test`. The app then runs on a fresh folder, a fixed clock (a running
+/// one with `-ui-midnight`), an in-memory key and a canned model reply, and a generated picture stands in for
+/// the camera and the library, so a test needs no network and no key. The options:
 /// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31,
 /// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold` picks the reply
 /// (hold: the good reply after 10 minutes, so a test can see the progress screen),
+/// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
 /// `-ui-appearance light|dark` sets the colour scheme of the app. The appearance that the tests set
@@ -23,6 +24,9 @@ enum UITestHarness {
 
     /// 2026-11-23 12:30 UTC, the day of the test vector.
     private static let now = Date(timeIntervalSince1970: 1_795_437_000)
+
+    /// 2026-11-24 00:00 UTC, the midnight after `now`.
+    private static let midnight = Date(timeIntervalSince1970: 1_795_478_400)
 
     static var isActive: Bool { arguments.contains("-ui-test") }
 
@@ -64,8 +68,11 @@ enum UITestHarness {
             path: "plate-tally-ui-\(UUID().uuidString)", directoryHint: .isDirectory)
         let keys = Keys(
             anthropic: MemoryKeyStore(arguments.contains("-ui-key") ? "test-key-value" : nil), kimi: MemoryKeyStore())
+        let start = Date()
+        let clock: @MainActor () -> Date =
+            arguments.contains("-ui-midnight") ? { midnight - 30 + Date().timeIntervalSince(start) } : { now }
         let result = AppEnvironment.model(
-            folder: folder, keys: keys, clock: { now }, timeZone: TimeZone(identifier: "UTC")!,
+            folder: folder, keys: keys, clock: clock, timeZone: TimeZone(identifier: "UTC")!,
             send: transport(reply: option("-ui-reply") ?? "good"))
         if case .success(let session) = result {
             seed(session.model)
