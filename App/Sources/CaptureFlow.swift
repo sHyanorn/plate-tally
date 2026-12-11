@@ -3,14 +3,15 @@ import Cost
 import SwiftUI
 import Tally
 
-/// The cover of one analysis: the call first, then the meal that came back, which the user corrects
-/// and saves or discards.
+/// The cover of one analysis: the photo and the call first, then the meal that came back, which the user
+/// corrects and saves or discards.
 struct CaptureFlow: View {
     let model: AppModel
-    let photo: Photo
+    let source: PhotoSource
     let onFinish: () -> Void
 
     private struct Draft {
+        let photo: Photo
         let meal: Meal
         let cost: Money?
     }
@@ -22,12 +23,13 @@ struct CaptureFlow: View {
         NavigationStack {
             if let draft {
                 DraftMealView(
-                    model: model, photo: photo, cost: draft.cost, meal: draft.meal, onSaved: onFinish,
+                    model: model, photo: draft.photo, cost: draft.cost, meal: draft.meal, onSaved: onFinish,
                     onDiscard: onFinish)
             } else {
                 AnalysisView(
-                    model: model, photo: photo,
-                    onResult: { meal, cost in draft = Draft(meal: meal, cost: cost) }, onClose: onFinish)
+                    model: model, source: source,
+                    onResult: { photo, meal, cost in draft = Draft(photo: photo, meal: meal, cost: cost) },
+                    onClose: onFinish)
             }
         }
         // The call log is written when the call comes back, while this cover is up. The day leaves the problem

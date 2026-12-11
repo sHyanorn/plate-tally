@@ -10,6 +10,12 @@ enum Route: Hashable {
     case day(LocalDay)
 }
 
+/// One analysis, from the photo's source to the saved meal.
+private struct Capture: Identifiable {
+    let id = UUID()
+    let source: PhotoSource
+}
+
 /// Today (R15) with the bar that adds a meal. Past days open from the history (R28).
 struct DayView: View {
     let model: AppModel
@@ -26,7 +32,7 @@ struct DayView: View {
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var pickedItem: PhotosPickerItem?
-    @State private var photo: Photo?
+    @State private var capture: Capture?
     @State private var showRefusal = false
     @State private var photoProblem: Problem?
 
@@ -90,14 +96,14 @@ struct DayView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView(model: model, keys: keys) }
         .sheet(isPresented: $showConverter) { ConverterView(model: model) }
-        .fullScreenCover(item: $photo) { photo in
-            CaptureFlow(model: model, photo: photo) { self.photo = nil }
+        .fullScreenCover(item: $capture) { capture in
+            CaptureFlow(model: model, source: capture.source) { self.capture = nil }
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker(
                 onImage: { image in
                     showCamera = false
-                    use(image)
+                    capture = Capture(source: .camera(image))
                 },
                 onFailure: { problem in
                     showCamera = false
@@ -111,7 +117,7 @@ struct DayView: View {
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
             pickedItem = nil
-            Task { await load(item) }
+            capture = Capture(source: .library(item))
         }
         .alert(
             LocalizedStringKey(model.hasKey ? "Daily limit reached" : "No API key"), isPresented: $showRefusal
@@ -133,7 +139,7 @@ struct DayView: View {
         .problemAlert(
             "Could not save",
             Binding(
-                main: { photo == nil ? model.storeProblem : nil },
+                main: { capture == nil ? model.storeProblem : nil },
                 set: { if $0 == nil { model.dismissStoreProblem() } })
         )
         .sensoryFeedback(.success, trigger: storedItems) { old, new in new > old }
@@ -186,37 +192,11 @@ struct DayView: View {
     private func choosePhoto() {
         #if DEBUG
         if let picture = UITestHarness.photo {
-            use(picture)
+            capture = Capture(source: .camera(picture))
             return
         }
         #endif
         showLibrary = true
-    }
-
-    private func use(_ image: UIImage) {
-        do throws(Problem) {
-            photo = try PhotoPrep.photo(from: image)
-        } catch {
-            photoProblem = error
-        }
-    }
-
-    private func load(_ item: PhotosPickerItem) async {
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-                photoProblem = Problem(
-                    PhotoError(
-                        what: "the photo cannot be read", expected: "image data the system can decode",
-                        saw: "no image"))
-                return
-            }
-            use(image)
-        } catch {
-            photoProblem = Problem(
-                PhotoError(
-                    what: "the photo cannot be loaded", expected: "image data from the library",
-                    saw: error.localizedDescription))
-        }
     }
 }
 
