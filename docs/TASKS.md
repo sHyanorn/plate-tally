@@ -84,7 +84,7 @@ Not commitments.
 
 Question: whether Qwen3.5-4B, which met the bar of D020 on a PC (D024), works on the author's phone. The app keeps the hosted model until a measurement on that phone shows it does.
 
-Stopped on 2026-12-07 before the measurement on the phone ran; the app calls the hosted model only (D029).
+Stopped on 2026-12-07 before the measurement on the phone ran; the app calls the hosted model only (D029). The measurement app and the on-device code were removed on 2026-12-11; D024 to D029, amendment 4 and the evaluation keep the record (D034).
 
 - [ ] M5.1 Plan of the milestone, ending in a measurement on that phone.
 - [x] M5.2 Reply handling in the package: remove a leading empty thinking block (amendment 3), and judge the 1,200 recorded P2 replies of four cells as the evaluation did.

@@ -114,6 +114,8 @@ Update 2026-12-04: App/project.yml also generates the measurement build of D027,
 
 Update 2026-12-07: The build number is the run number and the attempt, such as 61.2 (D028).
 
+Update 2026-12-11: App/project.yml no longer generates the measurement build: the project has one app target, its unit and UI test targets and one scheme (D034).
+
 ## D011: Food table postponed, items keep the energy of the model
 
 Date: 2026-11-23
@@ -228,6 +230,8 @@ Update 2026-11-24: "The unit tests cover the photo (long side, pixels against po
 
 Update 2026-12-04: The job now also starts on a push to main that changes eval/plate_eval/phone.py or the export fixture in eval/tests/fixtures/phone/. It builds the measurement build of D027 and its unit and UI test targets for the simulator, archives it for a device without signing, runs its tests, and checks the export zip its unit tests write with the PC importer's check mode (`python3 -m plate_eval.phone check`). Its UI tests start it with -ui-test, which only debug builds read (App/PhoneRun/PhoneRunHarness.swift): a fresh folder, a stand-in client, stand-in downloads, and memory, heat and battery readings set by launch arguments. Its unit tests run the downloader against a stub protocol and load missing model files through the client, so no test downloads a file or loads the model. The result bundle of its tests is kept with the run for 3 days. Not covered: the measurement build has never run on a device, downloaded a file or loaded the model, and its Release build is archived and never launched.
 
+Update 2026-12-11: The update of 2026-12-04 no longer holds: the job does not start on a change of eval/plate_eval/phone.py or the export fixture, and it neither builds, archives nor tests the measurement build nor checks its export (D034).
+
 ## D017: One accent colour and the price tag
 
 Date: 2026-11-23
@@ -239,6 +243,8 @@ Rationale: Moss marks results and nothing else, so on the day screen the intake 
 Alternatives: The system's stock list and form. Several accent colours, one for each kind of number. A saturated accent. Photos of the meals on the cards of the day, which would need the photo stored (R11). Colour sets in an asset catalog.
 
 Update 2026-12-07: Each app has one asset catalog, holding only its icon (M3.0): one 1024 px PNG without alpha, rendered from an SVG in App/Icons. The app's icon is its price tag, a moss card with the punched hole and two canvas bars in place of the label and the number, on the canvas colour. The measurement app's icon swaps the two colours. The colours of the screens stay in code.
+
+Update 2026-12-11: The measurement app and its icon are removed (D034).
 
 ## D018: Energy converter and the factor 4.18
 
@@ -382,6 +388,8 @@ The costs. At G1 the measurement app needs a second App ID and app record in the
 
 Alternatives: One app target with a compile condition and a second XcodeGen include, which gives one bundle identifier, the replacement above and a condition in the app's entry. A second workflow file for the measurement build, whose run numbers would start again at 1 (D010). Linking llama.cpp for device builds only, with a client that is an empty stub on the simulator, so no simulator test reaches llama.cpp. Building both slices in the job, so the phone would run bytes that only this project's CI has seen, not the release's. Resuming a cut download, which saves time only.
 
+Update 2026-12-11: The measurement app, the llama.cpp XCFramework that both apps linked, and the workflow steps that built, archived, tested and checked them are removed. The app links no llama.cpp (D034).
+
 ## D028: Signing and upload with the team's API key, only in runs started by hand
 
 Date: 2026-12-07
@@ -396,6 +404,8 @@ Alternatives: A distribution certificate and profiles kept in secrets with manua
 
 Update 2026-12-08: "The export options are method app-store-connect, automatic signing, the team, the build number as built, and TestFlight internal testing only; the builds are for the author's phone and are never submitted for review." now holds for the measurement app only. The app's builds are uploaded without TestFlight internal testing only, so they can go to an external TestFlight group and through Beta App Review (D033).
 
+Update 2026-12-11: A run started by hand signs, exports, checks and uploads the app alone. The check of the export reads the app's build number and get-task-allow; the checks of the measurement app's entitlement and BuildInfo.json, and of the app's lack of the increased memory limit, are removed with the measurement app, and the processing wait covers one build (D034).
+
 ## D029: Stop the measurement on the phone; the app calls the hosted model only
 
 Date: 2026-12-07
@@ -409,6 +419,8 @@ The costs. Whether Qwen3.5-4B works on the phone stays unmeasured, so the phone 
 Alternatives: Run the measurement as planned. Remove the measurement app and its CI steps now.
 
 Update 2026-12-07: "The app calls Claude Sonnet 5.5 with P2 only (D009)" no longer holds: it calls Claude Sonnet 5.5 by default or Kimi K3.1 Pro, each a hosted model with P2, and still runs no model on the device (D032).
+
+Update 2026-12-11: "The measurement app and the on-device code (App/PhoneRun, App/LocalModel, the package's PhoneRun module, their tests and their CI steps) stay in the repository, unused; the app still links LocalModel and calls it from no screen." no longer holds: they are removed, App/LocalModel keeps only the two client files and the chat prompt, and the app links no llama.cpp (D034).
 
 ## D030: Today on the start screen, a history in place of the date picker, the photo sources in a menu, and the meal time without shared glass
 
@@ -457,3 +469,17 @@ Decision: The app's builds are uploaded without the export option TestFlight int
 Rationale: The owner decided on 2026-12-08 to submit the app for Beta App Review in an external group. The option is fixed when a build is uploaded, so no build uploaded before this change can be offered to an external group.
 
 Alternatives: Keep both apps internal only. Drop the option for both apps.
+
+Update 2026-12-11: The measurement app is removed (D034). "Each app has its own export options file in the workflow" no longer holds: the workflow writes the app's options, without TestFlight internal testing only.
+
+## D034: Remove the measurement app and the on-device model code
+
+Date: 2026-12-11
+
+Decision: The measurement app of D027 and the code of the on-device model leave the repository: the app target `PlateTallyPhoneRun` with its unit and UI test targets, its scheme and its icon (App/PhoneRun, App/PhoneRunUnitTests, App/PhoneRunUITests, App/Icons/PhoneRunIcon.svg), the package's PhoneRun module and its tests, the LocalModel package, which the app linked and embedded with the llama.cpp b12927 XCFramework, their steps in the iOS workflow, and the workflow of the smoke run (local-model-smoke.yml). The iOS workflow no longer starts on a change of eval/plate_eval/phone.py or of the export fixture. It builds, tests and archives one app and, in a run started by hand, signs, checks and uploads that app; its evidence step records the bytes of the unsigned app. App/LocalModel keeps three files that nothing builds: the two client files and the chat prompt, which amendment 4 names by SHA-256 and the evaluation's tests read. eval/ is unchanged. This replaces the sentence of D029 that keeps the measurement app and the on-device code in the repository, and the parts of D010, D016, D017, D027, D028 and D033 that describe the measurement app. The record of the measurement stays in D024 to D029, amendment 4, the evaluation code and the commits before this entry.
+
+Rationale: The measurement was stopped before it ran (D029), and no screen called LocalModel. In the unsigned archive of run 47996562895 on f35f415, llama.framework took 14,013,105 of the app's 15,240,571 bytes. Of that run's 40.0 minutes, five steps for llama.cpp and the measurement app took 15.4: the checkout of llama.cpp 2.5, its simulator slice 7.5, the measurement app's build 0.9, its archive 1.0 and its tests 3.6. A run started by hand also signed and uploaded the measurement app, which has no use.
+
+The costs. A new measurement on the phone needs the code back from git history and a new build and upload of the measurement app. The check that the llama binary in the unsigned archive is the release's device binary goes with the code. The three files kept in App/LocalModel are not compiled by any build or test.
+
+Alternatives: Keep the code unused, as D029 did. Keep the measurement app and drop only the LocalModel link from the app. Remove App/LocalModel whole and change the evaluation test that reads its files.
