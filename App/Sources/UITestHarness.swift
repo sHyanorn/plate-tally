@@ -69,8 +69,9 @@ enum UITestHarness {
         let keys = Keys(
             anthropic: MemoryKeyStore(arguments.contains("-ui-key") ? "test-key-value" : nil), kimi: MemoryKeyStore())
         let start = Date()
-        let clock: @MainActor () -> Date =
-            arguments.contains("-ui-midnight") ? { midnight - 30 + Date().timeIntervalSince(start) } : { now }
+        let runs = arguments.contains("-ui-midnight")
+        // One closure literal: two in a conditional are typed before the conversion and are not Sendable.
+        let clock: @MainActor () -> Date = { runs ? midnight - 30 + Date().timeIntervalSince(start) : now }
         let result = AppEnvironment.model(
             folder: folder, keys: keys, clock: clock, timeZone: TimeZone(identifier: "UTC")!,
             send: transport(reply: option("-ui-reply") ?? "good"))

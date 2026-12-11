@@ -5,7 +5,7 @@ import UIKit
 
 /// The time is begun and ended by the test, so no background task of the system is involved.
 @MainActor @Suite struct BackgroundTimeTests {
-    private final class System {
+    @MainActor private final class System {
         var expire: (@MainActor @Sendable () -> Void)?
         var ended: [UIBackgroundTaskIdentifier] = []
         var granted = UIBackgroundTaskIdentifier(rawValue: 7)
@@ -19,7 +19,7 @@ import UIKit
     /// A reply, an error and a cancel all return from the call, and each gives the time back once.
     @Test func theTimeIsHeldDuringTheCallAndGivenBackOnceAfterIt() async {
         let system = System()
-        let value = await BackgroundTime.around(begin: system.begin, end: { system.ended.append($0) }) {
+        let value = await BackgroundTime.around(begin: { system.begin($0) }, end: { system.ended.append($0) }) {
             #expect(system.expire != nil)
             #expect(system.ended.isEmpty)
             return 42
@@ -32,7 +32,7 @@ import UIKit
     /// a second time when the call returns.
     @Test func timeThatRunsOutIsGivenBackThenAndNotAgain() async {
         let system = System()
-        _ = await BackgroundTime.around(begin: system.begin, end: { system.ended.append($0) }) {
+        _ = await BackgroundTime.around(begin: { system.begin($0) }, end: { system.ended.append($0) }) {
             system.expire?()
             #expect(system.ended == [UIBackgroundTaskIdentifier(rawValue: 7)])
         }
@@ -42,7 +42,7 @@ import UIKit
     @Test func timeThatIsNotGrantedIsNotGivenBack() async {
         let system = System()
         system.granted = .invalid
-        _ = await BackgroundTime.around(begin: system.begin, end: { system.ended.append($0) }) {}
+        _ = await BackgroundTime.around(begin: { system.begin($0) }, end: { system.ended.append($0) }) {}
         #expect(system.ended.isEmpty)
     }
 }
