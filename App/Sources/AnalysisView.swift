@@ -99,7 +99,9 @@ struct AnalysisView: View {
         }
         // Closed while the photo was prepared: no call may leave.
         guard let photo, !Task.isCancelled else { return }
-        let outcome = await model.analyze(photo.jpeg)
+        // The time keeps a call that is under way when the app leaves the foreground, so its reply and its
+        // count are not lost.
+        let outcome = await BackgroundTime.around { await model.analyze(photo.jpeg) }
         guard !Task.isCancelled else { return }
         switch outcome.items {
         case .success(let items):
