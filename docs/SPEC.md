@@ -33,8 +33,8 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 - R8. Each item keeps the kcal that the model gave for its grams. The meal's energy is the sum of its items. The app has no food table (D011).
 - R9. The kcal of an item is the model's estimate until the user types another number. The screen marks the kcal of items, meals and the day as estimates with the sign ≈; a figure of exactly 0 shows as 0 kcal without it (D015). In the form of an existing item the sign stands before the energy until the user types in it.
 - R10. The user can rename an item, change its grams or its kcal, delete it and add one. An added item needs a name, grams and kcal. Every edit recomputes the meal locally and makes no call. A change of the grams scales the kcal of the item in proportion, and a change whose scaled kcal fall outside the bounds is refused. An edit keeps the bounds of R5, the limit of 20 items included.
-- R11. Saving stores the record: an id, date, time and items (name, grams, kcal). The meal total is the sum of its items. The photo is not stored. A meal has at least one item: a draft without items, from an empty list or after its items were deleted, cannot be saved until an item is added (D035).
-- R12. The user can edit or delete a stored record. Totals follow. The last item of a stored record goes only with the record (D035).
+- R11. Saving stores the record: an id, date, time and items (name, grams, kcal). The meal total is the sum of its items. The photo is not stored. No meal without items is saved: a draft without items, from an empty list or after its items were deleted, cannot be saved until an item is added (D035).
+- R12. The user can edit or delete a stored record. Totals follow. The last item of a stored record goes only with the whole record (D035).
 
 ### Expenditure and day view
 
