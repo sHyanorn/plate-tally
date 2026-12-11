@@ -14,7 +14,6 @@ public struct Problem: PlateError, Equatable {
     }
 
     public var description: String {
-        let message = "\(what): expected \(expected), saw \(saw)"
-        return code.map { "\($0): \(message)" } ?? message
+        code.map { "\($0): \(sentence)" } ?? sentence
     }
 }

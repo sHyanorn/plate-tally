@@ -21,7 +21,7 @@ public struct EstimationError: PlateError, Equatable {
     public let expected: String
     public let saw: String
 
-    public var description: String { "\(reason.rawValue): \(what): expected \(expected), saw \(saw)" }
+    public var description: String { "\(reason.rawValue): \(sentence)" }
 }
 
 extension EstimationError {

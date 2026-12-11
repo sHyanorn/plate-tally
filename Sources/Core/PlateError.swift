@@ -9,7 +9,9 @@ public protocol PlateError: LocalizedError, CustomStringConvertible, Sendable {
 }
 
 extension PlateError {
-    public var description: String { "\(what): expected \(expected), saw \(saw)" }
+    /// R26 in one line. Every message of an error is built from it.
+    public var sentence: String { "\(what): expected \(expected), saw \(saw)" }
+    public var description: String { sentence }
     public var errorDescription: String? { description }
 }
 

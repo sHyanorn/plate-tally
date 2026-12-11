@@ -5,8 +5,7 @@ import Foundation
 extension Problem {
     /// The three parts of the error as one sentence for a screen. The reason code is shown by the caller.
     var message: String {
-        let text = "\(what): expected \(expected), saw \(saw)"
-        return text.prefix(1).uppercased() + text.dropFirst()
+        sentence.prefix(1).uppercased() + sentence.dropFirst()
     }
 }
 
