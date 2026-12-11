@@ -13,7 +13,7 @@ final class ScreenshotTests: XCTestCase {
     func testTheEmptyDayAndTheRefusalWithoutAKey() {
         eachAppearance { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.staticTexts["intake"].label, "0 kcal")
+            XCTAssertEqual(figure("intake", in: app), "0 kcal")
             XCTAssertTrue(app.buttons["add-profile"].exists)
             snap("day-empty", look)
 
@@ -38,15 +38,20 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key", "-ui-profile", "-ui-seed"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             // 160 + 105 + 195 + 165 + 31 kcal, and 2555.5625 kcal of expenditure for the test vector.
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
-            XCTAssertEqual(app.staticTexts["expenditure"].label, "≈ 2,556 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
+            // VoiceOver stops once on each block and reads its label and then its figure.
+            XCTAssertEqual(energy("intake", in: app).label, "Intake")
+            XCTAssertEqual(energy("expenditure", in: app).label, "Expenditure")
+            XCTAssertFalse(app.staticTexts["Intake"].exists)
+            XCTAssertFalse(app.staticTexts["Expenditure"].exists)
             snap("day-meals", look)
         }
         // At an accessibility text size the tag and the expenditure stack.
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         eachAppearance(["-ui-key", "-ui-profile", "-ui-seed"] + largest, looks: ["light"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals-ax", look)
         }
     }
@@ -74,24 +79,24 @@ final class ScreenshotTests: XCTestCase {
             rows.element(boundBy: 1).tap()
             XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 480 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
             XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "meal-row").count, 1)
             XCTAssertFalse(app.buttons["add-meal"].exists)
             snap("history-day", look)
 
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["meal-total"].label, "≈ 480 kcal")
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 480 kcal")
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 480 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
 
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             app.buttons.matching(identifier: "history-row").element(boundBy: 0).tap()
             XCTAssertTrue(app.buttons["add-meal"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
         }
     }
 
@@ -100,7 +105,7 @@ final class ScreenshotTests: XCTestCase {
     func testAnalyzeEditSaveAndDelete() {
         eachAppearance(["-ui-key", "-ui-profile"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.staticTexts["expenditure"].label, "≈ 2,556 kcal")
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             snap("day-profile", look)
 
             app.buttons["add-meal"].tap()
@@ -109,7 +114,7 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["Choose photo"].tap()
 
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.staticTexts["meal-total"].label, "≈ 360 kcal")
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
             XCTAssertTrue(hasText("Analysis cost", in: app))
             XCTAssertTrue(hasText("$0.0035", in: app))
             snap("meal-draft", look)
@@ -130,11 +135,11 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
             app.buttons["item-save"].tap()
             XCTAssertTrue(app.buttons["item-save"].waitForNonExistence(timeout: 5))
-            XCTAssertTrue(waitForLabel(app.staticTexts["meal-total"], "≈ 555 kcal"))
+            XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 555 kcal"))
 
             app.buttons["meal-save"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            XCTAssertTrue(waitForLabel(app.staticTexts["intake"], "≈ 555 kcal"))
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 555 kcal"))
 
             // A saved meal opens with its items and is deleted after a confirmation.
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
@@ -145,7 +150,7 @@ final class ScreenshotTests: XCTestCase {
             snap("meal-delete-confirm", look)
             app.buttons["Delete"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["intake"].label, "0 kcal")
+            XCTAssertEqual(figure("intake", in: app), "0 kcal")
         }
     }
 
@@ -269,7 +274,7 @@ final class ScreenshotTests: XCTestCase {
 
             app.buttons["Done"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["expenditure"].label, "≈ 2,556 kcal")
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
         }
     }
 
@@ -301,7 +306,7 @@ final class ScreenshotTests: XCTestCase {
             // The latest meal of the seed is lunch at 12:05: 656 + 127.27 kcal.
             app.buttons["converter-add"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 783 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 783 kcal")
             XCTAssertEqual(app.buttons.matching(identifier: "meal-row").count, 2)
         }
         // A day without meals offers a new meal only, and the item starts it.
@@ -320,7 +325,7 @@ final class ScreenshotTests: XCTestCase {
             snap("converter-100g", look + "-zh")
             app.buttons["converter-add"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 127 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 127 kcal")
         }
     }
 
@@ -346,7 +351,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["add-meal"].waitForExistence(timeout: 10))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertNotEqual(app.buttons["add-meal"].label, "Add meal")
-            XCTAssertEqual(app.staticTexts["intake"].label, "≈ 656 kcal")
+            XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals", look + "-zh")
 
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
@@ -463,14 +468,25 @@ final class ScreenshotTests: XCTestCase {
         field.typeText(text)
     }
 
-    /// Waits until the label of the element is the text. A screen under a closing sheet or cover is already in
+    /// A block of energy is one element: its label names it and its value is the figure, "≈ 656 kcal".
+    private func energy(_ id: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func figure(_ id: String, in app: XCUIApplication) -> String? {
+        energy(id, in: app).value as? String
+    }
+
+    /// Waits until the figure of the block is the text. A screen under a closing sheet or cover is already in
     /// the tree, so a read at once can see it before the change reaches it.
-    private func waitForLabel(_ element: XCUIElement, _ text: String, timeout: TimeInterval = 5) -> Bool {
-        let labelled = NSPredicate(format: "label == %@", text)
-        let expectation = XCTNSPredicateExpectation(predicate: labelled, object: element)
+    private func waitForFigure(
+        _ id: String, in app: XCUIApplication, _ text: String, timeout: TimeInterval = 5
+    ) -> Bool {
+        let element = energy(id, in: app)
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: element)
         let result = XCTWaiter().wait(for: [expectation], timeout: timeout)
         if result != .completed {
-            XCTFail("\(element): expected the label \(text), saw \(element.exists ? element.label : "no element")")
+            XCTFail("\(id): expected the figure \(text), saw \(element.exists ? String(describing: element.value) : "no element")")
         }
         return result == .completed
     }

@@ -49,12 +49,32 @@ struct KcalNumber: View {
     }
 }
 
-/// The moss price tag of an energy: the punched hole, the label and the unit, the number below. The number
-/// carries the identifier, because it is what a test reads.
+/// One VoiceOver stop for a block of energy, its label and then its figure: "Intake, ≈ 656 kcal". The block
+/// carries the identifier, and a test reads the figure as its value. Without a figure the block's own elements
+/// stay, such as the button that adds a profile.
+struct EnergyReading: ViewModifier {
+    let label: LocalizedStringKey
+    let kcal: Double?
+    let id: String
+
+    func body(content: Content) -> some View {
+        if let kcal {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(label))
+                .accessibilityValue(Text(kcalText(kcal)))
+                .accessibilityIdentifier(id)
+        } else {
+            content
+        }
+    }
+}
+
+/// The moss price tag of an energy: the punched hole, the label and the unit, the number below.
 struct EnergyTag: View {
     let label: LocalizedStringKey
     let kcal: Double
-    let numberID: String
+    let id: String
     /// The height inside the 18 pt padding.
     let minHeight: CGFloat
 
@@ -70,12 +90,13 @@ struct EnergyTag: View {
                 Text(verbatim: "kcal").textRole(.unit).accessibilityHidden(true)
             }
             Spacer(minLength: 8)
-            KcalNumber(kcal: kcal, role: .tagNumber).accessibilityIdentifier(numberID)
+            KcalNumber(kcal: kcal, role: .tagNumber)
         }
         .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity, alignment: .leading)
         .padding(18)
         .foregroundStyle(Palette.onMoss)
         .background(Palette.moss, in: .rect(cornerRadius: Metrics.tagRadius))
+        .modifier(EnergyReading(label: label, kcal: kcal, id: id))
     }
 }
 

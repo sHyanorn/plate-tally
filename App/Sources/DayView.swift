@@ -310,7 +310,7 @@ private struct EnergyHero: View {
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         layout {
-            EnergyTag(label: "Intake", kcal: intake, numberID: "intake", minHeight: innerHeight)
+            EnergyTag(label: "Intake", kcal: intake, id: "intake", minHeight: innerHeight)
             VStack(alignment: .leading) {
                 // The unit goes below the label: beside it, the two need 126 pt of the 108 the block has, and
                 // the label would shrink below the size of "Intake".
@@ -322,7 +322,7 @@ private struct EnergyHero: View {
                 }
                 Spacer(minLength: 8)
                 if let expenditure {
-                    KcalNumber(kcal: expenditure, role: .sideNumber).accessibilityIdentifier("expenditure")
+                    KcalNumber(kcal: expenditure, role: .sideNumber)
                 } else {
                     Button(action: addProfile) {
                         Text("Add profile")
@@ -344,6 +344,7 @@ private struct EnergyHero: View {
             .padding(.horizontal, 14)
             .background(Palette.surface, in: .rect(cornerRadius: Metrics.tagRadius))
             .overlay { RoundedRectangle(cornerRadius: Metrics.tagRadius).strokeBorder(Palette.line, lineWidth: 1.5) }
+            .modifier(EnergyReading(label: "Expenditure", kcal: expenditure, id: "expenditure"))
         }
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -92,7 +92,7 @@ struct MealForm: View {
                     .padding(.bottom, Metrics.gap)
                     .plainListRow()
             }
-            EnergyTag(label: "Total", kcal: meal.totalKcal, numberID: "meal-total", minHeight: 72)
+            EnergyTag(label: "Total", kcal: meal.totalKcal, id: "meal-total", minHeight: 72)
                 .padding(.bottom, Metrics.gap)
                 .plainListRow()
             ForEach(meal.items.indices, id: \.self) { index in
