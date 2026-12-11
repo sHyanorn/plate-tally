@@ -10,8 +10,8 @@ import UIKit
 /// the camera and the library, so a test needs no network and no key. The options:
 /// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31,
-/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold` picks the reply
-/// (hold: the good reply after 10 minutes, so a test can see the progress screen),
+/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold|empty` picks the reply
+/// (hold: the good reply after 10 minutes, so a test can see the progress screen; empty: no items),
 /// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
@@ -149,6 +149,8 @@ enum UITestHarness {
                     saw: "URL error -1009, The Internet connection appears to be offline.")
             case "invalid":
                 return HTTPResponse(status: 200, body: body(text: "Here are the foods on the plate: rice and chicken."))
+            case "empty":
+                return HTTPResponse(status: 200, body: body(text: #"{"items":[]}"#))
             default:
                 return HTTPResponse(
                     status: 200,

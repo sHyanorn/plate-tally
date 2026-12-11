@@ -483,3 +483,15 @@ Rationale: The measurement was stopped before it ran (D029), and no screen calle
 The costs. A new measurement on the phone needs the code back from git history and a new build and upload of the measurement app. The check that the llama binary in the unsigned archive is the release's device binary goes with the code. The three files kept in App/LocalModel are not compiled by any build or test.
 
 Alternatives: Keep the code unused, as D029 did. Keep the measurement app and drop only the LocalModel link from the app. Remove App/LocalModel whole and change the evaluation test that reads its files.
+
+## D035: A meal has at least one item
+
+Date: 2026-12-11
+
+Decision: No meal without items is saved. The Save button of a draft is off while the draft has no items: after a reply with an empty list, or after every item of the draft was deleted. An added item turns it on. A saved meal keeps its last item: the swipe that deletes an item is off on it, and the meal goes only with Delete meal. No interface string is added. The package does not refuse an empty meal, and a meal without items in a file written before this change is read as before and can be deleted.
+
+Rationale: P2 asks for an empty list when no food is visible (eval/prompts/p2.txt), and R5 allows one: 5 of the 1,516 recorded P2 replies are an empty list, 1 of 300 for each of the two models of the app. Before this change Save was always on, so such a draft was stored as a meal of 0 kcal with no name on its card, and the history counted it as a meal of its day (`Ledger.dayTotals`). Deleting the last item of a saved meal left the same card. Delete meal already removes a meal, so the rule needs no new control and no new text.
+
+The costs. A user who wants to keep a record that a meal had no food cannot. A refusal in the package would need a new error text, which goes to the owner first, so the rule lives in the two screens, and a caller outside them could still store an empty meal.
+
+Alternatives: Keep Save on and store the empty meal. Delete a saved meal with its last item, after a confirmation. Refuse an empty meal in the ledger with a new error. Discard a draft without items at Save.

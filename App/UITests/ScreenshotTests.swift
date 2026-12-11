@@ -216,6 +216,57 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// An empty list is a valid reply (R5), but a meal without items is not saved (D035). An added item makes
+    /// the draft a meal.
+    func testAnEmptyReplyGivesADraftThatCannotBeSaved() {
+        eachAppearance(["-ui-key", "-ui-reply", "empty"], looks: ["light"]) { app, look in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("meal-total", in: app), "0 kcal")
+            XCTAssertFalse(app.buttons["meal-save"].isEnabled)
+            snap("meal-draft-empty", look)
+
+            app.buttons["add-item"].tap()
+            XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
+            fill(app.textFields["item-name"], "Rice")
+            fill(app.textFields["item-grams"], "150")
+            fill(app.textFields["item-kcal"], "195")
+            XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
+            app.buttons["item-save"].tap()
+            XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 195 kcal"))
+            XCTAssertTrue(app.buttons["meal-save"].isEnabled)
+        }
+    }
+
+    /// The last item of a saved meal cannot be swiped away: the meal goes only with Delete meal (D035).
+    func testASavedMealKeepsItsLastItem() {
+        eachAppearance(["-ui-key", "-ui-seed"], looks: ["light"]) { app, _ in
+            // Lunch has three items, so one of them can go.
+            let rows = app.descendants(matching: .any).matching(identifier: "meal-row")
+            XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
+            rows.element(boundBy: 1).tap()
+            XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
+            revealSwipeActions(of: app.buttons["item-0"])
+            XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+            app.buttons["item-0"].swipeRight()
+            XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
+
+            // The meal of 2026-11-21 has one item.
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            app.buttons.matching(identifier: "history-row").element(boundBy: 1).tap()
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 480 kcal"))
+            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
+            revealSwipeActions(of: app.buttons["item-0"])
+            XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2))
+            XCTAssertTrue(app.buttons["delete-meal"].exists)
+        }
+    }
+
     /// The reply is held, so the progress screen stays up while the test looks at it.
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
@@ -517,6 +568,13 @@ final class ScreenshotTests: XCTestCase {
     /// The frame of the element with the identifier, whatever its type.
     private func frame(of id: String, in app: XCUIApplication) -> CGRect {
         app.descendants(matching: .any).matching(identifier: id).firstMatch.frame
+    }
+
+    /// Drags the row about a third of its width to the left, which opens its actions. A full swipe would run the
+    /// delete at once.
+    private func revealSwipeActions(of row: XCUIElement) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)))
     }
 
     private func fill(_ field: XCUIElement, _ text: String) {

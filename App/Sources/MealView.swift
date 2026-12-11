@@ -72,6 +72,9 @@ struct MealForm: View {
     let title: LocalizedStringKey
     var photo: Photo?
     var cost: Money?
+    /// A saved meal keeps its last item: the meal goes only with Delete meal, so no meal without items is
+    /// stored (D035).
+    var keepsLastItem = false
     let apply: @MainActor (Meal) throws(Problem) -> Void
 
     @State private var target: ItemTarget?
@@ -104,6 +107,7 @@ struct MealForm: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("item-\(index)")
                 .cardListRow(roundsTop: index == 0, roundsBottom: false)
+                .deleteDisabled(keepsLastItem && meal.items.count == 1)
             }
             .onDelete { remove(at: $0) }
             Button {
@@ -212,6 +216,8 @@ struct DraftMealView: View {
                     Text("Save").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PillButtonStyle())
+                // A draft without items is not a meal (D035): an empty reply, or every item deleted.
+                .disabled(meal.items.isEmpty)
                 .accessibilityIdentifier("meal-save")
                 .padding(.horizontal, Metrics.margin)
                 .padding(.vertical, 8)
@@ -244,7 +250,7 @@ struct StoredMealView: View {
 
     var body: some View {
         if let meal = model.ledger.meals.first(where: { $0.id == id }) {
-            MealForm(model: model, meal: meal, title: "Meal") { (next: Meal) throws(Problem) in
+            MealForm(model: model, meal: meal, title: "Meal", keepsLastItem: true) { (next: Meal) throws(Problem) in
                 try model.replace(next)
             }
                 .toolbar {
