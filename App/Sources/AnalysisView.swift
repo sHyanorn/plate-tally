@@ -34,7 +34,9 @@ struct AnalysisView: View {
             }
             switch phase {
             case .running:
-                ProgressView("Analyzing meal")
+                ProgressView {
+                    Text("Analyzing meal").textRole(.label)
+                }
             case .failed(let problem, let cost):
                 failure(problem, cost: cost)
             }
@@ -47,9 +49,9 @@ struct AnalysisView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 if isRunning {
-                    Button("Cancel", action: onClose)
+                    Button("Cancel", systemImage: "xmark", action: onClose)
                 } else {
-                    Button("Close", action: onClose)
+                    Button("Close", systemImage: "xmark", action: onClose)
                 }
             }
         }
@@ -72,9 +74,9 @@ struct AnalysisView: View {
             if let code = problem.code {
                 Text(code).font(.caption.monospaced()).foregroundStyle(Palette.ink2)
             }
-            Text(problem.message)
+            Text(problem.message).textRole(.body)
             if let cost {
-                Text("Billed \(money(cost))").foregroundStyle(Palette.ink2)
+                Text("Billed \(money(cost))").textRole(.caption).foregroundStyle(Palette.ink2)
             }
             Button("Try again") {
                 phase = .running
