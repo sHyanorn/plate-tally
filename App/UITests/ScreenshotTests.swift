@@ -238,7 +238,8 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// The last item of a saved meal cannot be swiped away: the meal goes only with Delete meal (D035).
+    /// The last item of a saved meal cannot be swiped away: the meal goes only whole, with Delete meal or the
+    /// swipe on its card in the day view (D035).
     func testASavedMealKeepsItsLastItem() {
         eachAppearance(["-ui-key", "-ui-seed"], looks: ["light"]) { app, _ in
             // Lunch has three items, so one of them can go.

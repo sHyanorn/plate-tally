@@ -72,8 +72,8 @@ struct MealForm: View {
     let title: LocalizedStringKey
     var photo: Photo?
     var cost: Money?
-    /// A saved meal keeps its last item: the meal goes only with Delete meal, so no meal without items is
-    /// stored (D035).
+    /// A saved meal keeps its last item: the meal goes only whole, with Delete meal or the swipe on its card in
+    /// the day view, so no meal without items is stored (D035).
     var keepsLastItem = false
     let apply: @MainActor (Meal) throws(Problem) -> Void
 
