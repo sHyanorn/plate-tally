@@ -32,7 +32,8 @@ func responseBody(text: String, input: Int = 1200, output: Int = 110) throws -> 
 let twoItems = #"{"items":[{"name":"rice","grams":150,"kcal":195},{"name":"chicken","grams":100,"kcal":165}]}"#
 let usd0035 = Decimal(string: "0.0035")!
 
-/// A transport that records what it was given and answers with one fixed result, after a delay if given.
+/// A transport that records what it was given and answers with one fixed result, after a delay if given. A
+/// request cancelled during the delay fails at once, as one of URLSession does.
 final class RecordingTransport: Sendable {
     private let requests = Mutex<[HTTPRequest]>([])
     private let answer: Result<HTTPResponse, TransportFailure>
@@ -52,7 +53,14 @@ final class RecordingTransport: Sendable {
     var transport: Transport {
         { [self] request throws(TransportFailure) in
             requests.withLock { $0.append(request) }
-            if delay > .zero { try? await Task.sleep(for: delay) }
+            if delay > .zero {
+                do {
+                    try await Task.sleep(for: delay)
+                } catch {
+                    throw TransportFailure(
+                        what: "the request did not complete", expected: "a response", saw: "the request was cancelled")
+                }
+            }
             return try answer.get()
         }
     }

@@ -289,6 +289,28 @@ private let testVector = {
         #expect(problem.description == "the daily call limit is reached: expected fewer than 1 calls today, saw 1 calls")
     }
 
+    /// Closing the analysis screen cancels the request, which ends without a response: the place in the limit is
+    /// free again and nothing is logged.
+    @Test func aCancelledAnalysisFreesItsPlaceAndLogsNothing() async throws {
+        let rig = try Rig()
+        // A billed reply after a minute, unless the request is cancelled first.
+        rig.transport = RecordingTransport(body: try responseBody(text: twoItems), delay: .seconds(60))
+        let model = try rig.model()
+        var settings = UserSettings()
+        settings.dailyCallLimit = 1
+        try model.update(settings)
+        let image = try testImage()
+        let analysis = Task { await model.analyze(image) }
+        while rig.transport.sent.isEmpty { await Task.yield() }
+        #expect(model.analysisRefusal?.what == "the daily call limit is reached")
+        analysis.cancel()
+        let outcome = await analysis.value
+        #expect(outcome.call == nil)
+        #expect(model.callLog.calls.isEmpty)
+        #expect(model.analysisRefusal == nil)
+        #expect(!FileManager.default.fileExists(atPath: rig.callURL.path))
+    }
+
     @Test func withoutAKeyNothingIsSentAndTheScreenCanSayWhy() async throws {
         let rig = try Rig()
         rig.key.on = false
