@@ -30,7 +30,7 @@ Run and decide:
 The half of G2 that needs no paid account comes first, so the build route is known to work early. M1 does not depend on the account. Signing and upload (G2.3) come after G1.
 
 - [x] G1 Enrol in the platform's paid developer programme.
-- [ ] G2 Smoke test of the upload route: a minimal app built on a hosted macOS runner and uploaded to TestFlight.
+- [x] G2 Smoke test of the upload route: a minimal app built on a hosted macOS runner and uploaded to TestFlight.
   - [x] G2.1 Minimal app and its project spec.
   - [x] G2.2 Unsigned build and archive on a hosted macOS runner.
   - [x] G2.3 Signing and upload to TestFlight (needs G1). Export run 47780601019, upload run 47790666022: build 36.1 of both apps, both VALID.
@@ -60,8 +60,8 @@ No UI code. Each module has tests that run on Linux without network. M1.4 (FoodD
 ## M3 First installable build
 
 - [x] M3.0 App icon. In build 36.1 of both apps (run 47790666022).
-- [ ] M3.1 Signing of the full app, reusing G2.3.
-- [ ] M3.2 Upload of the full app to TestFlight from CI, reusing G2.3.
+- [x] M3.1 Signing of the full app, reusing G2.3. Build 36.1 (run 47790666022).
+- [x] M3.2 Upload of the full app to TestFlight from CI, reusing G2.3. Build 36.1, VALID (run 47790666022).
 - [ ] M3.3 Beta test group.
 - [x] M3.4 Install on the author's device. Build 36.1, installed on 2026-12-07.
 - [ ] M3.5 First week of use: notes on errors, cost and corrections.
