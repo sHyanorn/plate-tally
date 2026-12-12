@@ -318,6 +318,19 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The field for the dish name holds 100 characters and no more, while the keyboard is still up (R29).
+    func testTheDishNameStopsAtTheLimit() {
+        eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            let field = app.textFields["dish-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            // Digits, which the keyboard does not correct. 110 are typed.
+            fill(field, String(repeating: "1234567890", count: 11))
+            XCTAssertEqual(field.value as? String, String(repeating: "1234567890", count: 10))
+        }
+    }
+
     func testAnAnalysisWithoutNetworkShowsNoCost() {
         eachAppearance(["-ui-key", "-ui-reply", "offline"]) { app, look in
             app.buttons["add-meal"].tap()
