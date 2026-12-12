@@ -121,7 +121,7 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["add-meal"].tap()
             XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 5))
             snap("add-source", look)
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
 
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
@@ -169,7 +169,7 @@ final class ScreenshotTests: XCTestCase {
     func testAFocusOnTheEnergyOfAnItemTypesNothing() {
         eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             app.buttons["item-0"].tap()
             let energy = app.textFields["item-kcal"]
@@ -188,7 +188,7 @@ final class ScreenshotTests: XCTestCase {
     func testACallLogThatCannotBeWrittenIsReportedOnceOverTheDraft() {
         eachAppearance(["-ui-key", "-ui-calls-unwritable"], looks: ["light"]) { app, _ in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             let alert = app.alerts["Could not save"]
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
             alert.buttons["OK"].tap()
@@ -205,7 +205,7 @@ final class ScreenshotTests: XCTestCase {
     func testAnAnalysisThatFailsShowsItsReasonCodeAndCost() {
         eachAppearance(["-ui-key", "-ui-reply", "invalid"]) { app, look in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
             XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
@@ -220,7 +220,7 @@ final class ScreenshotTests: XCTestCase {
     func testAnEmptyReplyGivesADraftThatCannotBeSaved() {
         eachAppearance(["-ui-key", "-ui-reply", "empty"], looks: ["light"]) { app, look in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "0 kcal")
             XCTAssertFalse(app.buttons["meal-save"].isEnabled)
@@ -271,16 +271,57 @@ final class ScreenshotTests: XCTestCase {
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.descendants(matching: .any)["Analyzing meal"].waitForExistence(timeout: 5))
             snap("analyzing", look)
+        }
+    }
+
+    /// The photo waits with a field for the dish name, and no call leaves before the tap on Analyze. A typed
+    /// name goes with the photo: the stand-in model answers with one item of that name. Without a name the
+    /// reply is the one of the photo alone (R29).
+    func testADishNameGoesWithThePhoto() {
+        eachAppearance(["-ui-key"]) { app, look in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            let field = app.textFields["dish-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            XCTAssertTrue(hasText("Dish name (optional)", in: app))
+            XCTAssertEqual(app.buttons["analyze"].label, "Analyze")
+            // The stand-in reply takes 2 s. No draft after 5 s: the photo alone started nothing.
+            XCTAssertFalse(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            snap("analysis-ready", look)
+
+            fill(field, "pork congee\n")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            // The keyboard may correct a word, so the item is held against what the field shows.
+            let typed = field.value as? String ?? ""
+            XCTAssertFalse(typed.isEmpty)
+            snap("analysis-ready-named", look)
+            app.buttons["analyze"].tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 280 kcal")
+            XCTAssertTrue(app.buttons["item-0"].label.contains(typed))
+            XCTAssertFalse(app.buttons["item-1"].exists)
+            XCTAssertTrue(hasText("$0.0035", in: app))
+        }
+        eachAppearance(["-ui-key", "-ui-language", "zh"], looks: ["light"]) { app, look in
+            app.buttons["add-meal"].tap()
+            app.buttons["从相册选择"].tap()
+            XCTAssertTrue(app.buttons["analyze"].waitForExistence(timeout: 10))
+            XCTAssertEqual(app.buttons["analyze"].label, "开始分析")
+            XCTAssertTrue(hasText("菜名（可选）", in: app))
+            snap("analysis-ready", look + "-zh")
+            app.buttons["analyze"].tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
         }
     }
 
     func testAnAnalysisWithoutNetworkShowsNoCost() {
         eachAppearance(["-ui-key", "-ui-reply", "offline"]) { app, look in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertFalse(app.staticTexts["not_json"].exists)
             XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Billed'")).firstMatch.exists)
@@ -293,7 +334,7 @@ final class ScreenshotTests: XCTestCase {
     func testTheDailyLimitRefusesTheNextAnalysis() {
         eachAppearance(["-ui-key", "-ui-limit", "1"]) { app, look in
             app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             app.buttons["meal-save"].tap()
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
@@ -575,6 +616,13 @@ final class ScreenshotTests: XCTestCase {
     private func revealSwipeActions(of row: XCUIElement) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)))
+    }
+
+    /// Picks the stand-in photo and starts the analysis without a dish name: the photo waits for the tap (R29).
+    private func analyzePhoto(in app: XCUIApplication) {
+        app.buttons["Choose photo"].tap()
+        XCTAssertTrue(app.buttons["analyze"].waitForExistence(timeout: 10))
+        app.buttons["analyze"].tap()
     }
 
     private func fill(_ field: XCUIElement, _ text: String) {

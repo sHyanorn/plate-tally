@@ -1,5 +1,6 @@
 #if DEBUG
 import Core
+import Estimation
 import Foundation
 import SwiftUI
 import Tally
@@ -11,7 +12,8 @@ import UIKit
 /// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31,
 /// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold|empty` picks the reply
-/// (hold: the good reply after 10 minutes, so a test can see the progress screen; empty: no items),
+/// (hold: the good reply after 10 minutes, so a test can see the progress screen; empty: no items; good: two
+/// items, or one item named by the dish description when the request has one),
 /// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
@@ -139,7 +141,7 @@ enum UITestHarness {
 
     /// 1,200 input and 110 output tokens: 0.0035 USD.
     private static func transport(reply: String) -> Transport {
-        { _ throws(TransportFailure) in
+        { request throws(TransportFailure) in
             // A test that waits for the draft sees the progress screen on the way. Only `hold` keeps it up for
             // certain: the wait for the app to be idle after a tap can outlast 2 s.
             try? await Task.sleep(for: reply == "hold" ? .seconds(600) : .seconds(2))
@@ -153,6 +155,11 @@ enum UITestHarness {
             case "empty":
                 return HTTPResponse(status: 200, body: body(text: #"{"items":[]}"#))
             default:
+                // A request with a dish description is answered with that one dish, so a test sees what left
+                // with the photo.
+                if let dish = dishDescription(in: request) {
+                    return HTTPResponse(status: 200, body: body(text: oneItem(named: dish)))
+                }
                 return HTTPResponse(
                     status: 200,
                     body: body(
@@ -160,6 +167,24 @@ enum UITestHarness {
                     ))
             }
         }
+    }
+
+    /// The text between the marks of the block that follows the prompt, or nil for a request without one.
+    private nonisolated static func dishDescription(in request: HTTPRequest) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: request.body) as? [String: Any],
+            let messages = json["messages"] as? [[String: Any]],
+            let content = messages.first?["content"] as? [[String: Any]],
+            content.count == 3, let text = content[2]["text"] as? String,
+            let open = text.range(of: "<description>"),
+            let close = text.range(of: "</description>", range: open.upperBound..<text.endIndex)
+        else { return nil }
+        return String(text[open.upperBound..<close.lowerBound])
+    }
+
+    private nonisolated static func oneItem(named name: String) -> String {
+        let reply: [String: Any] = ["items": [["name": name, "grams": 350, "kcal": 280]]]
+        // A literal of strings and numbers always serializes.
+        return String(decoding: try! JSONSerialization.data(withJSONObject: reply), as: UTF8.self)
     }
 
     private nonisolated static func body(text: String) -> Data {

@@ -73,6 +73,21 @@ private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSo
         #expect(request.headers.keys.sorted() == ["anthropic-version", "content-type"])
     }
 
+    /// R29: the dish description goes with the photo in the one request, to the chosen model.
+    @Test func aDishDescriptionGoesInTheOneRequest() async throws {
+        let transport = RecordingTransport(status: 200, body: try responseBody(text: twoItems))
+        let image = try testImage()
+        let hint = try #require(DishHint("pork congee"))
+        for model in HostedModel.allCases {
+            let outcome = await Analysis.run(
+                image: image, model: model, hint: hint, at: noon, send: transport.transport)
+            #expect(try outcome.items.get().count == 2)
+            #expect(outcome.call?.model == model.rawValue)
+            #expect(transport.sent.last == Estimation.request(image: image, model: model, hint: hint))
+        }
+        #expect(transport.sent.count == 2)
+    }
+
     /// A reply that fails R5 was still billed, so it is costed and logged (SPEC, Cost).
     @Test func aRejectedReplyIsBilledAndShownWithItsReasonCode() async throws {
         let transport = RecordingTransport(status: 200, body: try responseBody(text: "Here you go: \(twoItems)"))

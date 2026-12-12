@@ -4,7 +4,7 @@ plate-tally is specified as an iOS app for one person's daily use. It will estim
 
 ## How it will work
 
-1. Photograph a meal. The app will resize the photo to 1024 px on the long side and send it to a hosted model: Claude Sonnet 5.5 (Anthropic), the default, or Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, chosen in settings (D032).
+1. Photograph a meal. You can type what the dish is before the analysis starts (R29). The app will resize the photo to 1024 px on the long side and send it, with that text, to a hosted model: Claude Sonnet 5.5 (Anthropic), the default, or Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, chosen in settings (D032).
 2. The model will list the visible foods with gram weights.
 3. You correct the list: names, grams and kcal. The energy of the meal will be the sum of the items, added up on the device and marked as an estimate. A change of the grams will scale the kcal of that item in proportion. There will be no food table (D011). Energy can also be typed in kJ, and a converter will turn the kJ or kcal on a label, per serving or per 100 g, into an item at 4.18 kJ per kcal (D018).
 4. Expenditure will come from the Mifflin-St Jeor equation times one of four activity factors.
@@ -50,7 +50,8 @@ These commands build the Swift package, not the app. The app builds and its test
 - Kimi K3.1 Pro was measured with one reply per dish at effort low, on the same 640 x 480 PNGs, from a PC in Australia. With the app's JPEGs its tokens, cost per call and accuracy can differ, and from mainland China its seconds per call.
 - Gemma 4 E2B and Qwen3.5-4B ran on a PC's CPU, with one greedy reply per dish. On a phone, or with the sampling their model cards recommend, their replies can differ.
 - Expenditure will be an estimate from a population equation (R2 = 0.71 in the sample of 498 adults that derived it; Mifflin et al. 1990, cited in docs/SPEC.md). A person's own value can differ.
-- Photos will leave the device and go to Anthropic, or with Kimi K3.1 Pro chosen to Moonshot AI, whose terms let it use them to improve its service. See the privacy section of [docs/SPEC.md](docs/SPEC.md).
+- The evaluation sent no dish description. A request with one has one more block than the measured request, and its accuracy and cost were not measured (D036).
+- Photos, and a dish description when you type one, will leave the device and go to Anthropic, or with Kimi K3.1 Pro chosen to Moonshot AI, whose terms let it use them to improve its service. See the privacy section of [docs/SPEC.md](docs/SPEC.md).
 
 ## Licence
 

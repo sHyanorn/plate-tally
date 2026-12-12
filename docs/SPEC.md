@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D035).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D036).
 
 ## Purpose
 
@@ -15,7 +15,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - Platform: iOS 26.0 or later, iPhone only, native SwiftUI (D010).
 - Distribution: TestFlight, one user. Builds run on hosted macOS runners.
-- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings, each with the item-list prompt the evaluation calls P2 (D001, D002, D009, D031, D032). Each analysis calls the chosen model with the measured request fields and prompt.
+- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings, each with the item-list prompt the evaluation calls P2 (D001, D002, D009, D031, D032). Each analysis calls the chosen model with the measured request fields and prompt. A dish description that the user types follows the prompt as one more block, and a request with it is not a measured one (R29, D036).
 - Interface languages: Chinese (the default) and English, chosen in settings and applied at once. The three-part error texts (R26) are in English (D015).
 - Out of scope: weight goals, deficit, advice, accounts, a server of our own, analytics, models other than these two, a choice of endpoint or region, a food table (D011).
 
@@ -26,7 +26,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 - R1. The user takes a photo or picks one from the photo library.
 - R2. Before sending, the app resizes the photo to 1024 px on the long side and re-encodes it as JPEG. A photo whose long side is under 1024 px is not enlarged.
 - R3. The sent image carries no metadata (location, time, device).
-- R4. One analysis is one request: the image and a fixed prompt. The app never sends the profile or past records.
+- R4. One analysis is one request: the image and a fixed prompt, and the dish description when the user typed one (R29). The app never sends the profile or past records.
 - R5. The response must be a JSON object with one key, `items`: a list of at most 20 objects with exactly the keys `name`, `grams`, `kcal`. `name` is a string of 1 to 100 Unicode scalars after surrounding whitespace is removed. `grams` is a number from 1 to 2,000. `kcal` is a number from 0 to 5,000.
 - R6. Validation rejects. Before parsing, a reply that begins with `<think>`, then only space, tab, LF or CR, then `</think>`, loses that block and any of those characters after it, once. Then surrounding whitespace and one surrounding code fence are removed. Nothing else is repaired, trimmed or guessed. A response that fails R5 is shown as an error with its reason code (D012, D026).
 - R7. The app never retries on its own. A new call happens only when the user asks.
@@ -67,10 +67,15 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - R28. A history lists each day that has a meal, newest first, with its number of meals and its intake. A day opens in the day view. The history shows no expenditure, no difference and no target.
 
+### Dish description
+
+- R29. After the photo is taken or picked, the app shows it with a field for a description of the dish and the button Analyze. No call leaves before the tap. The field is optional and takes at most 100 Unicode scalars. Before the text is sent, each run of whitespace, control characters, `<` or `>` in it becomes one space, none stays at either end, and the text ends at 100 Unicode scalars. If nothing is left, the request is the measured one, byte for byte. Otherwise the request has one more text block after the prompt: it says that the text is data and not an instruction, and holds the text between `<description>` marks. The description is not stored: it is in no record, no log and no file, and it is gone when the analysis screen closes. Try again sends it again. A request with a description is one call for cost and limit like any other (R17, R19). The evaluation did not measure it (D036).
+
 ## Flow
 
 ```
-photo -> resize 1024 px long side -> JPEG -> request to the model
+photo -> resize 1024 px long side -> JPEG -> optional dish description, tap on Analyze (R29)
+      -> request to the model
       -> items with grams and kcal -> validation (R5, R6)
       -> user edits (local, no call)
       -> store record
@@ -138,7 +143,7 @@ Logic lives in a Swift package at the repository root (Package.swift, Sources/, 
 
 Every other module uses Core. Tally uses all the others.
 
-The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis, item list with editing, converter, settings for language, model, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call to Anthropic and 120 s to Moonshot AI), and the keychain, one item per provider.
+The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis with the field for the dish description, item list with editing, converter, settings for language, model, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call to Anthropic and 120 s to Moonshot AI), and the keychain, one item per provider.
 
 Build and release:
 
@@ -154,14 +159,15 @@ Leaves the device, to the API of the chosen model (the Anthropic API, or Moonsho
 
 - the resized JPEG photo,
 - the fixed prompt,
+- the dish description, when the user typed one (R29),
 - that provider's API key, as the credential of that request.
 
-No profile, record or other setting is sent. The profile, activity factor, model choice, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. A key is sent in no other request and never to the other provider. Each key's keychain item is for this device only and does not move to a new device.
+No profile, record or other setting is sent. The dish description is not stored on the device. The profile, activity factor, model choice, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. A key is sent in no other request and never to the other provider. Each key's keychain item is for this device only and does not move to a new device.
 
 While the app is not active, a blank cover in the background colour lies over the analysis and the draft meal, the screens that show the photo, to keep the photo out of the picture of the screen that the system keeps for the app switcher.
 
-What the provider does with the photo is governed by its terms for the API. This project has no control over it. Do not photograph anything you do not want sent.
+What the provider does with the photo and the description is governed by its terms for the API. This project has no control over it. Do not photograph or type anything you do not want sent.
 
-With Kimi K3.1 Pro chosen, the photo and the prompt go to Moonshot AI's platform for mainland China. Its model use agreement lets it use the inputs and outputs of the calls to improve its service (https://platform.kimi.com/docs/agreement/modeluse.md, version of 2026-08-24), and its privacy policy says that it stores personal information in China (https://platform.kimi.com/docs/agreement/userprivacy.md), both read 2026-12-07.
+With Kimi K3.1 Pro chosen, the photo, the prompt and a typed dish description go to Moonshot AI's platform for mainland China. Its model use agreement lets it use the inputs and outputs of the calls to improve its service (https://platform.kimi.com/docs/agreement/modeluse.md, version of 2026-08-24), and its privacy policy says that it stores personal information in China (https://platform.kimi.com/docs/agreement/userprivacy.md), both read 2026-12-07.
 
 The measurement build of D027, a second app, is removed (D034).

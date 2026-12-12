@@ -32,11 +32,13 @@ public enum Analysis {
     }
 
     /// Makes one call to the model and never repeats it (R7). The caller asks `refusal` first and adds `call`
-    /// to its log.
-    public static func run(image: JPEGImage, model: HostedModel, at: LocalDateTime, send: Transport) async -> Outcome {
+    /// to its log. The dish description, when the user typed one, goes with the photo (R29).
+    public static func run(
+        image: JPEGImage, model: HostedModel, hint: DishHint? = nil, at: LocalDateTime, send: Transport
+    ) async -> Outcome {
         let response: HTTPResponse
         do throws(TransportFailure) {
-            response = try await send(Estimation.request(image: image, model: model))
+            response = try await send(Estimation.request(image: image, model: model, hint: hint))
         } catch {
             return Outcome(call: nil, items: .failure(Problem(error)))
         }

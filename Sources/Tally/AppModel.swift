@@ -144,11 +144,11 @@ public final class AppModel {
     /// Makes one call to the model of the settings and records it when the API billed it. The check and the
     /// count of the call in flight happen on the main actor before the first wait, so no other analysis passes
     /// the check between them.
-    public func analyze(_ image: JPEGImage) async -> Analysis.Outcome {
+    public func analyze(_ image: JPEGImage, hint: DishHint? = nil) async -> Analysis.Outcome {
         let at = now
         if let refusal = refusal(on: at.day) { return Analysis.Outcome(call: nil, items: .failure(refusal)) }
         callsInFlight += 1
-        let outcome = await Analysis.run(image: image, model: settings.model, at: at, send: send)
+        let outcome = await Analysis.run(image: image, model: settings.model, hint: hint, at: at, send: send)
         callsInFlight -= 1
         if let call = outcome.call {
             callLog.add(call)

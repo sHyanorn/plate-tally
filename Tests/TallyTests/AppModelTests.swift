@@ -244,6 +244,22 @@ private let testVector = {
         #expect(try rig.model().callLog.totals(inMonthOf: model.today) == [Money(usd0035, .usd)])
     }
 
+    /// R29: a call with a dish description is a call like any other. It is logged, costed and counted once,
+    /// and the next call without one sends the measured request.
+    @Test func aDishDescriptionGoesWithThePhotoAndTheCallCountsOnce() async throws {
+        let rig = try Rig()
+        let model = try rig.model()
+        let image = try testImage()
+        let hint = try #require(DishHint("皮蛋瘦肉粥"))
+        let outcome = await model.analyze(image, hint: hint)
+        #expect(try outcome.items.get().count == 2)
+        #expect(rig.transport.sent == [Estimation.request(image: image, model: .claudeSonnet, hint: hint)])
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd)])
+        _ = await model.analyze(image)
+        #expect(rig.transport.sent.last == Estimation.request(image: image, model: .claudeSonnet))
+        #expect(model.callLog.count(on: model.today) == 2)
+    }
+
     /// With Kimi chosen, the request goes to Kimi and the call is logged in CNY beside the Sonnet one, and both
     /// count against the one daily limit (D032).
     @Test func theChosenModelIsCalledAndBothModelsShareTheLimit() async throws {

@@ -223,6 +223,23 @@
         }
       }
     },
+    "Analyze": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始分析"
+          }
+        }
+      }
+    },
     "Analyzing meal": {
       "extractionState": "manual",
       "localizations": {
@@ -610,6 +627,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "放弃这一餐？"
+          }
+        }
+      }
+    },
+    "Dish name (optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dish name (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜名（可选）"
           }
         }
       }
