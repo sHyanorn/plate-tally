@@ -523,3 +523,15 @@ Rationale: 1. The stand-in model of the UI tests answers with the description as
 The costs. The list of brackets is not complete: Unicode has more signs that resemble the two. An emoji joined from several by U+200D reaches the model as its parts, and a script that needs U+200C or U+200D between letters loses them. After a screen comes back, the user taps Analyze again; the call that the screen cancelled may have been billed by the provider and is not in the log when no reply came back. The keyboard keeps learning.
 
 Alternatives: Turn the keyboard's autocorrection and suggestions off for the field, which also changes how Chinese is typed. Normalise the whole text (NFKC), which rewrites characters that are no brackets, such as fullwidth letters. Keep the second request when the screen comes back. Show the spinner when the screen comes back and send nothing, which leaves a screen that never ends.
+
+## D038: The dish field cuts its text after a composition ends
+
+Date: 2026-12-12
+
+Decision: The field for the dish description cuts its text to 100 Unicode scalars after each change, as in D036, except while the keyboard composes a character, such as pinyin on its way to Chinese. Then the cut waits until the composition ends. The screen learns of a composition from the system's text field under the SwiftUI field (`UITextField`), which posts a notification after each change and holds the range of the text that is being composed. If that field is not there or posts nothing, the cut happens at each change as before. The text that is sent ends at 100 scalars either way (R29).
+
+Rationale: A cut in the middle of a composition replaces the text of the field and can break the composition, so near the limit a Chinese name might not be typed to its end. This was not observed on a device; it follows from how the cut works. The SwiftUI field does not say whether a composition is under way. The system's field does.
+
+The costs. The screen leans on how the SwiftUI field is built, which the system can change; the cut at each change then returns without an error. During a composition the field can hold more than 100 scalars. No test types with a composing keyboard: the UI test holds the limit with digits, and the wait during a composition is not tested.
+
+Alternatives: Cut at each change. Cut only when the keyboard closes; a tap on Analyze with the keyboard up would then send a text that the user did not see cut. Wrap the system's text field in a view of the app's own.

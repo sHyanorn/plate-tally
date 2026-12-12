@@ -3,6 +3,7 @@ import Cost
 import Estimation
 import SwiftUI
 import Tally
+import UIKit
 
 /// One analysis: the photo with a field for what the dish is, the spinner once the user starts the model, and
 /// the error with its reason code when the reply cannot be used. No call leaves before the tap on Analyze
@@ -26,6 +27,8 @@ struct AnalysisView: View {
     @State private var photoProblem: Problem?
     /// What the user typed about the dish. It lives with this screen and goes into the request only (R29).
     @State private var dish = ""
+    /// True while the keyboard composes a character in the field, such as pinyin on its way to Chinese.
+    @State private var composing = false
     @FocusState private var dishFocused: Bool
 
     var body: some View {
@@ -88,11 +91,15 @@ struct AnalysisView: View {
                     .submitLabel(.done)
                     .tint(Palette.moss)
                     .accessibilityIdentifier("dish-name")
-                    // The field stops at the limit of the request, so the user sees what will be sent.
-                    .onChange(of: dish) { _, typed in
-                        let clipped = DishHint.clipped(typed)
-                        if clipped != typed { dish = clipped }
+                    // The field under the text says after each change whether a composition is under way.
+                    // Which of this and the change of the text comes first is not fixed, so both cut.
+                    .onReceive(
+                        NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification)
+                    ) { change in
+                        composing = (change.object as? UITextField)?.markedTextRange != nil
+                        clipDish()
                     }
+                    .onChange(of: dish) { clipDish() }
             }
             Button {
                 dishFocused = false
@@ -104,6 +111,14 @@ struct AnalysisView: View {
             .buttonStyle(PillButtonStyle())
             .accessibilityIdentifier("analyze")
         }
+    }
+
+    /// The field stops at the limit of the request, so the user sees what will be sent. The cut waits for the
+    /// end of a composition: a cut in the middle of one could break it.
+    private func clipDish() {
+        guard !composing else { return }
+        let clipped = DishHint.clipped(dish)
+        if clipped != dish { dish = clipped }
     }
 
     private func failure(_ problem: Problem, cost: Money?) -> some View {

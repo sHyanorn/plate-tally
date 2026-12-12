@@ -113,3 +113,4 @@ Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mai
 
 - [x] M7.1 An optional dish description goes with the photo: the photo waits for a tap on Analyze, the text follows the prompt as data, and a request without it stays the measured one (R29, D036).
 - [x] M7.2 The dish description, made exact: what the app does not store, brackets that look like `<` and `>` and format characters in the cleaning, and one request per tap when the screen comes back (R29, D037).
+- [x] M7.3 The field for the dish description cuts its text to the limit only after the keyboard has finished composing a character (R29, D038).
