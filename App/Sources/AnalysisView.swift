@@ -22,7 +22,7 @@ struct AnalysisView: View {
 
     @State private var photo: Photo?
     @State private var phase = Phase.preparing
-    @State private var attempt = 0
+    @State private var attempts = Attempts()
     @State private var photoProblem: Problem?
     /// What the user typed about the dish. It lives with this screen and goes into the request only (R29).
     @State private var dish = ""
@@ -66,7 +66,7 @@ struct AnalysisView: View {
             }
         }
         // A new attempt cancels the old task, and closing the screen cancels the request (R7).
-        .task(id: attempt) { await run() }
+        .task(id: attempts.count) { await run() }
         // A photo that cannot be used ends the flow: closing the alert closes the cover.
         .problemAlert(
             "Could not use the photo",
@@ -97,7 +97,7 @@ struct AnalysisView: View {
             Button {
                 dishFocused = false
                 phase = .running
-                attempt += 1
+                attempts.start()
             } label: {
                 Text("Analyze").frame(maxWidth: .infinity)
             }
@@ -118,7 +118,7 @@ struct AnalysisView: View {
             }
             Button("Try again") {
                 phase = .running
-                attempt += 1
+                attempts.start()
             }
             .buttonStyle(PillButtonStyle())
             .padding(.top, 8)
@@ -145,6 +145,14 @@ struct AnalysisView: View {
         // The task also starts when the screen comes back into view. Only a tap on Analyze or on Try again
         // sets the phase, so no call leaves without one.
         guard case .running = phase, !Task.isCancelled else { return }
+        // A screen that leaves cancels this task, and the task runs again when the screen comes back. When an
+        // earlier run claimed the tap, it sent the request or was cancelled just before, and a request now
+        // could be a second one for the same tap, a retry that nobody asked for (R7). Nothing is sent then,
+        // and the screen shows the stop before the call, where a tap sends.
+        guard attempts.claim() else {
+            phase = .ready
+            return
+        }
         // Try again sends the same description: the field is not on the screen then.
         let hint = DishHint(dish)
         // The time keeps a call that is under way when the app leaves the foreground, so its reply and its
