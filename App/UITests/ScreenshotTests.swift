@@ -318,6 +318,23 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The field for the dish name stops at 100 characters: of 110 typed, it shows the first 100 (R29).
+    func testTheDishNameStopsAtTheLimit() {
+        eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            let field = app.textFields["dish-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            // Digits, which the keyboard does not correct. 110 are typed.
+            fill(field, String(repeating: "1234567890", count: 11))
+            let kept = String(repeating: "1234567890", count: 10)
+            // The cut follows the last key, so a read at once could see 101 characters.
+            let cut = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", kept), object: field)
+            _ = XCTWaiter().wait(for: [cut], timeout: 5)
+            XCTAssertEqual(field.value as? String, kept)
+        }
+    }
+
     func testAnAnalysisWithoutNetworkShowsNoCost() {
         eachAppearance(["-ui-key", "-ui-reply", "offline"]) { app, look in
             app.buttons["add-meal"].tap()
