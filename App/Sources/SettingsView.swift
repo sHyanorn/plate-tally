@@ -317,6 +317,7 @@ struct SettingsView: View {
 
     private static func name(of level: ActivityLevel) -> LocalizedStringKey {
         switch level {
+        case .sedentary: "Sedentary"
         case .atHome: "At home"
         case .light: "Light"
         case .moderate: "Moderate"

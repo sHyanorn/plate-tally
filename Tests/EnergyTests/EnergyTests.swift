@@ -27,18 +27,19 @@ private func profile(
     }
 
     @Test(arguments: [
-        (ActivityLevel.atHome, 2308.25), (.light, 2555.5625), (.moderate, 2885.3125), (.heavy, 3297.5),
+        (ActivityLevel.sedentary, 2060.9375), (.atHome, 2308.25), (.light, 2555.5625), (.moderate, 2885.3125),
+        (.heavy, 3297.5),
     ])
     func eachFactorScalesTheRestingValue(level: ActivityLevel, kcal: Double) throws {
         #expect(try Energy.expenditure(profile(activity: level)) == kcal)
     }
 
-    @Test func factorsAreThoseOfD003() {
-        #expect(ActivityLevel.allCases.map(\.factor) == [1.40, 1.55, 1.75, 2.00])
+    @Test func factorsAreThoseOfD003AndD038() {
+        #expect(ActivityLevel.allCases.map(\.factor) == [1.25, 1.40, 1.55, 1.75, 2.00])
     }
 
     @Test func storedNamesAreStable() {
-        #expect(ActivityLevel.allCases.map(\.rawValue) == ["atHome", "light", "moderate", "heavy"])
+        #expect(ActivityLevel.allCases.map(\.rawValue) == ["sedentary", "atHome", "light", "moderate", "heavy"])
         #expect(Sex.allCases.map(\.rawValue) == ["female", "male"])
     }
 

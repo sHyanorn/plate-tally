@@ -5,8 +5,9 @@ public enum Sex: String, Sendable, Codable, CaseIterable {
     case male
 }
 
-/// The four activity factors of D003.
+/// The four activity factors of D003 and the sedentary factor of D038, in rising order.
 public enum ActivityLevel: String, Sendable, Codable, CaseIterable {
+    case sedentary
     case atHome
     case light
     case moderate
@@ -14,6 +15,7 @@ public enum ActivityLevel: String, Sendable, Codable, CaseIterable {
 
     public var factor: Double {
         switch self {
+        case .sedentary: 1.25
         case .atHome: 1.40
         case .light: 1.55
         case .moderate: 1.75

@@ -7,7 +7,7 @@ plate-tally is specified as an iOS app for one person's daily use. It will estim
 1. Photograph a meal. You can type what the dish is before the analysis starts (R29). The app will resize the photo to 1024 px on the long side and send it, with that text, to a hosted model: Claude Sonnet 5.5 (Anthropic), the default, or Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, chosen in settings (D032).
 2. The model will list the visible foods with gram weights.
 3. You correct the list: names, grams and kcal. The energy of the meal will be the sum of the items, added up on the device and marked as an estimate. A change of the grams will scale the kcal of that item in proportion. There will be no food table (D011). Energy can also be typed in kJ, and a converter will turn the kJ or kcal on a label, per serving or per 100 g, into an item at 4.18 kJ per kcal (D018).
-4. Expenditure will come from the Mifflin-St Jeor equation times one of four activity factors.
+4. Expenditure will come from the Mifflin-St Jeor equation times one of five activity factors.
 
 Model calls will be paid by you, per call, with your own API key for the chosen model. The app will show the cost of each call, in USD for Claude Sonnet 5.5 and in CNY for Kimi K3.1 Pro, and enforce one daily call limit over both (default 30). Each key will be stored only in the keychain and will be sent only to its own provider's API as the request credential. There will be no server and no account. Requirements are in [docs/SPEC.md](docs/SPEC.md).
 

@@ -38,7 +38,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Expenditure and day view
 
-- R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of four activity factors.
+- R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of five activity factors.
 - R14. Estimated daily expenditure = REE times the activity factor, with REE from the Mifflin-St Jeor equation (see Energy).
 - R15. The day view shows each meal, the day's intake and the estimated expenditure. It shows no difference between them and no target. The day view opens on today.
 - R16. Expenditure is marked as an estimate with the sign ≈.
@@ -92,14 +92,15 @@ REE male   = 10 w + 6.25 h - 5 a + 5
 REE female = 10 w + 6.25 h - 5 a - 161
 ```
 
-Activity factors (D003):
+Activity factors (D003, D038):
 
-| Choice   | Factor |
-|----------|--------|
-| At home  | 1.40   |
-| Light    | 1.55   |
-| Moderate | 1.75   |
-| Heavy    | 2.00   |
+| Choice    | Factor |
+|-----------|--------|
+| Sedentary | 1.25   |
+| At home   | 1.40   |
+| Light     | 1.55   |
+| Moderate  | 1.75   |
+| Heavy     | 2.00   |
 
 Test vector: male, 70 kg, 175 cm, 30 years, Light. REE 1648.75. Expenditure 2555.5625.
 
