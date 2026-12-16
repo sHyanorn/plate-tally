@@ -569,3 +569,13 @@ Decision: When the meal refuses the item of the form, such as a 21st item (R10),
 Rationale: The review of d24b9b0 found that Save on a 21st item did nothing and said nothing (B01). The button follows the item alone, and the refusal of the meal was dropped without a word, which R26 does not allow. The owner chose on 2026-12-16 to show the problem in the form and to add no hint at the entry.
 
 Alternatives: Turn Add item off at 20 items, or say at the entry that the meal is full, which needs a new string.
+
+## D042: The item form closes only once the meal took the item
+
+Date: 2026-12-16
+
+Decision: The form of an item hands the changed meal to its screen and waits for the answer. On a stored meal the answer is the write of meals.json: the form closes after a successful write, and after a failed one it stays open with the values the user typed and shows the problem in its three parts. A draft keeps the meal in memory and always takes it. The alert "Could not save" of the meal screen stays for a change of the time and for a removed item. No interface string is added.
+
+Rationale: The review of d24b9b0 found that a stored meal whose write failed closed the form all the same (B02). D015 keeps the old record when a write fails, which is right, but the 300 g the user had typed went with the form, and the alert came from a screen behind a sheet that was closing. The owner chose on 2026-12-16 that the sheet closes only after a successful write.
+
+Alternatives: Keep closing the form and show the alert on the meal screen, which loses the input. Retry the write.

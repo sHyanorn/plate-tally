@@ -8,7 +8,8 @@ struct ItemEditView: View {
     let meal: Meal
     /// The index of the item, or nil for a new one.
     let index: Int?
-    let onSave: (Meal) -> Void
+    /// Stores the changed meal or keeps it in a draft. A refusal keeps the form open (D042).
+    let onSave: @MainActor (Meal) throws(Problem) -> Void
 
     private enum Field {
         case name
@@ -18,11 +19,12 @@ struct ItemEditView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editor: ItemEditor
-    /// Why the meal refused the item, such as a 21st item (R10). It goes with the next change of the form.
-    @State private var refusal: Problem?
+    /// Why the meal refused the item, such as a 21st item (R10), or why it could not be saved. It goes with the
+    /// next change of the form.
+    @State private var saveProblem: Problem?
     @FocusState private var focus: Field?
 
-    init(meal: Meal, index: Int?, onSave: @escaping (Meal) -> Void) {
+    init(meal: Meal, index: Int?, onSave: @escaping @MainActor (Meal) throws(Problem) -> Void) {
         self.meal = meal
         self.index = index
         self.onSave = onSave
@@ -51,7 +53,7 @@ struct ItemEditView: View {
                     }
                 }
                 energyCard
-                if let problem = refusal ?? editor.problem {
+                if let problem = saveProblem ?? editor.problem {
                     ProblemText(problem: problem)
                 }
             }
@@ -75,7 +77,7 @@ struct ItemEditView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.vertical, 8)
         }
-        .onChange(of: editor) { refusal = nil }
+        .onChange(of: editor) { saveProblem = nil }
         .designSheet()
     }
 
@@ -128,15 +130,15 @@ struct ItemEditView: View {
         return false
     }
 
-    /// The button is on while the item is valid, so a refusal here comes from the meal: the form says why and
-    /// keeps what was typed (R26).
+    /// The button is on while the item is valid, so a refusal here comes from the meal or from the write of a
+    /// stored meal. The form closes only once the meal took the item; otherwise it says why and keeps what was
+    /// typed (R26).
     private func save() {
-        switch editor.applied(to: meal, at: index) {
-        case .success(let next):
-            onSave(next)
+        do throws(Problem) {
+            try onSave(try editor.applied(to: meal, at: index).get())
             dismiss()
-        case .failure(let problem):
-            refusal = problem
+        } catch {
+            saveProblem = error
         }
     }
 }

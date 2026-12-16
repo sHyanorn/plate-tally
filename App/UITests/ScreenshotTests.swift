@@ -291,6 +291,31 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The change of a stored meal cannot be written. The form of the item stays open with the new grams and says
+    /// why, and the meal keeps its old grams (R12, D015).
+    func testAnItemThatCannotBeSavedKeepsItsForm() {
+        eachAppearance(["-ui-seed", "-ui-meals-unwritable"], looks: ["light"]) { app, _ in
+            let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
+            XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
+            app.buttons["item-0"].tap()
+            let grams = app.textFields["item-grams"]
+            XCTAssertTrue(grams.waitForExistence(timeout: 5))
+            replaceText(of: grams, with: "300")
+            XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
+            app.buttons["item-save"].tap()
+            XCTAssertTrue(waitForText("The file cannot be written", in: app))
+            XCTAssertTrue(app.staticTexts["item-title"].exists)
+            XCTAssertEqual(grams.value as? String, "300")
+
+            app.buttons["Close"].tap()
+            XCTAssertTrue(app.staticTexts["item-title"].waitForNonExistence(timeout: 5))
+            // Breakfast is still 160 + 105 kcal.
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 265 kcal")
+        }
+    }
+
     /// The reply is held, so the progress screen stays up while the test looks at it.
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in

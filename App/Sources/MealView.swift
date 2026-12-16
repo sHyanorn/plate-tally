@@ -143,7 +143,8 @@ struct MealForm: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .sheet(item: $target) { edited in
-            ItemEditView(meal: meal, index: edited.index) { commit($0) }
+            // The form shows a refusal itself and stays open, so what was typed is not lost (D042).
+            ItemEditView(meal: meal, index: edited.index, onSave: apply)
         }
         .problemAlert("Could not save", $problem)
     }

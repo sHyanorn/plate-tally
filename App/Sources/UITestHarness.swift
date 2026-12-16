@@ -16,7 +16,8 @@ import UIKit
 /// items, or one item named by the dish description when the request has one),
 /// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
-/// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it.
+/// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it, and
+/// `-ui-meals-unwritable` one where the meals go, after the seed, so no change of a meal can be written.
 /// `-ui-appearance light|dark` sets the colour scheme of the app. The appearance that the tests set
 /// through XCUIDevice did not reach it.
 /// Release builds have none of this.
@@ -79,18 +80,20 @@ enum UITestHarness {
             send: transport(reply: option("-ui-reply") ?? "good"))
         if case .success(let session) = result {
             seed(session.model)
-            if arguments.contains("-ui-calls-unwritable") { blockCallLog(in: folder) }
+            if arguments.contains("-ui-calls-unwritable") { block("calls.json", in: folder) }
+            if arguments.contains("-ui-meals-unwritable") { block("meals.json", in: folder) }
         }
         return result
     }
 
-    /// The model has read the log already, so only the writes after a call fail.
-    private static func blockCallLog(in folder: URL) {
+    /// The model has read the file already, so only the writes after this fail: a file cannot replace a folder.
+    private static func block(_ name: String, in folder: URL) {
+        let file = folder.appending(path: name)
         do {
-            try FileManager.default.createDirectory(
-                at: folder.appending(path: "calls.json"), withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+            try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
         } catch {
-            fatalError("UI test: expected a folder in place of calls.json, saw \(error)")
+            fatalError("UI test: expected a folder in place of \(name), saw \(error)")
         }
     }
 
