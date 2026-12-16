@@ -525,26 +525,32 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// An age of 0 is not a profile value. Typed over the stored 30 key by key, it is not saved: the field names
-    /// the problem, the stored age stays and the day keeps its expenditure (D045). A profile field is saved when
-    /// its typing ends, so the blank on the way does not unset the age; settings closed by a swipe or by Done in
-    /// the middle of the typing save it too.
+    /// An age of 0 is not a profile value. Typed over the stored 30, it is not saved: when its typing ends the
+    /// field names the problem, and the stored age and the day's expenditure stay (D045). The rule itself is the
+    /// package test aProfileFieldTakesBlankOrAValueTheProfileTakes. A profile field is saved when its typing
+    /// ends, so settings closed by a swipe or by Done in the middle of the typing save it too.
     func testAProfileValueThatIsNotValidKeepsTheStoredOne() {
         eachAppearance(["-ui-key", "-ui-profile"], looks: ["light"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             app.buttons["settings"].tap()
+            let title = app.staticTexts["settings-title"]
             let age = app.textFields["age"]
             XCTAssertTrue(age.waitForExistence(timeout: 5))
-            replaceNumber(in: age, with: "0", in: app)
+            typeOver(age, with: "0", in: app)
             XCTAssertFalse(hasText("The age was not saved", in: app))
             app.buttons["keyboard-done"].tap()
             XCTAssertTrue(waitForText("The age was not saved", in: app))
             snap("settings-age-refused", look)
+            app.buttons["settings-done"].tap()
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,556 kcal"))
+            app.buttons["settings"].tap()
+            XCTAssertTrue(age.waitForExistence(timeout: 5))
+            XCTAssertEqual(age.value as? String, "30")
 
             // 80 kg with the stored age of 30: 1748.75 kcal times 1.55 is 2710.56 kcal.
-            replaceNumber(in: app.textFields["weight"], with: "80", in: app)
-            let title = app.staticTexts["settings-title"]
+            typeOver(app.textFields["weight"], with: "80", in: app)
             // A swipe on the title is only as long as the title is high, too short to close the sheet, so the
             // drag runs from the title to the foot of the screen. The first can lower the keyboard only, which
             // ends the typing; the second closes the sheet.
@@ -555,14 +561,14 @@ final class ScreenshotTests: XCTestCase {
                 _ = title.waitForNonExistence(timeout: 3)
             }
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
-            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,711 kcal")
+            XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,711 kcal"))
 
             app.buttons["settings"].tap()
             XCTAssertTrue(title.waitForExistence(timeout: 5))
-            replaceNumber(in: app.textFields["weight"], with: "70", in: app)
+            typeOver(app.textFields["weight"], with: "70", in: app)
             app.buttons["settings-done"].tap()
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
-            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
+            XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,556 kcal"))
         }
     }
 
@@ -795,34 +801,28 @@ final class ScreenshotTests: XCTestCase {
         field.typeText(text)
     }
 
-    /// Replaces the number in a profile field key by key, as a person does, so the app sees each value on the
-    /// way: 30, 3, blank, 0. The text is right-aligned, so the caret goes behind it only on a tap at the field's
-    /// right end. With the keyboard up, its bar's Done floats over the right end of the row just above the keys:
-    /// in iOS build 49844467144 the field scrolled there and a tap meant for the digits closed the keyboard, and
-    /// the edge taps of builds 49815675220 and 49828785290 most likely met the same bar. Settings are first
-    /// scrolled to their end, which puts the profile clear of the keyboard and needs no scrolling on focus; the
-    /// test checks that before the tap.
-    private func replaceNumber(in field: XCUIElement, with text: String, in app: XCUIApplication) {
+    /// Replaces the whole text of a profile field through the edit menu's Select All, so nothing depends on where
+    /// a tap puts the caret. In the right-aligned field a tap left of the text puts the caret before it, and in
+    /// iOS build 49859634877 a tap right of it left the caret there and opened the menu instead; four builds
+    /// failed on the caret. Settings are first scrolled to their end, which leaves the profile above the
+    /// keyboard's bar: in build 49844467144 a tap on the age row landed on the bar's Done. A second tap on the
+    /// focused field opens the edit menu, as the recording of build 49859634877 shows; Select All takes the
+    /// whole text whatever the caret, and the text typed replaces it.
+    private func typeOver(_ field: XCUIElement, with text: String, in app: XCUIApplication) {
         scrollToTheEnd(in: app)
-        let old = field.value as? String ?? ""
-        XCTAssertGreaterThan(old.count, 0, "\(field.identifier) has no number to replace")
-        // A tap left of right-aligned text gives the focus with the caret before the text.
         field.tap()
         XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
         let bar = app.buttons["keyboard-done"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(field.frame.maxY, bar.frame.minY, "\(field.identifier) is under the keyboard's bar")
-        // The nearest place to a point right of the last digit is the end of the text.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -2, dy: 0)).tap()
-        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
-        let delete = XCUIKeyboardKey.delete.rawValue
-        field.typeText(delete)
-        XCTAssertEqual(field.value as? String ?? "", String(old.dropLast()), "\(field.identifier) after one delete")
-        if old.count > 1 {
-            field.typeText(String(repeating: delete, count: old.count - 1))
-        }
-        XCTAssertEqual(field.value as? String ?? "", "", "\(field.identifier) kept text after its deletes")
+        field.tap()
+        let types = [XCUIElement.ElementType.menuItem.rawValue, XCUIElement.ElementType.button.rawValue]
+        let selectAll = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND elementType IN %@", "Select All", types)).firstMatch
+        XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "\(field.identifier): no edit menu")
+        selectAll.tap()
         field.typeText(text)
+        XCTAssertEqual(field.value as? String, text, "\(field.identifier) after typing over its text")
     }
 
     /// Drags the screen up from its left margin, where no control lies, further than it can scroll, so it ends
