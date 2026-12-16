@@ -150,7 +150,7 @@ Build and release:
 
 - The project file is generated in CI from a text spec, App/project.yml. It is never committed (D008). The generator is XcodeGen, pinned by version and checksum (D010).
 - CI on Linux runs the repository checks and the package tests.
-- CI on a hosted macOS runner builds the app and its tests for an iPhone simulator, archives the app for a device without signing, and runs the app's unit and UI tests and the package tests on the simulator (D016). A run started by hand can also sign the app and check it, or upload it to TestFlight; a push never signs (D028).
+- CI on a hosted macOS runner builds the app and its tests for an iPhone simulator, archives the app for a device without signing, and runs the app's unit and UI tests and the package tests on the simulator (D016). A run started by hand can also sign the app and check it, or upload it to TestFlight; a push never signs (D028). A signed run revokes the development certificates its archive made (D052).
 - The measurement build of amendment 4 (D027), a second app, the LocalModel package that linked llama.cpp into both apps, and the package's PhoneRun module are removed (D034); the measurement they were built for was stopped before it ran (D029). D024 to D029, amendment 4 and the evaluation code keep the record. App/LocalModel keeps only the two client files and the chat prompt that amendment 4 names by SHA-256; nothing builds them.
 - No model API key is ever in the repository, a workflow or a build (D007). Signing and upload use the team's App Store Connect key from the repository's secrets (D028).
 

@@ -210,6 +210,27 @@ jobs:
           fi
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
+      # The runner has no private key of an earlier run, so xcodebuild makes a new development certificate for each
+      # signed archive, and the account holds only a few (D052). This list lets the step after the last signing
+      # step revoke the ones this run made.
+      - name: List the development certificates
+        id: dev-certs
+        if: env.SIGNING != 'none'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PYTHONPATH: ${{ github.workspace }}/.github/scripts
+        run: |
+          python3 - <<'PY'
+          import os, asc
+          certs = asc.development_certificates()
+          with open(f"{os.environ['RUNNER_TEMP']}/asc/dev-certs-before.txt", "w") as f:
+              f.write("".join(f"{cert['id']}\n" for cert in certs))
+          print(f"development certificates before the archive: {len(certs)}")
+          for cert in certs:
+              print(f"{cert['id']} {cert['attributes']['name']} {cert['attributes']['certificateType']}")
+          PY
+
       - name: Archive the app signed
         if: env.SIGNING != 'none'
         env:
@@ -311,38 +332,12 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PYTHONPATH: ${{ github.workspace }}/.github/scripts
         run: |
           bundle=$(plutil -extract ApplicationProperties.CFBundleIdentifier raw "$RUNNER_TEMP/signed/PlateTally.xcarchive/Info.plist")
           python3 - "$bundle" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
-          import base64, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
-
-          def b64(data):
-              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
-
-          def token():
-              """An ES256 token of the API. openssl signs in DER; the token takes r and s, 32 bytes each."""
-              now = int(time.time())
-              head = b64(json.dumps({"alg": "ES256", "kid": os.environ["ASC_KEY_ID"], "typ": "JWT"}).encode())
-              claims = {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}
-              body = b64(json.dumps(claims).encode())
-              der = subprocess.run(
-                  ["openssl", "dgst", "-sha256", "-sign", os.environ["ASC_KEY_PATH"]],
-                  input=f"{head}.{body}".encode(), capture_output=True, check=True,
-              ).stdout
-              r_end = 4 + der[3]
-              if der[0] != 0x30 or der[2] != 2 or der[r_end] != 2:
-                  sys.exit(f"error: expected openssl's signature as a DER sequence of two integers, saw {der[:8].hex()}")
-              r, s = der[4:r_end], der[r_end + 2 : r_end + 2 + der[r_end + 1]]
-              return f"{head}.{body}.{b64(b''.join(int.from_bytes(x, 'big').to_bytes(32, 'big') for x in (r, s)))}"
-
-          def get(path, query):
-              url = f"{os.environ['ASC_API']}{path}?{urllib.parse.urlencode(query)}"
-              request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token()}"})
-              try:
-                  with urllib.request.urlopen(request, timeout=60) as response:
-                      return json.load(response)["data"]
-              except urllib.error.HTTPError as error:
-                  sys.exit(f"error: GET {path} {query}: expected 200, saw {error.code} {error.read()[:500]!r}")
+          import os, sys, time
+          from asc import get
 
           build = os.environ["BUILD_NUMBER"]
           pending = {}
@@ -369,6 +364,27 @@ jobs:
               print(f"{bundle} build {build}: {state}")
           if any(state != "VALID" for state in states.values()):
               sys.exit(f"error: expected the build VALID, saw {states}")
+          PY
+
+      # Runs after a failed step too, since the archive may have made a certificate before the failure (D052).
+      - name: Revoke the development certificates this run made
+        if: always() && steps.dev-certs.outcome == 'success'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PYTHONPATH: ${{ github.workspace }}/.github/scripts
+        run: |
+          python3 - <<'PY'
+          import os, asc
+          with open(f"{os.environ['RUNNER_TEMP']}/asc/dev-certs-before.txt") as f:
+              before = set(f.read().split())
+          certs = asc.development_certificates()
+          new = [cert for cert in certs if cert["id"] not in before]
+          print(f"development certificates: {len(before)} before the archive, {len(certs)} now")
+          for cert in new:
+              asc.delete(f"/certificates/{cert['id']}")
+              print(f"revoked {cert['id']} {cert['attributes']['name']} {cert['attributes']['certificateType']}")
+          print(f"development certificates after revoking {len(new)}: {len(certs) - len(new)}")
           PY
 
       - name: Remove the App Store Connect key

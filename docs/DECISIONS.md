@@ -420,6 +420,8 @@ Update 2026-12-08: "The export options are method app-store-connect, automatic s
 
 Update 2026-12-11: A run started by hand with `export` signs, exports and checks the app alone, and one with `upload` also uploads it. The check of the export reads the app's build number and get-task-allow; the checks of the measurement app's entitlement and BuildInfo.json, and of the app's lack of the increased memory limit, are removed with the measurement app, and the processing wait covers one build (D034).
 
+Update 2026-12-16: A signed run revokes the development certificates its archive made before it ends, and the steps after the key is written also run .github/scripts/asc.py (D052).
+
 ## D029: Stop the measurement on the phone; the app calls the hosted model only
 
 Date: 2026-12-07
@@ -726,3 +728,13 @@ Rationale: The review of d24b9b0 found that a change of the grams alone took the
 The costs. A row is taller by the line of its grams. While grams are typed the bar on the keys has two rows, Revert above the total and the key, so fewer rows of a long meal are in sight. A stored meal with held grams has no back button until Save changes or Discard. The grams are a UIKit field, as the dish field is, so the whole text is selected after the tap that focuses it has placed the caret; the list therefore scrolls the row above the keys itself.
 
 Alternatives: Keep the item form for grams and only rename its key. Turn off the time, the list and the item form of a stored meal while grams are held, as the review drew it. Write each valid key of a stored meal at once. Revert every held change of a stored meal at once. Stay on a stored meal after Save changes.
+
+## D052: A signed run revokes the development certificates it made
+
+Date: 2026-12-16
+
+Decision: Before the signed archive the iOS workflow lists the team's development certificates through the App Store Connect API, and after the last signing step a step that runs even when an earlier step failed revokes each development certificate that was not on that list. The token and the requests of the API are in one file, .github/scripts/asc.py, which the two steps and the step that reads the processing state import. In D028 xcodebuild still makes the certificates and profiles it needs, a run now revokes the development certificates it made, and the steps after the key is written run asc.py besides xcodebuild, the system's tools and the workflow's own scripts.
+
+Rationale: The runner is new in each run and holds no private key of an earlier certificate, so each signed archive made a new Apple Development certificate and none was removed, until run 49875699980 failed on the account's limit of certificates and the owner revoked the old ones by hand on 2026-12-16.
+
+Alternatives: A development certificate and its private key kept in the repository's secrets. Revoking every development certificate of the team in each run.
