@@ -547,3 +547,15 @@ Rationale: D037 leaves format characters out of the text sent, and the field sti
 The costs. The field can hold more than 100 scalars when many of them are invisible or whitespace; the request leaves them out or joins them, as before. Each change in the field reads the whole text once.
 
 Alternatives: Remove format characters from the field as they are typed, which changes text on the screen, such as an emoji joined by U+200D. Keep the count of the field and the gap, which typing alone does not reach.
+
+## D040: The field for the dish description cuts its own text, after a composed character is chosen
+
+Date: 2026-12-16
+
+Decision: The field for the dish description is a UIKit text field that cuts its own text at the limit on each change and then hands the text to the screen. It was a SwiftUI text field whose bound text the screen cut after each change. Text that the keyboard is still composing, the marked text such as pinyin before a character is chosen, is not counted: the cut comes with the change that commits it, or when the typing ends. Text outside the marked part is counted at once. The field keeps the font, the colours and the outline of the design.
+
+Rationale: A UI test that types 110 digits fast saw 103 in the SwiftUI field once in three runs, and the 103 stayed for 5 s (iOS build #62, 2026-12-12). The likely cause is the way back to the field: the cut set the bound text to the 100 characters that the field had shown before the key, so SwiftUI saw no change and did not update the field. A field that cuts itself has no way back: after each change the text on the screen and the text handed on are the same. A cut inside a composition ends it and loses what was typed for it, so the cut waits until the character is chosen.
+
+The costs. The field is UIKit code in a SwiftUI screen, and its font and colours are set a second time in UIKit. While a character is composed at the limit, the field shows more than the limit until the character is chosen, and the chosen character is then cut. A cut moves the caret to the end of the text.
+
+Alternatives: Cut the SwiftUI field one update later, which depends on when SwiftUI updates the field. Refuse a key at the limit in the delegate of the field, which the composition of a character does not pass through the same way.

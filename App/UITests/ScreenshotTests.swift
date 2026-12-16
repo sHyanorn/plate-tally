@@ -318,6 +318,25 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The field for the dish name stops at 100 characters: of 110 typed, it keeps the first 100 (R29, D040).
+    func testTheDishNameStopsAtTheLimit() {
+        eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
+            app.buttons["add-meal"].tap()
+            app.buttons["Choose photo"].tap()
+            let field = app.textFields["dish-name"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            // Digits, which the keyboard does not correct. 110 are typed.
+            fill(field, String(repeating: "1234567890", count: 11))
+            // The value is held once it settles: a read at once could come between a key and its cut.
+            let kept = String(repeating: "1234567890", count: 10)
+            let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", kept), object: field)
+            if XCTWaiter().wait(for: [settled], timeout: 5) != .completed {
+                let value = field.value as? String ?? ""
+                XCTFail("dish-name: expected the first 100 of 110 digits within 5 s, saw \(value.count): \(value)")
+            }
+        }
+    }
+
     func testAnAnalysisWithoutNetworkShowsNoCost() {
         eachAppearance(["-ui-key", "-ui-reply", "offline"]) { app, look in
             app.buttons["add-meal"].tap()

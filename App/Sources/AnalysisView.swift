@@ -3,6 +3,7 @@ import Cost
 import Estimation
 import SwiftUI
 import Tally
+import UIKit
 
 /// One analysis: the photo with a field for what the dish is, the spinner once the user starts the model, and
 /// the error with its reason code when the reply cannot be used. No call leaves before the tap on Analyze
@@ -26,7 +27,8 @@ struct AnalysisView: View {
     @State private var photoProblem: Problem?
     /// What the user typed about the dish. It lives with this screen and goes into the request only (R29).
     @State private var dish = ""
-    @FocusState private var dishFocused: Bool
+    /// Whether the field has the keyboard, for the outline of its card.
+    @State private var dishFocused = false
 
     var body: some View {
         VStack(spacing: 24) {
@@ -82,20 +84,13 @@ struct AnalysisView: View {
     private var start: some View {
         VStack(spacing: 16) {
             InputCard(label: "Dish name (optional)", focused: dishFocused) {
-                TextField("", text: $dish)
-                    .textRole(.inputText)
-                    .focused($dishFocused)
-                    .submitLabel(.done)
-                    .tint(Palette.moss)
-                    .accessibilityIdentifier("dish-name")
-                    // The field stops at the limit of the request, so the user sees what will be sent.
-                    .onChange(of: dish) { _, typed in
-                        let clipped = DishHint.clipped(typed)
-                        if clipped != typed { dish = clipped }
-                    }
+                DishField(text: $dish, focused: $dishFocused)
             }
             Button {
-                dishFocused = false
+                // The typing ends first: a character that the keyboard is composing is chosen, and the field
+                // cuts and hands over its last text before the request reads it.
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 phase = .running
                 attempts.start()
             } label: {
@@ -164,6 +159,92 @@ struct AnalysisView: View {
             onResult(photo, model.draft(items: items), outcome.call?.cost)
         case .failure(let problem):
             phase = .failed(problem, cost: outcome.call?.cost)
+        }
+    }
+}
+
+/// The field for the dish name. It stops at the limit of the request, so the user sees what will be sent (R29,
+/// D039, D040). The field cuts its own text on each change, before the text reaches the screen's state. A SwiftUI
+/// text field took the cut through the state: the cut could set the state back to the text that the field had
+/// shown last, SwiftUI then saw no change and left the field as it was, and keys typed fast past the limit
+/// stayed on the screen.
+private struct DishField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var focused: Bool
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
+        // The text role of an input text (Theme): rounded, black, scaled as the title 2 style is.
+        let plain = UIFont.systemFont(ofSize: TextRole.inputText.size, weight: .black)
+        let rounded = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? plain
+        field.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: rounded)
+        field.adjustsFontForContentSizeCategory = true
+        field.returnKeyType = .done
+        field.accessibilityIdentifier = "dish-name"
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        // The colours of the design as the screen resolves them, so the scheme that a test sets reaches them.
+        // Each is set only when it changes: setting it restyles the whole text, a part being composed too.
+        let ink = UIColor(cgColor: Palette.ink.resolve(in: context.environment).cgColor)
+        let moss = UIColor(cgColor: Palette.moss.resolve(in: context.environment).cgColor)
+        if field.textColor != ink { field.textColor = ink }
+        if field.tintColor != moss { field.tintColor = moss }
+        if field.text != text { field.text = text }
+    }
+
+    /// The width that the card offers and the height of one line of the font.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView field: UITextField, context: Context) -> CGSize? {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? field.intrinsicContentSize.width
+        return CGSize(width: width, height: field.intrinsicContentSize.height)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    @MainActor
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: DishField
+
+        init(parent: DishField) { self.parent = parent }
+
+        @objc func edited(_ field: UITextField) { cut(field) }
+
+        func textFieldDidBeginEditing(_ field: UITextField) {
+            if !parent.focused { parent.focused = true }
+        }
+
+        /// The end of the typing commits a character being composed, so the cut that waited for it comes now.
+        func textFieldDidEndEditing(_ field: UITextField) {
+            cut(field)
+            if parent.focused { parent.focused = false }
+        }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return true
+        }
+
+        /// Cuts the text at the limit and hands it to the screen. Text that the keyboard still composes, such as
+        /// pinyin before a character is chosen, is marked: a cut would break it, so it is not counted, and the
+        /// cut comes with the change that commits it. Text before and after it is counted at once.
+        private func cut(_ field: UITextField) {
+            let shown = field.text ?? ""
+            var settled = shown
+            if let marked = field.markedTextRange {
+                let start = field.offset(from: field.beginningOfDocument, to: marked.start)
+                let length = field.offset(from: marked.start, to: marked.end)
+                settled = (shown as NSString).replacingCharacters(
+                    in: NSRange(location: start, length: length), with: "")
+            }
+            let kept = DishHint.clipped(settled)
+            // Setting the text ends a composition, so it happens only when the settled text is over the limit.
+            if kept != settled { field.text = kept }
+            let handed = field.text ?? ""
+            if parent.text != handed { parent.text = handed }
         }
     }
 }
