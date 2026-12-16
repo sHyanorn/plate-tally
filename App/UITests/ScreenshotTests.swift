@@ -794,28 +794,50 @@ final class ScreenshotTests: XCTestCase {
         field.typeText(text)
     }
 
-    /// Replaces the number in a profile field as the delete key does, one digit at a time from its end, so the
-    /// app sees each value on the way: 30, 3, blank, 0. The text is right-aligned, and where a tap puts the caret
-    /// depends on where it lands against the digits: in iOS builds 49815675220 and 49828785290 taps at the edge
-    /// left it before the number. A double tap on the last digit selects the whole number wherever it lands on
-    /// it. Typing the number less its last digit over the selection gives the first value on the way and leaves
-    /// the caret behind the text, so the deletes that follow take the rest.
+    /// Replaces the number in a profile field key by key, as a person does, so the app sees each value on the
+    /// way: 30, 3, blank, 0. The text is right-aligned, so the caret goes behind it only on a tap at the field's
+    /// right end. With the keyboard up, its bar's Done floats over the right end of the row just above the keys:
+    /// in iOS build 49844467144 the field scrolled there and a tap meant for the digits closed the keyboard, and
+    /// the edge taps of builds 49815675220 and 49828785290 most likely met the same bar. Settings are first
+    /// scrolled to their end, which puts the profile clear of the keyboard and needs no scrolling on focus; the
+    /// test checks that before the tap.
     private func replaceNumber(in field: XCUIElement, with text: String, in app: XCUIApplication) {
-        field.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        scrollToTheEnd(in: app)
         let old = field.value as? String ?? ""
         XCTAssertGreaterThan(old.count, 0, "\(field.identifier) has no number to replace")
-        // Digits at the field's 17 pt are about 10 pt wide: 6 pt in from the edge is on the last one.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -6, dy: 0))
-            .doubleTap()
+        // A tap left of right-aligned text gives the focus with the caret before the text.
+        field.tap()
+        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
+        let bar = app.buttons["keyboard-done"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(field.frame.maxY, bar.frame.minY, "\(field.identifier) is under the keyboard's bar")
+        // The nearest place to a point right of the last digit is the end of the text.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -2, dy: 0)).tap()
+        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
         let delete = XCUIKeyboardKey.delete.rawValue
-        field.typeText(old.count > 1 ? String(old.dropLast()) : delete)
-        XCTAssertEqual(field.value as? String ?? "", String(old.dropLast()), "\(field.identifier) after the selection")
+        field.typeText(delete)
+        XCTAssertEqual(field.value as? String ?? "", String(old.dropLast()), "\(field.identifier) after one delete")
         if old.count > 1 {
             field.typeText(String(repeating: delete, count: old.count - 1))
         }
         XCTAssertEqual(field.value as? String ?? "", "", "\(field.identifier) kept text after its deletes")
         field.typeText(text)
+    }
+
+    /// Drags the screen up from its left margin, where no control lies, further than it can scroll, so it ends
+    /// at its end whatever the speed of the drag.
+    private func scrollToTheEnd(in app: XCUIApplication) {
+        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: 0))
+        let height = app.windows.firstMatch.frame.height
+        margin.withOffset(CGVector(dx: 0, dy: height * 0.85))
+            .press(forDuration: 0.1, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: height * 0.2)))
+    }
+
+    /// Waits until the text field holds the keyboard's focus, which typing needs. The query asks what typing
+    /// itself asks before it types.
+    private func waitForKeyboardFocus(_ field: XCUIElement, in app: XCUIApplication) -> Bool {
+        let focused = NSPredicate(format: "identifier == %@ AND hasKeyboardFocus == true", field.identifier)
+        return app.textFields.matching(focused).firstMatch.waitForExistence(timeout: 5)
     }
 
     /// A block of energy is one element: its label names it and its value is the figure, "≈ 656 kcal".
