@@ -467,6 +467,26 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// An age of 0 is not a profile value. It is not saved: the field names the problem, the stored age stays and
+    /// the day keeps its expenditure (D045).
+    func testAProfileValueThatIsNotValidKeepsTheStoredOne() {
+        eachAppearance(["-ui-key", "-ui-profile"], looks: ["light"]) { app, look in
+            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
+            app.buttons["settings"].tap()
+            let age = app.textFields["age"]
+            XCTAssertTrue(age.waitForExistence(timeout: 5))
+            replaceText(of: age, with: "0")
+            app.buttons["keyboard-done"].tap()
+            XCTAssertTrue(waitForText("The age was not saved", in: app))
+            snap("settings-age-refused", look)
+
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.staticTexts["settings-title"].waitForNonExistence(timeout: 5))
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
+        }
+    }
+
     // MARK: Converter
 
     func testTheConverterTurnsLabelEnergyIntoAnItem() {

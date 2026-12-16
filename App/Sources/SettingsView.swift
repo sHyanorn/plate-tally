@@ -6,7 +6,8 @@ import SwiftUI
 import Tally
 
 /// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), and the cost
-/// totals (R18). Every change is saved at once. A profile value that is empty or not a number counts as not set.
+/// totals (R18). Every change is saved at once. A profile field that is blank unsets its value; text that the
+/// profile cannot take keeps the stored value and is named under the card (D045).
 /// The key card is that of the chosen model, so a key typed there is saved for that model's provider only.
 struct SettingsView: View {
     let model: AppModel
@@ -92,6 +93,7 @@ struct SettingsView: View {
                         SettingsDivider()
                         sexRow
                     }
+                    ForEach(profileProblems, id: \.what) { ProblemText(problem: $0) }
                 }
                 group("Activity", detail: activityFactor) {
                     Picker("Activity", selection: activityBinding) {
@@ -147,15 +149,9 @@ struct SettingsView: View {
         }
         // A key typed for one model is never saved for the other.
         .onChange(of: model.settings.model) { keyText = "" }
-        .onChange(of: heightText) { _, text in
-            change { $0.heightCm = try? Number.parse(text, field: "Height") }
-        }
-        .onChange(of: weightText) { _, text in
-            change { $0.weightKg = try? Number.parse(text, field: "Weight") }
-        }
-        .onChange(of: ageText) { _, text in
-            change { $0.ageYears = (try? Number.parse(text, field: "Age")).flatMap { Int(exactly: $0) } }
-        }
+        .onChange(of: heightText) { _, text in typed(text, for: .height) }
+        .onChange(of: weightText) { _, text in typed(text, for: .weight) }
+        .onChange(of: ageText) { _, text in typed(text, for: .age) }
         .confirmationDialog("Remove the saved key?", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { removeKey() }
             Button("Cancel", role: .cancel) {}
@@ -259,6 +255,27 @@ struct SettingsView: View {
 
     private var limitBinding: Binding<Int> {
         Binding(main: { model.settings.dailyCallLimit }, set: { value in change { $0.dailyCallLimit = value } })
+    }
+
+    /// Saves the value of a profile field when the profile takes its text. Other text stays in the field, the
+    /// stored value stays, and `profileProblems` names the field.
+    private func typed(_ text: String, for field: ProfileField) {
+        var next = model.settings
+        guard (try? next.take(text, for: field)) != nil else { return }
+        change { $0 = next }
+    }
+
+    /// The fields whose text the profile does not take, in the order of the card.
+    private var profileProblems: [Problem] {
+        [(heightText, ProfileField.height), (weightText, .weight), (ageText, .age)].compactMap { typed -> Problem? in
+            var settings = model.settings
+            do throws(ProfileError) {
+                try settings.take(typed.0, for: typed.1)
+                return nil
+            } catch {
+                return Problem(error)
+            }
+        }
     }
 
     private func change(_ edit: (inout UserSettings) -> Void) {

@@ -63,6 +63,28 @@ private func complete() -> UserSettings {
         #expect(noAge.profile == nil && zeroAge.profile == nil && noSex.profile == nil)
     }
 
+    /// A blank field unsets its value, a number the profile takes replaces it, and any other text is refused and
+    /// leaves the old value: a slip does not wipe a complete profile (D045).
+    @Test func aProfileFieldTakesBlankOrAValueTheProfileTakes() throws {
+        var settings = complete()
+        try settings.take(" 180 ", for: .height)
+        try settings.take("72,5", for: .weight)
+        try settings.take("31", for: .age)
+        #expect(settings.heightCm == 180 && settings.weightKg == 72.5 && settings.ageYears == 31)
+        for (text, field) in [("0", ProfileField.age), ("30.5", .age), ("0", .height), ("abc", .weight), ("-3", .height)] {
+            let before = settings
+            let error = #expect(throws: ProfileError.self) { try settings.take(text, for: field) }
+            #expect(settings == before)
+            #expect(settings.profile != nil)
+            #expect(error?.field == field)
+        }
+        #expect(
+            ProfileError(field: .age, text: "30.5").description
+                == #"the age was not saved: expected a whole number above 0, or nothing, saw "30.5""#)
+        try settings.take("", for: .age)
+        #expect(settings.ageYears == nil)
+    }
+
     @Test func theFileRoundTripsWithEveryField() throws {
         var settings = complete()
         settings.activity = .atHome

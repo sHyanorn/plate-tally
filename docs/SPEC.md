@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D044).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D045).
 
 ## Purpose
 
@@ -38,7 +38,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Expenditure and day view
 
-- R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of five activity factors.
+- R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of five activity factors. A height, weight or age typed in settings is saved when it is blank, which unsets it, or a value the profile takes: above 0, and a whole number for the age. Other text keeps the stored value and is named on the screen (R26, D045).
 - R14. Estimated daily expenditure = REE times the activity factor, with REE from the Mifflin-St Jeor equation (see Energy).
 - R15. The day view shows each meal, the day's intake and the estimated expenditure. It shows no difference between them and no target. The day view opens on today.
 - R16. Expenditure is marked as an estimate with the sign ≈.

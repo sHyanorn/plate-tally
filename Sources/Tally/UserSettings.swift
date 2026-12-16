@@ -54,6 +54,30 @@ public struct UserSettings: Equatable, Sendable, Codable {
         return Profile(heightCm: heightCm, weightKg: weightKg, ageYears: ageYears, sex: sex, activity: activity)
     }
 
+    /// Takes the text of a field of the profile (R13). A blank field unsets the value. A number that the profile
+    /// takes replaces it: above 0, and a whole number for the age. Any other text changes nothing and is refused,
+    /// so a slip of the finger does not replace a value that was there (D045).
+    public mutating func take(_ text: String, for field: ProfileField) throws(ProfileError) {
+        if text.allSatisfy(\.isWhitespace) {
+            switch field {
+            case .height: heightCm = nil
+            case .weight: weightKg = nil
+            case .age: ageYears = nil
+            }
+            return
+        }
+        guard let value = try? Number.parse(text, field: field.rawValue), value > 0 else {
+            throw ProfileError(field: field, text: text)
+        }
+        switch field {
+        case .height: heightCm = value
+        case .weight: weightKg = value
+        case .age:
+            guard let years = Int(exactly: value) else { throw ProfileError(field: field, text: text) }
+            ageYears = years
+        }
+    }
+
     fileprivate func validate() throws(FormatError) {
         guard Self.dailyLimits.contains(dailyCallLimit) else {
             throw FormatError(
@@ -62,6 +86,23 @@ public struct UserSettings: Equatable, Sendable, Codable {
                 saw: "\(dailyCallLimit)")
         }
     }
+}
+
+/// A number of the profile typed in settings.
+public enum ProfileField: String, Sendable, CaseIterable {
+    case height
+    case weight
+    case age
+}
+
+/// The text of a field of the profile is not a value that the profile takes, so the old value stays.
+public struct ProfileError: PlateError, Equatable {
+    public let field: ProfileField
+    public let text: String
+
+    public var what: String { "the \(field.rawValue) was not saved" }
+    public var expected: String { field == .age ? "a whole number above 0, or nothing" : "a number above 0, or nothing" }
+    public var saw: String { "\"\(text)\"" }
 }
 
 extension UserSettings: StoredValue {

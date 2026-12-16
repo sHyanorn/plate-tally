@@ -210,6 +210,8 @@ Update 2026-11-24: "The app builds the transport on URLSession with the ephemera
 
 Update 2026-12-07: "It reads the key from the keychain, adds it as the x-api-key header just before the request leaves" holds for the Anthropic key. A Kimi K3.1 Pro request carries the Kimi key, read from its own keychain item, as a bearer token in the Authorization header, and its whole call may take 120 s; a Sonnet call keeps 60 s (D032).
 
+Update 2026-12-16: "an age with a fraction counts as not set" holds for a settings file that is read. Typed in settings, a value that the profile does not take, an age with a fraction included, is not saved, and the stored value stays (D045).
+
 ## D016: Tests of the app without a Mac
 
 Date: 2026-11-23
@@ -601,3 +603,15 @@ Decision: The screen of a failed analysis offers Try again only while a new anal
 Rationale: The review of d24b9b0 found that with a limit of 1 a billed reply that was not JSON left Try again on the screen, and a tap on it was refused before any request left and replaced the code and "Billed $0.0035" with the refusal (B04). No call was sent and nothing was billed twice, but the screen offered a step that could only fail and lost what the user had paid for. The owner chose on 2026-12-16 to drop the button and keep the code and the cost.
 
 Alternatives: Keep the button and show the refusal below the old failure. Disable the button, which says nothing about why.
+
+## D045: A profile field saves blank or a value the profile takes
+
+Date: 2026-12-16
+
+Decision: Each change of the height, the weight or the age in settings is saved only when it is blank, which unsets the value, or a value that the profile takes: a number above 0, and for the age a whole number above 0. Any other text, such as 0, 30.5 or a pasted word, stays in the field, the stored value stays, and a problem in its three parts under the profile card names the field: "the age was not saved: expected a whole number above 0, or nothing, saw "0"". The rule is in the package (`UserSettings.take`). The text is in English, as D015 has it, so no interface string is added. The sex, the activity level and the rest of settings are saved as before.
+
+Rationale: The review of d24b9b0 found that every key in these fields wrote the settings file at once, so an age changed to 0 was stored as 0 and 30.5 as no age (B07). Either way the profile ended, the expenditure of the day turned into Add profile, and nothing said which field was at fault. D015's rule that an age with a fraction is no profile value stays; only the overwrite of a good value goes. The owner chose this on 2026-12-16.
+
+The costs. A field can show text that is not the stored value until the user corrects or clears it; the next opening of settings shows the stored value.
+
+Alternatives: Save on leaving the field or on Done, which still needs the check. Round an age with a fraction.
