@@ -10,7 +10,7 @@ import UIKit
 /// one with `-ui-midnight`), an in-memory key and a canned model reply, and a generated picture stands in for
 /// the camera and the library, so a test needs no network and no key. The options:
 /// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
-/// of 2026-11-21 and 2025-12-31,
+/// of 2026-11-21 and 2025-12-31, `-ui-full-meal` with a meal of 20 items today, the most a meal holds (R10),
 /// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold|empty` picks the reply
 /// (hold: the good reply after 10 minutes, so a test can see the progress screen; empty: no items; good: two
 /// items, or one item named by the dish description when the request has one),
@@ -110,6 +110,12 @@ enum UITestHarness {
         if let limit = option("-ui-limit").flatMap(Int.init) { settings.dailyCallLimit = limit }
         do throws(Problem) {
             try model.update(settings)
+            if arguments.contains("-ui-full-meal") {
+                try model.add(
+                    Meal(
+                        id: UUID(), at: try! LocalDateTime("2026-11-23T13:00"),
+                        items: (1...Limits.maxItems).map { FoodItem(name: "Item \($0)", grams: 10, kcal: 10) }))
+            }
             guard arguments.contains("-ui-seed") else { return }
             try model.add(
                 Meal(

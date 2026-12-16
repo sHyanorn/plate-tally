@@ -559,3 +559,13 @@ Rationale: A UI test that types 110 digits fast saw 103 in the SwiftUI field onc
 The costs. The field is UIKit code in a SwiftUI screen, and its font and colours are set a second time in UIKit. While a character is composed at the limit, the field shows more than the limit until the character is chosen, and the chosen character is then cut. A cut moves the caret to the end of the text.
 
 Alternatives: Cut the SwiftUI field one update later, which depends on when SwiftUI updates the field. Refuse a key at the limit in the delegate of the field, which the composition of a character does not pass through the same way.
+
+## D041: The item form says why the meal refuses an item
+
+Date: 2026-12-16
+
+Decision: When the meal refuses the item of the form, such as a 21st item (R10), the form stays open with what was typed and shows the problem in its three parts under the fields, as it shows a problem of the fields. The next change of the form clears it. The text comes from the package in English (D015), so no interface string is added. Save stays on while the item itself is valid, and the Add item row stays on at 20 items.
+
+Rationale: The review of d24b9b0 found that Save on a 21st item did nothing and said nothing (B01). The button follows the item alone, and the refusal of the meal was dropped without a word, which R26 does not allow. The owner chose on 2026-12-16 to show the problem in the form and to add no hint at the entry.
+
+Alternatives: Turn Add item off at 20 items, or say at the entry that the meal is full, which needs a new string.

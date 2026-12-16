@@ -267,6 +267,30 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// A meal holds at most 20 items (R10). The form of a 21st item says why the meal refuses it and keeps what was
+    /// typed.
+    func testAFullMealRefusesAnItemAndTheFormSaysWhy() {
+        eachAppearance(["-ui-full-meal"], looks: ["light"]) { app, _ in
+            let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            let add = app.buttons["add-item"]
+            // The button is below 20 rows of items.
+            for _ in 0..<10 where !(add.exists && add.isHittable) { app.swipeUp() }
+            add.tap()
+            XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
+            fill(app.textFields["item-name"], "Tea")
+            fill(app.textFields["item-grams"], "250")
+            fill(app.textFields["item-kcal"], "2")
+            XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
+            app.buttons["item-save"].tap()
+            XCTAssertTrue(waitForText("The meal has too many items", in: app))
+            XCTAssertTrue(app.staticTexts["item-title"].exists)
+            XCTAssertEqual(app.textFields["item-grams"].value as? String, "250")
+        }
+    }
+
     /// The reply is held, so the progress screen stays up while the test looks at it.
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
@@ -624,6 +648,12 @@ final class ScreenshotTests: XCTestCase {
     private func hasText(_ text: String, in app: XCUIApplication) -> Bool {
         let labelled = NSPredicate(format: "label CONTAINS %@", text)
         return app.descendants(matching: .any).matching(labelled).firstMatch.exists
+    }
+
+    /// Waits until some element of the screen has the text in its label.
+    private func waitForText(_ text: String, in app: XCUIApplication, timeout: TimeInterval = 5) -> Bool {
+        let labelled = NSPredicate(format: "label CONTAINS %@", text)
+        return app.descendants(matching: .any).matching(labelled).firstMatch.waitForExistence(timeout: timeout)
     }
 
     /// The frame of the element with the identifier, whatever its type.

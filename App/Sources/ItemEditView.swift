@@ -18,6 +18,8 @@ struct ItemEditView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var editor: ItemEditor
+    /// Why the meal refused the item, such as a 21st item (R10). It goes with the next change of the form.
+    @State private var refusal: Problem?
     @FocusState private var focus: Field?
 
     init(meal: Meal, index: Int?, onSave: @escaping (Meal) -> Void) {
@@ -49,7 +51,7 @@ struct ItemEditView: View {
                     }
                 }
                 energyCard
-                if let problem = editor.problem {
+                if let problem = refusal ?? editor.problem {
                     ProblemText(problem: problem)
                 }
             }
@@ -73,6 +75,7 @@ struct ItemEditView: View {
             .padding(.horizontal, Metrics.margin)
             .padding(.vertical, 8)
         }
+        .onChange(of: editor) { refusal = nil }
         .designSheet()
     }
 
@@ -125,10 +128,15 @@ struct ItemEditView: View {
         return false
     }
 
+    /// The button is on while the item is valid, so a refusal here comes from the meal: the form says why and
+    /// keeps what was typed (R26).
     private func save() {
-        // The button is off while the form is invalid, so a failure here has nothing left to show.
-        guard case .success(let next) = editor.applied(to: meal, at: index) else { return }
-        onSave(next)
-        dismiss()
+        switch editor.applied(to: meal, at: index) {
+        case .success(let next):
+            onSave(next)
+            dismiss()
+        case .failure(let problem):
+            refusal = problem
+        }
     }
 }
