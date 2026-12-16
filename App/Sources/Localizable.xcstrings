@@ -700,23 +700,6 @@
         }
       }
     },
-    "Estimated from your current profile": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated from your current profile"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按当前个人信息估算"
-          }
-        }
-      }
-    },
     "Expenditure": {
       "extractionState": "manual",
       "localizations": {

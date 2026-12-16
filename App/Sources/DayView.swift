@@ -282,16 +282,6 @@ private struct DayContent: View {
                 .plainListRow()
             EnergyHero(intake: model.intake(on: day), expenditure: model.expenditure, addProfile: addProfile)
                 .plainListRow()
-            // Expenditure is not stored per day: a past day shows that of the current profile (D030, D049).
-            if day != today, model.expenditure != nil {
-                Text("Estimated from your current profile")
-                    .textRole(.caption)
-                    .foregroundStyle(Palette.ink2)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityIdentifier("expenditure-note")
-                    .plainListRow()
-            }
             if meals.isEmpty {
                 EmptyDay().plainListRow()
             }
