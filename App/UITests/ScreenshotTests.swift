@@ -593,10 +593,11 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["converter-add"].label.hasPrefix("Add to Latest meal 12:05"))
             snap("converter-100g", look)
 
-            // The latest meal of the seed is lunch at 12:05: 656 + 127.27 kcal.
-            app.buttons["converter-add"].tap()
-            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(figure("intake", in: app), "≈ 783 kcal")
+            // The latest meal of the seed is lunch at 12:05: 656 + 127.27 kcal. Today lies under the converter, so
+            // its title is there at once; only the converter's closing shows that the tap was taken.
+            let title = app.staticTexts["converter-title"]
+            tapAgainIfNotTaken(app.buttons["converter-add"]) { title.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 783 kcal"))
             XCTAssertEqual(app.buttons.matching(identifier: "meal-row").count, 2)
         }
         // A day without meals offers a new meal only, and the item starts it.
@@ -614,9 +615,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["converter-result"].label, "= 127 kcal")
             XCTAssertTrue(app.buttons["converter-add"].label.contains("新的一餐"))
             snap("converter-100g", look + "-zh")
-            app.buttons["converter-add"].tap()
-            XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
-            XCTAssertEqual(figure("intake", in: app), "≈ 127 kcal")
+            let title = app.staticTexts["converter-title"]
+            tapAgainIfNotTaken(app.buttons["converter-add"]) { title.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 127 kcal"))
         }
     }
 
@@ -902,9 +903,10 @@ final class ScreenshotTests: XCTestCase {
         tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
     }
 
-    /// Taps the button and, when `taken` does not see the result of the tap within 5 s, taps it once more. Twice in
-    /// CI a tap left its screen as it was until the check after it failed, while the app answered every query
-    /// (iOS build #64 on Save key; #66 on Analyze, where the app also reported the touch). A second tap is what a
+    /// Taps the button and, when `taken` does not see the result of the tap within 5 s, taps it once more. Three
+    /// times in CI a tap left its screen as it was until the check after it failed, while the app answered every
+    /// query (iOS build #64 on Save key; #66 on Analyze, where the app also reported the touch; 49844467144 on the
+    /// converter's add, which showed its press for 0.1 s with a valid form and no problem). A second tap is what a
     /// person does on a screen that did not answer. The activity names it, so the log shows each time it happens.
     private func tapAgainIfNotTaken(_ button: XCUIElement, taken: (TimeInterval) -> Bool) {
         button.tap()
