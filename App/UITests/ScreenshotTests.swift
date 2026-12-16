@@ -516,19 +516,23 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// An age of 0 is not a profile value. It is not saved: the field names the problem, the stored age stays and
-    /// the day keeps its expenditure (D045).
+    /// A height of 175.. is not a profile value. It is not saved: the field names the problem, the stored height
+    /// stays and the day keeps its expenditure (D045). The slip is typed after the stored 175, because a field
+    /// emptied key by key passes through blank, which unsets the value by the same rule.
     func testAProfileValueThatIsNotValidKeepsTheStoredOne() {
         eachAppearance(["-ui-key", "-ui-profile"], looks: ["light"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             app.buttons["settings"].tap()
-            let age = app.textFields["age"]
-            XCTAssertTrue(age.waitForExistence(timeout: 5))
-            replaceText(of: age, with: "0")
+            let height = app.textFields["height"]
+            XCTAssertTrue(height.waitForExistence(timeout: 5))
+            XCTAssertEqual(height.value as? String, "175")
+            height.coordinate(withNormalizedOffset: CGVector(dx: 0.995, dy: 0.5)).tap()
+            height.typeText("..")
+            XCTAssertEqual(height.value as? String, "175..")
             app.buttons["keyboard-done"].tap()
-            XCTAssertTrue(waitForText("The age was not saved", in: app))
-            snap("settings-age-refused", look)
+            XCTAssertTrue(waitForText("The height was not saved", in: app))
+            snap("settings-height-refused", look)
 
             app.buttons["Done"].tap()
             XCTAssertTrue(app.staticTexts["settings-title"].waitForNonExistence(timeout: 5))
