@@ -376,7 +376,8 @@ final class ScreenshotTests: XCTestCase {
 
             app.secureTextFields["api-key"].tap()
             app.secureTextFields["api-key"].typeText("test-key-value")
-            app.buttons["save-key"].tap()
+            // The tests keep the key in memory, not in the keychain: the label follows the tap in one update.
+            tapAgainIfNotTaken(app.buttons["save-key"]) { app.staticTexts["Key saved"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["Key saved"].waitForExistence(timeout: 5))
             // The model group pushes the profile down: with the keyboard up, a tap on a row under the bar above
             // the keyboard lands on the bar.
@@ -638,10 +639,24 @@ final class ScreenshotTests: XCTestCase {
     }
 
     /// Picks the stand-in photo and starts the analysis without a dish name: the photo waits for the tap (R29).
+    /// A tap that is taken replaces Analyze with the progress at once.
     private func analyzePhoto(in app: XCUIApplication) {
         app.buttons["Choose photo"].tap()
-        XCTAssertTrue(app.buttons["analyze"].waitForExistence(timeout: 10))
-        app.buttons["analyze"].tap()
+        let analyze = app.buttons["analyze"]
+        XCTAssertTrue(analyze.waitForExistence(timeout: 10))
+        tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
+    }
+
+    /// Taps the button and, when `taken` does not see the result of the tap within 5 s, taps it once more. Twice in
+    /// CI a tap left its screen as it was until the check after it failed, while the app answered every query
+    /// (iOS build #64 on Save key; #66 on Analyze, where the app also reported the touch). A second tap is what a
+    /// person does on a screen that did not answer. The activity names it, so the log shows each time it happens.
+    private func tapAgainIfNotTaken(_ button: XCUIElement, taken: (TimeInterval) -> Bool) {
+        button.tap()
+        guard !taken(5) else { return }
+        XCTContext.runActivity(named: "The tap on \(button.identifier) was not taken, tapping it once more") { _ in
+            button.tap()
+        }
     }
 
     private func fill(_ field: XCUIElement, _ text: String) {
