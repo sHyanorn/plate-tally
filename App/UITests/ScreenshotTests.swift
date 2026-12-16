@@ -81,6 +81,11 @@ final class ScreenshotTests: XCTestCase {
                 let between = camera.frame.minX >= photos.maxX && camera.frame.maxX <= manual.minX
                 let below = camera.frame.minY >= max(photos.maxY, manual.maxY)
                 XCTAssertTrue(between || below, "camera \(camera.frame), photos \(photos), by hand \(manual)")
+                // The two quiet buttons always share a row, and in one row the camera is the widest.
+                XCTAssertEqual(photos.midY, manual.midY, accuracy: 1)
+                if between {
+                    XCTAssertGreaterThan(camera.frame.width, max(photos.width, manual.width))
+                }
                 snap(run.name, look + run.suffix)
             }
         }

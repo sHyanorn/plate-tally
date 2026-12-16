@@ -160,54 +160,48 @@ struct DayView: View {
     }
 
     /// The ways to log a meal, in reach of the thumb: the camera in the middle as the primary button, the library
-    /// and the converter on either side (D048). Without a camera only the two others. A row that does not fit puts
-    /// the two quiet buttons above the camera, and then each on a row of its own; at accessibility text sizes the
-    /// single row is not tried.
+    /// and the converter on either side (D048). Without a camera only the two others. In one row the two quiet
+    /// buttons keep the width of their words and the camera takes the rest, since equal thirds cut its label. A row
+    /// that does not fit, and any accessibility text size, puts the two quiet buttons above the camera; they share
+    /// their row and shrink their words before a third row covers the meals.
     @ViewBuilder private var entries: some View {
-        let oneRow = HStack(spacing: 10) {
-            photoButton
-            cameraButton
-            manualButton
-        }
-        let twoRows = VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                photoButton
-                manualButton
-            }
-            cameraButton
-        }
-        let column = VStack(spacing: 10) {
+        let quiet = HStack(spacing: 10) {
             photoButton
             manualButton
-            cameraButton
         }
-        if typeSize.isAccessibilitySize {
-            ViewThatFits(in: .horizontal) {
-                twoRows
-                column
+        if !hasCamera {
+            quiet
+        } else if typeSize.isAccessibilitySize {
+            VStack(spacing: 10) {
+                quiet
+                cameraButton
             }
         } else {
             ViewThatFits(in: .horizontal) {
-                oneRow
-                twoRows
-                column
+                HStack(spacing: 10) {
+                    photoButton.fixedSize(horizontal: true, vertical: false)
+                    cameraButton
+                    manualButton.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(spacing: 10) {
+                    quiet
+                    cameraButton
+                }
             }
         }
     }
 
-    @ViewBuilder private var cameraButton: some View {
-        if hasCamera {
-            Button(action: takePhoto) {
-                Label("Take photo", systemImage: "camera").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(PillButtonStyle())
-            .accessibilityIdentifier("take-photo")
+    private var cameraButton: some View {
+        Button(action: takePhoto) {
+            Label("Take photo", systemImage: "camera").frame(maxWidth: .infinity)
         }
+        .buttonStyle(PillButtonStyle())
+        .accessibilityIdentifier("take-photo")
     }
 
     private var photoButton: some View {
         Button(action: choosePhoto) {
-            Text("Photos").frame(maxWidth: .infinity)
+            Text("Photos").minimumScaleFactor(0.5).frame(maxWidth: .infinity)
         }
         .buttonStyle(PillButtonStyle(kind: .quiet))
         .accessibilityIdentifier("choose-photo")
@@ -218,7 +212,7 @@ struct DayView: View {
         Button {
             showConverter = true
         } label: {
-            Text("Log by hand").frame(maxWidth: .infinity)
+            Text("Log by hand").minimumScaleFactor(0.5).frame(maxWidth: .infinity)
         }
         .buttonStyle(PillButtonStyle(kind: .quiet))
         .accessibilityIdentifier("log-by-hand")
