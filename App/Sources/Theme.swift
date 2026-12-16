@@ -111,6 +111,15 @@ extension View {
     }
 }
 
+extension UIFont {
+    /// The rounded system font for a UIKit field of the design, scaled with Dynamic Type as its text style is.
+    static func rounded(_ size: CGFloat, weight: UIFont.Weight, style: UIFont.TextStyle) -> UIFont {
+        let plain = UIFont.systemFont(ofSize: size, weight: weight)
+        let rounded = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? plain
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: rounded)
+    }
+}
+
 extension Color {
     fileprivate init(light: UInt32, dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) {
         self.init(

@@ -240,6 +240,8 @@ Update 2026-12-16: The choice of source has no screen of its own any more and no
 
 Update 2026-12-16: The draft meal is also kept in Chinese and at an accessibility text size, its photo opened in light and dark, and the question of a delete from the day in light (D050).
 
+Update 2026-12-16: Grams typed in a row are kept with the keys up in light and Chinese, and a stored meal with held grams in light (D051).
+
 ## D017: One accent colour and the price tag
 
 Date: 2026-11-23
@@ -514,6 +516,8 @@ Alternatives: Keep Save on and store the empty meal. Delete a saved meal with it
 
 Update 2026-12-16: The key of a draft reads Save meal. It is off without items and says nothing, as before (D050).
 
+Update 2026-12-16: The save key is also off while the grams typed in a row make no item, and Save changes of a stored meal while it holds no change; the key says nothing, and the row shows the problem of its grams (D051).
+
 ## D036: An optional dish description goes with the photo
 
 Date: 2026-12-12
@@ -597,6 +601,8 @@ Decision: The form of an item hands the changed meal to its screen and waits for
 Rationale: The review of d24b9b0 found that a stored meal whose write failed closed the form all the same (B02). D015 keeps the old record when a write fails, which is right, but the 300 g the user had typed went with the form, and the alert came from a screen behind a sheet that was closing. The owner chose on 2026-12-16 that the sheet closes only after a successful write.
 
 Alternatives: Keep closing the form and show the alert on the meal screen, which loses the input. Retry the write.
+
+Update 2026-12-16: On a stored meal that holds typed grams, the change of the form joins them and the form closes; Save changes writes them all, and a refused write keeps them as typed (D051).
 
 ## D043: The converter refuses a meal of another day
 
@@ -699,3 +705,24 @@ Rationale: The review of d24b9b0 found that the photo and the total stood above 
 The costs. The photo is small until it is tapped. The title of a meal stays at the top and takes about 60 pt from the list. An empty draft and a full meal get no line of text: the key stays off as D035 has it and the form refuses as D041 has it, by the owner's rule of no explanatory sentences, so the review's lines for them are not added.
 
 Alternatives: The photo opened in a sheet of its own. The large tag kept above the items. A delete question with the time alone.
+
+Update 2026-12-16: While a stored meal holds typed grams or grams are typed in it, its total stands beside Save changes at the foot in place of beside its title (D051).
+
+## D051: Grams are typed in place, and the meal is saved once
+
+Date: 2026-12-16
+
+Decision: Four changes to the rows of a meal and the key that saves it.
+
+1. The grams of each row are a field of their own, a chip with the unit g under the item's name, with the item's energy at the end of the line. One tap opens the number keys with the old value selected, so the first digit replaces it. A tap on the name, the energy or the rest of the row opens the item's form as before. VoiceOver reads the row and its grams apart: "Rice, ≈ 195 kcal", then "Edit weight for Rice" and the grams the field holds.
+2. The kcal of the row and the total of the meal follow each key. They scale from the grams and kcal of the item as it was when the typing of the row began, never from a figure on the screen, so a number typed key by key ends where it would if typed at once (D011, D013, R10). A text that makes no item, such as 2001 g or grams whose scaled energy is over 5,000 kcal, stays as typed, leaves the meal at the last valid grams, turns the save key off and shows the problem in its three parts under the row (R26). A blank text turns the key off and says nothing. Another row, the keys swiped away, the item's form, Add item and a delete end the typing with the last valid grams, so the rows keep their places.
+3. While grams are typed a bar rides on the keys: Revert, which puts the item back as it was before the typing of this row and writes nothing, and under it the total of the meal beside the save key, Save meal on a draft and Save changes on a stored meal. One tap writes the meal once and then goes back to the day, from a draft and from a stored meal alike. A refused write keeps the grams as typed and says why in the alert "Could not save" (D042).
+4. A stored meal holds typed grams in memory and writes nothing until Save changes. While it holds them, its total and Save changes stay at the foot in place of the total beside the title, an edit of the time, of the list or in an item's form joins them, and the back button gives way to Cancel. Cancel asks "Discard changes?" with the buttons of the draft's question, Discard and Keep editing, and Discard leaves the stored meal as it was. Without held grams an edit of a stored meal is written at once, as before (R12).
+
+Four interface strings are added, drafts from the review in both languages: Save changes (保存修改), Revert (还原), Discard changes? (放弃修改？) and the spoken label of the grams, "Edit weight for %@" (修改%@的重量), without the number, which the field reads as its value. "Save meal", "Total", "Cancel", "Discard", "Keep editing" and "Could not save" are reused. "Discard this meal?" is not used on a stored meal, because there it would say that the meal goes. The review's "Enter a weight" (请填写重量), "Apply to draft" (应用到草稿) and its line on an energy typed by hand are not added. The item form keeps its key Save.
+
+Rationale: The review of d24b9b0 found that a change of the grams alone took the whole item form, three taps and the old number deleted for each item, then the save of the meal, with the total out of sight and two keys that both read Save (P02). The total stood above the items, away from the key that saves it (P03). An item form that did not wait for the write could lose what was typed (P10, fixed by D042 and kept here). The owner chose this change with A4 on 2026-12-16. By the review's count one changed item of a draft takes 2 taps to the saved meal where it took 4, two items 3 where they took 7, and one item of a stored meal 2 where it took 3. Holding the grams of a stored meal until Save changes keeps a slip of the thumb out of meals.json, and Revert undoes it without a write.
+
+The costs. A row is taller by the line of its grams. While grams are typed the bar on the keys has two rows, Revert above the total and the key, so fewer rows of a long meal are in sight. A stored meal with held grams has no back button until Save changes or Discard. The grams are a UIKit field, as the dish field is, so the whole text is selected after the tap that focuses it has placed the caret; the list therefore scrolls the row above the keys itself.
+
+Alternatives: Keep the item form for grams and only rename its key. Turn off the time, the list and the item form of a stored meal while grams are held, as the review drew it. Write each valid key of a stored meal at once. Revert every held change of a stored meal at once. Stay on a stored meal after Save changes.

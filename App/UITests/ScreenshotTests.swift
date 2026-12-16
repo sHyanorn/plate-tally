@@ -449,6 +449,121 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The grams of a row are typed in place (D051): 150 g to 300 g scales 195 kcal to 390 kcal and the total from
+    /// 360 to 555 kcal. Revert puts back 150 g and writes nothing; Save meal writes the meal once.
+    func testTheGramsOfAnItemChangeInPlace() {
+        for chinese in [false, true] {
+            let language = chinese ? ["-ui-language", "zh"] : []
+            eachAppearance(["-ui-key"] + language, looks: ["light"]) { app, look in
+                analyzePhoto(in: app)
+                XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+                let grams = app.textFields["item-grams-0"]
+                XCTAssertTrue(grams.waitForExistence(timeout: 5))
+                typeGrams("300", into: grams, in: app)
+                XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 555 kcal"))
+                XCTAssertTrue(app.buttons["item-0"].label.hasSuffix("≈ 390 kcal"), app.buttons["item-0"].label)
+                XCTAssertEqual(grams.label, chinese ? "修改Rice的重量" : "Edit weight for Rice")
+                XCTAssertEqual(app.buttons["meal-save"].label, chinese ? "保存这餐" : "Save meal")
+                XCTAssertEqual(app.buttons["meal-revert"].label, chinese ? "还原" : "Revert")
+                snap("meal-grams-edit", look + (chinese ? "-zh" : ""))
+
+                let revert = app.buttons["meal-revert"]
+                tapAgainIfNotTaken(revert) { revert.waitForNonExistence(timeout: $0) }
+                XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 360 kcal"))
+                XCTAssertEqual(grams.value as? String, "150")
+                XCTAssertTrue(app.staticTexts["meal-title"].exists)
+
+                typeGrams("300", into: grams, in: app)
+                XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 555 kcal"))
+                let save = app.buttons["meal-save"]
+                tapAgainIfNotTaken(save) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
+                XCTAssertTrue(waitForFigure("intake", in: app, "≈ 555 kcal"))
+                XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "meal-row").count, 1)
+            }
+        }
+    }
+
+    /// Grams typed in a stored meal are held until Save changes (D051). Leaving asks first, and Discard leaves the
+    /// meal as it was; Save changes writes it and goes back to the day, and the meal opens with the new grams.
+    func testAStoredMealKeepsTypedGramsUntilSaveChanges() {
+        eachAppearance(["-ui-key", "-ui-seed"], looks: ["light"]) { app, look in
+            // Lunch: rice 150 g and 195 kcal, chicken 165 kcal, broccoli 31 kcal.
+            let lunch = app.descendants(matching: .any).matching(identifier: "meal-row").element(boundBy: 1)
+            XCTAssertTrue(lunch.waitForExistence(timeout: 10))
+            lunch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 391 kcal")
+            let grams = app.textFields["item-grams-0"]
+            typeGrams("300", into: grams, in: app)
+            XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 586 kcal"))
+            XCTAssertEqual(app.buttons["meal-save"].label, "Save changes")
+            snap("meal-stored-editing", look)
+
+            app.buttons["meal-cancel"].tap()
+            let discard = app.buttons["Discard"]
+            XCTAssertTrue(discard.waitForExistence(timeout: 5))
+            XCTAssertTrue(waitForText("Discard changes?", in: app))
+            discard.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 656 kcal"))
+
+            lunch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 391 kcal")
+            typeGrams("300", into: grams, in: app)
+            let save = app.buttons["meal-save"]
+            tapAgainIfNotTaken(save) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 851 kcal"))
+
+            lunch.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 586 kcal")
+            XCTAssertEqual(grams.value as? String, "300")
+        }
+    }
+
+    /// The meals cannot be written, so any write says so. Neither typing nor Revert writes; Save changes tries once,
+    /// and its refusal keeps the grams as typed (D042, D051).
+    func testTypedGramsThatCannotBeSavedStay() {
+        eachAppearance(["-ui-seed", "-ui-meals-unwritable"], looks: ["light"]) { app, _ in
+            // Breakfast: oatmeal 240 g and 160 kcal, a banana 105 kcal.
+            let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
+            let grams = app.textFields["item-grams-0"]
+            XCTAssertTrue(grams.waitForExistence(timeout: 5))
+            typeGrams("480", into: grams, in: app)
+            XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 425 kcal"))
+            let revert = app.buttons["meal-revert"]
+            tapAgainIfNotTaken(revert) { revert.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 265 kcal"))
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
+
+            typeGrams("480", into: grams, in: app)
+            let alert = app.alerts["Could not save"]
+            tapAgainIfNotTaken(app.buttons["meal-save"]) { alert.waitForExistence(timeout: $0) }
+            XCTAssertTrue(waitForText("The file cannot be written", in: app))
+            alert.buttons["OK"].tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(grams.value as? String, "480")
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 425 kcal")
+            XCTAssertTrue(app.buttons["meal-save"].exists)
+        }
+    }
+
+    /// The last of 20 rows, at the foot of the list, stays in sight above the keys and the bar on them.
+    func testTheTypedRowStaysAboveTheKeys() {
+        eachAppearance(["-ui-full-meal"], looks: ["light"]) { app, _ in
+            let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
+            let last = app.textFields["item-grams-19"]
+            for _ in 0..<10 where !(last.exists && last.isHittable) { app.swipeUp() }
+            typeGrams("20", into: last, in: app)
+        }
+    }
+
     /// The reply is held, so the progress screen stays up while the test looks at it.
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
@@ -875,6 +990,20 @@ final class ScreenshotTests: XCTestCase {
         selectAll.tap()
         field.typeText(text)
         XCTAssertEqual(field.value as? String, text, "\(field.identifier) after typing over its text")
+    }
+
+    /// Types grams into the field of a row. The tap selects the old value (D051), so the text replaces it wherever
+    /// the caret would go. The field must be in sight above the bar of the save key, which rides on the keys; the
+    /// list may still be scrolling it there.
+    private func typeGrams(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
+        field.tap()
+        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
+        let bar = app.buttons["meal-revert"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            waitUntil { field.frame.maxY <= bar.frame.minY }, "\(field.identifier) \(field.frame), bar \(bar.frame)")
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text, "\(field.identifier) after typing")
     }
 
     /// Drags the screen up from its left margin, where no control lies, further than it can scroll, so it ends

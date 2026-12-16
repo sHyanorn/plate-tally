@@ -196,9 +196,7 @@ private struct DishField: UIViewRepresentable {
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
         // The text role of an input text (Theme): rounded, black, scaled as the title 2 style is.
-        let plain = UIFont.systemFont(ofSize: TextRole.inputText.size, weight: .black)
-        let rounded = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? plain
-        field.font = UIFontMetrics(forTextStyle: .title2).scaledFont(for: rounded)
+        field.font = .rounded(TextRole.inputText.size, weight: .black, style: .title2)
         field.adjustsFontForContentSizeCategory = true
         field.returnKeyType = .done
         field.accessibilityIdentifier = "dish-name"

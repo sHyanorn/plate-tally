@@ -28,7 +28,3 @@ func estimateSign(_ kcal: Double) -> String {
 func wholeNumber(_ value: Double) -> String {
     value.formatted(.number.precision(.fractionLength(0)))
 }
-
-func gramsText(_ grams: Double) -> String {
-    "\(grams.formatted(.number.precision(.fractionLength(0...1)))) g"
-}
