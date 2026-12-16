@@ -207,6 +207,27 @@ import Testing
         #expect(DishHint.clipped("congee") == "congee")
         #expect(DishHint.clipped(String(repeating: "粥", count: 150)) == String(repeating: "粥", count: 100))
     }
+
+    /// The field counts as the request does (D039): a scalar that is left out, or that joins others into one
+    /// space, takes no room. What the field keeps sends the same text as all that was typed.
+    @Test func theFieldCountsWhatIsSent() {
+        // 150 zero width spaces and one character: the character is sent, so the field keeps it.
+        let hidden = String(repeating: "\u{200B}", count: 150) + "粥"
+        #expect(DishHint.clipped(hidden) == hidden)
+        // A run of whitespace is one space.
+        let spaced = "pork" + String(repeating: " ", count: 120) + "congee"
+        #expect(DishHint.clipped(spaced) == spaced)
+        // At the limit the field ends with the last scalar sent, not with a space or a mark after it.
+        let full = String(repeating: "a", count: 100)
+        #expect(DishHint.clipped(full + "\u{200B} b") == full)
+        let short = String(repeating: "a", count: 99)
+        #expect(DishHint.clipped(short + " b") == short)
+        for typed in [hidden, spaced, full + "\u{200B} b", short + " b", "pork<b>congee", "  粥  "] {
+            let sentFromField = DishHint(DishHint.clipped(typed))
+            let sentFromAll = DishHint(typed)
+            #expect(sentFromField == sentFromAll, "\(typed.unicodeScalars.count) scalars typed")
+        }
+    }
 }
 
 /// A request with a dish description (R4, R29): the measured body with one text block more, for both models.

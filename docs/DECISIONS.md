@@ -535,3 +535,15 @@ Rationale: The owner asked for it on 2026-12-15, for days spent mostly sitting o
 The costs. 1.25 is below the ranges of FAO/WHO/UNU 2001 that D003 cites, whose lowest category starts at 1.40, and below the PAL that heads the lowest category of the 2023 report, which is the factor of At home. The factors now come from two sources. Five segments share the width that four had, so each label has less room on the settings screen.
 
 Alternatives: Lower At home to 1.25, which changes D003 and the meaning of a saved choice. A factor typed by the user. Keep four levels.
+
+## D039: The field for the dish description counts as the request does
+
+Date: 2026-12-16
+
+Decision: The field counted every Unicode scalar typed and stopped at 100 (R29). Now it counts as the cleaning before the request does (D036, D037): a format character takes no room, a run of whitespace, control characters or brackets takes the room of the one space it becomes, and none counts at either end. The field takes text until the text to send holds 100 Unicode scalars, and then it ends at the last scalar sent. The text sent and its limit stay as they are.
+
+Rationale: D037 leaves format characters out of the text sent, and the field still counted them. A pasted run of 100 zero width spaces filled the field with nothing visible, and the dish name after it was cut off, so the request went without a description. With one count for both, what the field shows past the cleaning is what is sent, and the limit is reached by visible text only.
+
+The costs. The field can hold more than 100 scalars when many of them are invisible or whitespace; the request leaves them out or joins them, as before. Each change in the field reads the whole text once.
+
+Alternatives: Remove format characters from the field as they are typed, which changes text on the screen, such as an emoji joined by U+200D. Keep the count of the field and the gap, which typing alone does not reach.
