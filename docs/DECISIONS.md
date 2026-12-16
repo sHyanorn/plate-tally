@@ -234,6 +234,8 @@ Update 2026-12-04: The job now also starts on a push to main that changes eval/p
 
 Update 2026-12-11: The update of 2026-12-04 no longer holds: the job does not start on a change of eval/plate_eval/phone.py or the export fixture, and it neither builds, archives nor tests the measurement build nor checks its export (D034).
 
+Update 2026-12-16: The choice of source has no screen of its own any more and no screenshot; today with the buttons of D048 is kept in light, dark and Chinese, and at an accessibility text size (D048).
+
 ## D017: One accent colour and the price tag
 
 Date: 2026-11-23
@@ -436,6 +438,8 @@ The costs. A given past day takes two taps and a scroll, where the picker took a
 
 Alternatives: A compact date picker without the glass beside a history button. Rows with the current expenditure, the same on every row, or with a difference, which D004 excludes. A chart. A sheet of the two photo sources.
 
+Update 2026-12-16: "Add meal opens a menu of the photo sources that grows out of the button" no longer holds: today has buttons for the camera, the photo library and the converter, and no Add meal (D048).
+
 ## D031: Measure Kimi K3.1 Pro on Moonshot AI's mainland platform (amendment 5)
 
 Date: 2026-12-07
@@ -635,3 +639,15 @@ Decision: Per 100 g the button at the bottom of the converter reads "Add to" and
 Rationale: The review of d24b9b0 found that per 100 g, with the keyboard up, the bar holds the result and the button and covers the row of the target menu, so the user could not see which meal the item would join before the tap (B11). The test of D019's spacing checked the per-serving layout only. The owner chose on 2026-12-16 to name the target on the button.
 
 Alternatives: Move the target menu into the bar, which pushes the bar higher over the form. Lower the result tag, which D019 placed for the keyboard.
+
+## D048: Today offers the camera, the photo library and the converter at once
+
+Date: 2026-12-16
+
+Decision: The bar at the bottom of today holds the ways to log a meal as buttons of their own: Take photo in the middle in the primary style with its camera icon, and Photos and Log by hand on either side in the quiet style. Without a camera, as on the simulator, only the two quiet buttons are there. When one row does not fit, the two quiet buttons share a row above the camera, and when that does not fit either, each has a row; at accessibility text sizes the single row is not tried. The menu of photo sources on Add meal goes, and so do the bar's kJ→kcal label and its spoken "Convert kJ to kcal". Log by hand opens the converter as it is (R27) and is always on. The two photo buttons check the key and the limit before any photo, as Add meal did, and show the same alerts (R19, R20). A photo still waits for the tap on Analyze (R29, D036). Photos keeps the spoken label Choose photo. Two interface strings are added in both languages, drafts until the owner sets the words: Photos (相册) and Log by hand (手动记); Add meal and Convert kJ to kcal are removed. A launch argument of the UI tests, -ui-camera, shows the camera button on the simulator so a screenshot shows the bar of a phone.
+
+Rationale: The review of d24b9b0 found that every photo took one more tap than needed, through the menu of D030, and that the converter's label kJ→kcal did not say it also logs a meal by hand (P01, P04). The owner logs nearly every meal from a photo and chose this change on 2026-12-16. The buttons stand by themselves, which also answers the fault that D030 fixed: the old dialog of sources appeared apart from its button.
+
+The costs. Three buttons need more width than two, so in English at the default size the camera takes a row of its own below the two others. The converter stays the form behind Log by hand until a form of its own is made.
+
+Alternatives: Keep the menu of D030. A camera button alone, with the library inside the camera screen. Icons without text, which the review advised against.

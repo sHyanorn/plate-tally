@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D047).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D048).
 
 ## Purpose
 
@@ -23,7 +23,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Analysis of a meal
 
-- R1. The user takes a photo or picks one from the photo library.
+- R1. The user takes a photo or picks one from the photo library. Today offers the camera, where the device has one, the photo library and the converter as buttons of their own (D048).
 - R2. Before sending, the app resizes the photo to 1024 px on the long side and re-encodes it as JPEG. A photo whose long side is under 1024 px is not enlarged.
 - R3. The sent image carries no metadata (location, time, device).
 - R4. One analysis is one request: the image and a fixed prompt, and the dish description when the user typed one (R29). The app never sends the profile or past records.

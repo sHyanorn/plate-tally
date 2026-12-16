@@ -121,23 +121,6 @@
         }
       }
     },
-    "Add meal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add meal"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加餐食"
-          }
-        }
-      }
-    },
     "Add profile": {
       "extractionState": "manual",
       "localizations": {
@@ -406,23 +389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭"
-          }
-        }
-      }
-    },
-    "Convert kJ to kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Convert kJ to kcal"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kJ 换算为 kcal"
           }
         }
       }
@@ -988,6 +954,23 @@
         }
       }
     },
+    "Log by hand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log by hand"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动记"
+          }
+        }
+      }
+    },
     "Male": {
       "extractionState": "manual",
       "localizations": {
@@ -1239,6 +1222,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "餐食照片"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相册"
           }
         }
       }

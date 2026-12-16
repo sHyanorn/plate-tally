@@ -16,7 +16,7 @@ private struct Capture: Identifiable {
     let source: PhotoSource
 }
 
-/// Today (R15) with the bar that adds a meal. Past days open from the history (R28).
+/// Today (R15) with the bar of the ways to log a meal. Past days open from the history (R28).
 struct DayView: View {
     let model: AppModel
     let keys: Keys
@@ -71,27 +71,12 @@ struct DayView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                // At accessibility text sizes the two labels do not fit side by side, so the pills stack.
-                let stacked = typeSize.isAccessibilitySize
-                let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-                layout {
-                    addMeal
-                        .buttonStyle(PillButtonStyle())
-                        .accessibilityIdentifier("add-meal")
-                    Button {
-                        showConverter = true
-                    } label: {
-                        Text(verbatim: "kJ→kcal").frame(maxWidth: stacked ? CGFloat.infinity : nil)
-                    }
-                    .buttonStyle(PillButtonStyle(kind: .quiet))
-                    .accessibilityLabel("Convert kJ to kcal")
-                    .accessibilityIdentifier("convert")
-                }
-                .padding(.horizontal, Metrics.margin)
-                .padding(.vertical, 8)
-                // The canvas hides the meals that scroll under the bar, as in the converter. Without it they
-                // show between and below the pills, which stack at accessibility text sizes.
-                .background(Palette.canvas)
+                entries
+                    .padding(.horizontal, Metrics.margin)
+                    .padding(.vertical, 8)
+                    // The canvas hides the meals that scroll under the bar, as in the converter. Without it they
+                    // show between and below the pills.
+                    .background(Palette.canvas)
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView(model: model, keys: keys) }
@@ -166,30 +151,95 @@ struct DayView: View {
         }
     }
 
-    /// A menu of the photo sources that grows out of the button. The limit and the key are checked before the
-    /// photo is taken, so no photo is wasted: while either refuses, the button shows the refusal (R19, R20).
-    @ViewBuilder private var addMeal: some View {
-        let label = Label("Add meal", systemImage: "camera").frame(maxWidth: .infinity)
-        if model.analysisRefusal == nil {
-            Menu {
-                if CameraPicker.isAvailable {
-                    Button("Take photo", systemImage: "camera") { showCamera = true }
-                }
-                Button("Choose photo", systemImage: "photo.on.rectangle", action: choosePhoto)
-            } label: {
-                label
+    /// Whether the device has a camera. The UI tests show its button on the simulator for the picture of the layout.
+    private var hasCamera: Bool {
+        #if DEBUG
+        if UITestHarness.showsCamera { return true }
+        #endif
+        return CameraPicker.isAvailable
+    }
+
+    /// The ways to log a meal, in reach of the thumb: the camera in the middle as the primary button, the library
+    /// and the converter on either side (D048). Without a camera only the two others. A row that does not fit puts
+    /// the two quiet buttons above the camera, and then each on a row of its own; at accessibility text sizes the
+    /// single row is not tried.
+    @ViewBuilder private var entries: some View {
+        let oneRow = HStack(spacing: 10) {
+            photoButton
+            cameraButton
+            manualButton
+        }
+        let twoRows = VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                photoButton
+                manualButton
             }
-            .menuStyle(.button)
+            cameraButton
+        }
+        let column = VStack(spacing: 10) {
+            photoButton
+            manualButton
+            cameraButton
+        }
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                twoRows
+                column
+            }
         } else {
-            Button {
-                showRefusal = true
-            } label: {
-                label
+            ViewThatFits(in: .horizontal) {
+                oneRow
+                twoRows
+                column
             }
         }
     }
 
+    @ViewBuilder private var cameraButton: some View {
+        if hasCamera {
+            Button(action: takePhoto) {
+                Label("Take photo", systemImage: "camera").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PillButtonStyle())
+            .accessibilityIdentifier("take-photo")
+        }
+    }
+
+    private var photoButton: some View {
+        Button(action: choosePhoto) {
+            Text("Photos").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(kind: .quiet))
+        .accessibilityLabel("Choose photo")
+        .accessibilityIdentifier("choose-photo")
+    }
+
+    /// The converter until a form of its own replaces it. It needs no key and no call, so it is always there.
+    private var manualButton: some View {
+        Button {
+            showConverter = true
+        } label: {
+            Text("Log by hand").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle(kind: .quiet))
+        .accessibilityIdentifier("log-by-hand")
+    }
+
+    /// The limit and the key are checked before the photo is taken, so no photo is wasted: while either refuses,
+    /// a photo button shows the refusal (R19, R20).
+    private func takePhoto() {
+        if model.analysisRefusal == nil {
+            showCamera = true
+        } else {
+            showRefusal = true
+        }
+    }
+
     private func choosePhoto() {
+        guard model.analysisRefusal == nil else {
+            showRefusal = true
+            return
+        }
         #if DEBUG
         if let picture = UITestHarness.photo {
             capture = Capture(source: .camera(picture))

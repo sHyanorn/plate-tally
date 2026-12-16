@@ -17,6 +17,8 @@ import UIKit
 /// named by the dish description when the request has one),
 /// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
+/// `-ui-camera` shows the camera button, which the simulator has no camera for, so a screenshot shows the bar
+/// of a phone. A tap on it is not tested.
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it, and
 /// `-ui-meals-unwritable` one where the meals go, after the seed, so no change of a meal can be written.
 /// `-ui-appearance light|dark` sets the colour scheme of the app. The appearance that the tests set
@@ -33,6 +35,8 @@ enum UITestHarness {
     private static let midnight = Date(timeIntervalSince1970: 1_795_478_400)
 
     static var isActive: Bool { arguments.contains("-ui-test") }
+
+    static var showsCamera: Bool { isActive && arguments.contains("-ui-camera") }
 
     /// The colour scheme that `-ui-appearance` names, or nil to follow the system.
     static var colorScheme: ColorScheme? {

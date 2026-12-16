@@ -24,7 +24,7 @@ final class ScreenshotTests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
 
-            app.buttons["add-meal"].tap()
+            app.buttons["choose-photo"].tap()
             let alert = app.alerts["No API key"]
             XCTAssertTrue(alert.waitForExistence(timeout: 5))
             XCTAssertTrue(alert.buttons["Open settings"].exists)
@@ -52,6 +52,31 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals-ax", look)
+        }
+    }
+
+    /// Today offers the ways to log a meal at once: the camera in the middle, the library and the converter on
+    /// either side, or the camera below the two when one row does not fit (D048). The simulator has no camera, so
+    /// `-ui-camera` shows its button for the picture of the layout.
+    func testTodayOffersThePhotoEntriesAtOnce() {
+        let options = ["-ui-key", "-ui-profile", "-ui-seed", "-ui-camera"]
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        let runs: [(options: [String], looks: [String], name: String, suffix: String)] = [
+            (options, ["light", "dark"], "day-entries", ""),
+            (options + ["-ui-language", "zh"], ["light"], "day-entries", "-zh"),
+            (options + largest, ["light"], "day-entries-ax", ""),
+        ]
+        for run in runs {
+            eachAppearance(run.options, looks: run.looks) { app, look in
+                let camera = app.buttons["take-photo"]
+                XCTAssertTrue(camera.waitForExistence(timeout: 10))
+                let photos = app.buttons["choose-photo"].frame
+                let manual = app.buttons["log-by-hand"].frame
+                let between = camera.frame.minX >= photos.maxX && camera.frame.maxX <= manual.minX
+                let below = camera.frame.minY >= max(photos.maxY, manual.maxY)
+                XCTAssertTrue(between || below, "camera \(camera.frame), photos \(photos), by hand \(manual)")
+                snap(run.name, look + run.suffix)
+            }
         }
     }
 
@@ -91,7 +116,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
             XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "meal-row").count, 1)
-            XCTAssertFalse(app.buttons["add-meal"].exists)
+            XCTAssertFalse(app.buttons["choose-photo"].exists)
             snap("history-day", look)
 
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
@@ -104,7 +129,7 @@ final class ScreenshotTests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             app.buttons.matching(identifier: "history-row").element(boundBy: 0).tap()
-            XCTAssertTrue(app.buttons["add-meal"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
         }
@@ -118,9 +143,6 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             snap("day-profile", look)
 
-            app.buttons["add-meal"].tap()
-            XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 5))
-            snap("add-source", look)
             analyzePhoto(in: app)
 
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
@@ -168,7 +190,6 @@ final class ScreenshotTests: XCTestCase {
     /// (R9, R10).
     func testAFocusOnTheEnergyOfAnItemTypesNothing() {
         eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             app.buttons["item-0"].tap()
@@ -187,7 +208,6 @@ final class ScreenshotTests: XCTestCase {
     /// the day does not say it again.
     func testACallLogThatCannotBeWrittenIsReportedOnceOverTheDraft() {
         eachAppearance(["-ui-key", "-ui-calls-unwritable"], looks: ["light"]) { app, _ in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             let alert = app.alerts["Could not save"]
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
@@ -204,7 +224,6 @@ final class ScreenshotTests: XCTestCase {
 
     func testAnAnalysisThatFailsShowsItsReasonCodeAndCost() {
         eachAppearance(["-ui-key", "-ui-reply", "invalid"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
@@ -220,7 +239,6 @@ final class ScreenshotTests: XCTestCase {
     /// would refuse before it leaves (R19).
     func testAFailedAnalysisAtTheLimitOffersNoNewCall() {
         eachAppearance(["-ui-key", "-ui-reply", "invalid", "-ui-limit", "1"], looks: ["light"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
@@ -236,7 +254,6 @@ final class ScreenshotTests: XCTestCase {
     /// the draft a meal.
     func testAnEmptyReplyGivesADraftThatCannotBeSaved() {
         eachAppearance(["-ui-key", "-ui-reply", "empty"], looks: ["light"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "0 kcal")
@@ -288,7 +305,6 @@ final class ScreenshotTests: XCTestCase {
     /// on the day before, and today stays empty (R11, D046).
     func testAReplyAfterMidnightLeavesTheMealOnTheDayOfTheCall() {
         eachAppearance(["-ui-key", "-ui-midnight", "-ui-reply", "late"], looks: ["light"]) { app, _ in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 60))
             app.buttons["meal-save"].tap()
@@ -356,7 +372,6 @@ final class ScreenshotTests: XCTestCase {
     /// The reply is held, so the progress screen stays up while the test looks at it.
     func testTheAnalysisShowsItsProgress() {
         eachAppearance(["-ui-key", "-ui-reply", "hold"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.descendants(matching: .any)["Analyzing meal"].waitForExistence(timeout: 5))
             snap("analyzing", look)
@@ -368,8 +383,7 @@ final class ScreenshotTests: XCTestCase {
     /// reply is the one of the photo alone (R29).
     func testADishNameGoesWithThePhoto() {
         eachAppearance(["-ui-key"]) { app, look in
-            app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            app.buttons["choose-photo"].tap()
             let field = app.textFields["dish-name"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             XCTAssertTrue(hasText("Dish name (optional)", in: app))
@@ -392,8 +406,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(hasText("$0.0035", in: app))
         }
         eachAppearance(["-ui-key", "-ui-language", "zh"], looks: ["light"]) { app, look in
-            app.buttons["add-meal"].tap()
-            app.buttons["从相册选择"].tap()
+            app.buttons["choose-photo"].tap()
             XCTAssertTrue(app.buttons["analyze"].waitForExistence(timeout: 10))
             XCTAssertEqual(app.buttons["analyze"].label, "开始分析")
             XCTAssertTrue(hasText("菜名（可选）", in: app))
@@ -407,8 +420,7 @@ final class ScreenshotTests: XCTestCase {
     /// The field for the dish name stops at 100 characters: of 110 typed, it keeps the first 100 (R29, D040).
     func testTheDishNameStopsAtTheLimit() {
         eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
-            app.buttons["add-meal"].tap()
-            app.buttons["Choose photo"].tap()
+            app.buttons["choose-photo"].tap()
             let field = app.textFields["dish-name"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             // Digits, which the keyboard does not correct. 110 are typed.
@@ -425,7 +437,6 @@ final class ScreenshotTests: XCTestCase {
 
     func testAnAnalysisWithoutNetworkShowsNoCost() {
         eachAppearance(["-ui-key", "-ui-reply", "offline"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertFalse(app.staticTexts["not_json"].exists)
@@ -438,14 +449,13 @@ final class ScreenshotTests: XCTestCase {
 
     func testTheDailyLimitRefusesTheNextAnalysis() {
         eachAppearance(["-ui-key", "-ui-limit", "1"]) { app, look in
-            app.buttons["add-meal"].tap()
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             app.buttons["meal-save"].tap()
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
-            XCTAssertTrue(waitUntilHittable(app.buttons["add-meal"]))
+            XCTAssertTrue(waitUntilHittable(app.buttons["choose-photo"]))
 
-            app.buttons["add-meal"].tap()
+            app.buttons["choose-photo"].tap()
             let alert = app.alerts["Daily limit reached"]
             XCTAssertTrue(alert.waitForExistence(timeout: 5))
             XCTAssertTrue(alert.staticTexts["1 of 1"].exists)
@@ -512,7 +522,7 @@ final class ScreenshotTests: XCTestCase {
     func testTheConverterTurnsLabelEnergyIntoAnItem() {
         eachAppearance(["-ui-seed"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            app.buttons["convert"].tap()
+            app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
 
             // Per serving, 1250 kJ are 1250 / 4.18 = 299.04 kcal.
@@ -542,8 +552,8 @@ final class ScreenshotTests: XCTestCase {
         }
         // A day without meals offers a new meal only, and the item starts it.
         eachAppearance(["-ui-language", "zh"], looks: ["light"]) { app, look in
-            XCTAssertTrue(app.buttons["convert"].waitForExistence(timeout: 10))
-            app.buttons["convert"].tap()
+            XCTAssertTrue(app.buttons["log-by-hand"].waitForExistence(timeout: 10))
+            app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             app.buttons["每 100 g"].tap()
             fill(app.textFields["converter-name"], "Muesli bar")
@@ -567,8 +577,8 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-seed", "-ui-midnight"], looks: ["light"]) { app, _ in
             // The clock of the app starts 30 s before midnight when the app starts, which is before this line.
             let midnight = Date().addingTimeInterval(30)
-            XCTAssertTrue(app.buttons["convert"].waitForExistence(timeout: 10))
-            app.buttons["convert"].tap()
+            XCTAssertTrue(app.buttons["log-by-hand"].waitForExistence(timeout: 10))
+            app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             fill(app.textFields["converter-name"], "Muesli bar")
             fill(app.textFields["converter-grams"], "35")
@@ -592,7 +602,7 @@ final class ScreenshotTests: XCTestCase {
     func testAFocusOnTheConvertedEnergyTypesNothing() {
         eachAppearance(looks: ["light"]) { app, _ in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            app.buttons["convert"].tap()
+            app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             fill(app.textFields["converter-kj"], "1250")
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "299")
@@ -607,9 +617,10 @@ final class ScreenshotTests: XCTestCase {
 
     func testTheDayAndAMealInChinese() {
         eachAppearance(["-ui-key", "-ui-profile", "-ui-seed", "-ui-language", "zh"]) { app, look in
-            XCTAssertTrue(app.buttons["add-meal"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 10))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
-            XCTAssertNotEqual(app.buttons["add-meal"].label, "Add meal")
+            XCTAssertEqual(app.buttons["choose-photo"].label, "从相册选择")
+            XCTAssertEqual(app.buttons["log-by-hand"].label, "手动记")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals", look + "-zh")
 
@@ -630,7 +641,7 @@ final class ScreenshotTests: XCTestCase {
     /// The locale of the environment reaches the system alert and the confirmation dialog too.
     func testAnAlertAndADialogInChinese() {
         eachAppearance(["-ui-language", "zh"]) { app, look in
-            app.buttons["add-meal"].tap()
+            app.buttons["choose-photo"].tap()
             XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.alerts.firstMatch.label, "No API key")
             snap("refusal-no-key", look + "-zh")
@@ -783,7 +794,7 @@ final class ScreenshotTests: XCTestCase {
     /// Picks the stand-in photo and starts the analysis without a dish name: the photo waits for the tap (R29).
     /// A tap that is taken replaces Analyze with the progress at once.
     private func analyzePhoto(in app: XCUIApplication) {
-        app.buttons["Choose photo"].tap()
+        app.buttons["choose-photo"].tap()
         let analyze = app.buttons["analyze"]
         XCTAssertTrue(analyze.waitForExistence(timeout: 10))
         tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
