@@ -521,26 +521,39 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// A height of 175.. is not a profile value. It is not saved: the field names the problem, the stored height
-    /// stays and the day keeps its expenditure (D045). The slip is typed after the stored 175, because a field
-    /// emptied key by key passes through blank, which unsets the value by the same rule.
+    /// An age of 0 is not a profile value. Typed over the stored 30 key by key, it is not saved: the field names
+    /// the problem, the stored age stays and the day keeps its expenditure (D045). A profile field is saved when
+    /// its typing ends, so the blank on the way does not unset the age; settings closed by a swipe or by Done in
+    /// the middle of the typing save it too.
     func testAProfileValueThatIsNotValidKeepsTheStoredOne() {
         eachAppearance(["-ui-key", "-ui-profile"], looks: ["light"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             app.buttons["settings"].tap()
-            let height = app.textFields["height"]
-            XCTAssertTrue(height.waitForExistence(timeout: 5))
-            XCTAssertEqual(height.value as? String, "175")
-            height.coordinate(withNormalizedOffset: CGVector(dx: 0.995, dy: 0.5)).tap()
-            height.typeText("..")
-            XCTAssertEqual(height.value as? String, "175..")
+            let age = app.textFields["age"]
+            XCTAssertTrue(age.waitForExistence(timeout: 5))
+            replaceText(of: age, with: "0")
+            XCTAssertFalse(hasText("The age was not saved", in: app))
             app.buttons["keyboard-done"].tap()
-            XCTAssertTrue(waitForText("The height was not saved", in: app))
-            snap("settings-height-refused", look)
+            XCTAssertTrue(waitForText("The age was not saved", in: app))
+            snap("settings-age-refused", look)
 
+            // 80 kg with the stored age of 30: 1748.75 kcal times 1.55 is 2710.56 kcal.
+            replaceText(of: app.textFields["weight"], with: "80")
+            let title = app.staticTexts["settings-title"]
+            // The first swipe can lower the keyboard only, which ends the typing; the second closes the sheet.
+            for _ in 0..<2 where title.exists {
+                title.swipeDown(velocity: .fast)
+                _ = title.waitForNonExistence(timeout: 3)
+            }
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,711 kcal")
+
+            app.buttons["settings"].tap()
+            XCTAssertTrue(title.waitForExistence(timeout: 5))
+            replaceText(of: app.textFields["weight"], with: "70")
             app.buttons["Done"].tap()
-            XCTAssertTrue(app.staticTexts["settings-title"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
         }
     }

@@ -6,8 +6,9 @@ import SwiftUI
 import Tally
 
 /// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), and the cost
-/// totals (R18). Every change is saved at once. A profile field that is blank unsets its value; text that the
-/// profile cannot take keeps the stored value and is named under the card (D045).
+/// totals (R18). Every change is saved at once except a profile field, which is saved when its typing ends or
+/// settings close. Then a blank field unsets its value; text that the profile cannot take keeps the stored value and
+/// is named under the card (D045).
 /// The key card is that of the chosen model, so a key typed there is saved for that model's provider only.
 struct SettingsView: View {
     let model: AppModel
@@ -137,7 +138,12 @@ struct SettingsView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) {
             SheetHeader(title: "Settings", titleID: "settings-title") {
-                Button("Done") { dismiss() }.buttonStyle(SmallPillStyle(prominent: true))
+                Button("Done") {
+                    commitProfile()
+                    // A profile that could not be written keeps settings open under its alert.
+                    if problem == nil { dismiss() }
+                }
+                .buttonStyle(SmallPillStyle(prominent: true))
             }
         }
         .background(Palette.canvas)
@@ -149,9 +155,11 @@ struct SettingsView: View {
         }
         // A key typed for one model is never saved for the other.
         .onChange(of: model.settings.model) { keyText = "" }
-        .onChange(of: heightText) { _, text in typed(text, for: .height) }
-        .onChange(of: weightText) { _, text in typed(text, for: .weight) }
-        .onChange(of: ageText) { _, text in typed(text, for: .age) }
+        .onChange(of: focused) { left, _ in
+            if let left, let field = ProfileField(rawValue: left) { commit(field) }
+        }
+        // A swipe down closes settings without Done or the end of the typing.
+        .onDisappear(perform: commitProfile)
         .confirmationDialog("Remove the saved key?", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { removeKey() }
             Button("Cancel", role: .cancel) {}
@@ -258,19 +266,33 @@ struct SettingsView: View {
     }
 
     /// Saves the value of a profile field when the profile takes its text. Other text stays in the field, the
-    /// stored value stays, and `profileProblems` names the field.
-    private func typed(_ text: String, for field: ProfileField) {
+    /// stored value stays, and `profileProblems` names the field. It runs when the typing ends, not on each key: a
+    /// value deleted key by key passes through blank, which would unset it before the new value is typed.
+    private func commit(_ field: ProfileField) {
         var next = model.settings
-        guard (try? next.take(text, for: field)) != nil else { return }
+        guard (try? next.take(text(of: field), for: field)) != nil, next != model.settings else { return }
         change { $0 = next }
     }
 
-    /// The fields whose text the profile does not take, in the order of the card.
+    private func commitProfile() {
+        ProfileField.allCases.forEach(commit)
+    }
+
+    private func text(of field: ProfileField) -> String {
+        switch field {
+        case .height: heightText
+        case .weight: weightText
+        case .age: ageText
+        }
+    }
+
+    /// The fields whose text the profile does not take, in the order of the card. A field being typed in is not
+    /// named: its text is not saved until the typing ends.
     private var profileProblems: [Problem] {
-        [(heightText, ProfileField.height), (weightText, .weight), (ageText, .age)].compactMap { typed -> Problem? in
+        ProfileField.allCases.filter { $0.rawValue != focused }.compactMap { field -> Problem? in
             var settings = model.settings
             do throws(ProfileError) {
-                try settings.take(typed.0, for: typed.1)
+                try settings.take(text(of: field), for: field)
                 return nil
             } catch {
                 return Problem(error)
