@@ -11,9 +11,10 @@ import UIKit
 /// the camera and the library, so a test needs no network and no key. The options:
 /// `-ui-key` starts with an Anthropic key and no Kimi key, `-ui-profile` with a profile, `-ui-seed` with two meals today and one on each
 /// of 2026-11-21 and 2025-12-31, `-ui-full-meal` with a meal of 20 items today, the most a meal holds (R10),
-/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold|empty` picks the reply
-/// (hold: the good reply after 10 minutes, so a test can see the progress screen; empty: no items; good: two
-/// items, or one item named by the dish description when the request has one),
+/// `-ui-limit N` with a daily limit of N, `-ui-reply good|invalid|offline|hold|late|empty` picks the reply
+/// (hold: the good reply after 10 minutes, so a test can see the progress screen; late: the good reply after
+/// 40 s, which with `-ui-midnight` comes back on the next day; empty: no items; good: two items, or one item
+/// named by the dish description when the request has one),
 /// `-ui-midnight` starts the clock 30 s before the end of the day and lets it run,
 /// `-ui-language zh` starts in Chinese (the tests read the English texts otherwise).
 /// `-ui-calls-unwritable` puts a folder where the call log goes, so no call can be written to it, and
@@ -153,7 +154,7 @@ enum UITestHarness {
         { request throws(TransportFailure) in
             // A test that waits for the draft sees the progress screen on the way. Only `hold` keeps it up for
             // certain: the wait for the app to be idle after a tap can outlast 2 s.
-            try? await Task.sleep(for: reply == "hold" ? .seconds(600) : .seconds(2))
+            try? await Task.sleep(for: .seconds(reply == "hold" ? 600 : reply == "late" ? 40 : 2))
             switch reply {
             case "offline":
                 throw TransportFailure(

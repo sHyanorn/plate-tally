@@ -615,3 +615,13 @@ Rationale: The review of d24b9b0 found that every key in these fields wrote the 
 The costs. A field can show text that is not the stored value until the user corrects or clears it; the next opening of settings shows the stored value.
 
 Alternatives: Save on leaving the field or on Done, which still needs the check. Round an age with a fraction.
+
+## D046: The meal of an analysis is at the time its call started
+
+Date: 2026-12-16
+
+Decision: The draft meal of an analysis takes the time at which its call started, the time that the call log records for it, in place of the time its reply came back. The user can change it on the meal screen as before. Nothing is read from the photo.
+
+Rationale: The review of d24b9b0 found that a photo analysed at 23:59 whose reply came back at 00:01 made a meal of the next day, while its call counted on the first day (B10). R11 sets no default time of a meal; the moment the user asked for the analysis is the nearest to the meal that the app knows. The owner chose it on 2026-12-16.
+
+Alternatives: The time of the reply, as before. The time the photo was taken, from its metadata, which the app drops (R3).

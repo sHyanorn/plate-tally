@@ -173,7 +173,9 @@ struct AnalysisView: View {
         guard !Task.isCancelled else { return }
         switch outcome.items {
         case .success(let items):
-            onResult(photo, model.draft(items: items), outcome.call?.cost)
+            // The meal is at the time the call started, not when its reply came back, which can be the next day.
+            // A reply with items is always billed, so its call is there; the clock is only a fallback.
+            onResult(photo, model.draft(items: items, at: outcome.call?.at ?? model.now), outcome.call?.cost)
         case .failure(let problem):
             phase = .failed(problem, cost: outcome.call?.cost)
         }

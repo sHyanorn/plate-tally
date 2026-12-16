@@ -284,6 +284,26 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The photo is analysed 30 s before midnight and its reply comes after it. The meal is at the time of the call,
+    /// on the day before, and today stays empty (R11, D046).
+    func testAReplyAfterMidnightLeavesTheMealOnTheDayOfTheCall() {
+        eachAppearance(["-ui-key", "-ui-midnight", "-ui-reply", "late"], looks: ["light"]) { app, _ in
+            app.buttons["add-meal"].tap()
+            analyzePhoto(in: app)
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 60))
+            app.buttons["meal-save"].tap()
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
+            XCTAssertTrue(waitForFigure("intake", in: app, "0 kcal"))
+
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            let rows = app.buttons.matching(identifier: "history-row")
+            XCTAssertEqual(rows.count, 1)
+            XCTAssertFalse(rows.element(boundBy: 0).label.contains("Today"))
+            XCTAssertTrue(rows.element(boundBy: 0).label.contains("≈ 360 kcal"))
+        }
+    }
+
     /// A meal holds at most 20 items (R10). The form of a 21st item says why the meal refuses it and keeps what was
     /// typed.
     func testAFullMealRefusesAnItemAndTheFormSaysWhy() {

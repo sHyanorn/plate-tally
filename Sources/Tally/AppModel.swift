@@ -92,9 +92,10 @@ public final class AppModel {
 
     // MARK: Meals
 
-    /// A meal that is not saved yet. Tally draws the id and takes the time from the clock of the app; no other
-    /// module draws a random number or reads a clock.
-    public func draft(items: [FoodItem]) -> Meal { Meal(id: UUID(), at: now, items: items) }
+    /// A meal that is not saved yet, at the time given: for an analysis the time of its call, so a reply that
+    /// comes after midnight leaves the meal on the day the user asked (D046). Tally draws the id; no other module
+    /// draws a random number or reads a clock.
+    public func draft(items: [FoodItem], at time: LocalDateTime) -> Meal { Meal(id: UUID(), at: time, items: items) }
 
     public func add(_ meal: Meal) throws(Problem) {
         var next = ledger
@@ -123,7 +124,7 @@ public final class AppModel {
     /// Adds one item to the meal with the id, or to a new meal at the time of the clock when the id is nil. The
     /// meal must be of today: a target chosen before midnight is refused after it, never moved (R27, D043).
     public func add(_ item: FoodItem, toMealWithID id: UUID?) throws(Problem) {
-        guard let id else { return try add(try adding(item, to: draft(items: []))) }
+        guard let id else { return try add(try adding(item, to: draft(items: [], at: now))) }
         guard let meal = ledger.meals.first(where: { $0.id == id }) else { throw Problem(LedgerError.unknownID(id)) }
         guard meal.at.day == today else { throw Problem(MealOfAnotherDay(day: meal.at.day, today: today)) }
         try replace(try adding(item, to: meal))

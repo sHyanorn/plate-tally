@@ -210,13 +210,14 @@ private let testVector = {
         #expect(model.ledger.meals.isEmpty)
     }
 
-    @Test func aDraftHasTheTimeOfTheClockAndAFreshId() throws {
+    @Test func aDraftHasTheTimeGivenAndAFreshId() throws {
         let model = try Rig().model()
         let items = [FoodItem(name: "rice", grams: 150, kcal: 195)]
-        let first = model.draft(items: items)
-        #expect(first.at == model.now)
+        let late = try LocalDateTime("2026-11-22T23:59")
+        let first = model.draft(items: items, at: late)
+        #expect(first.at == late)
         #expect(first.items == items)
-        #expect(first.id != model.draft(items: items).id)
+        #expect(first.id != model.draft(items: items, at: late).id)
     }
 }
 
