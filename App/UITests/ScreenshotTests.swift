@@ -62,14 +62,17 @@ final class ScreenshotTests: XCTestCase {
 
     /// Today offers the ways to log a meal at once: the camera in the middle, the library and the converter on
     /// either side, or the camera below the two when one row does not fit (D048). The simulator has no camera, so
-    /// `-ui-camera` shows its button for the picture of the layout.
+    /// `-ui-camera` shows its button for the picture of the layout. In Chinese at the default size the three fit
+    /// one row, and the row is chosen only when the camera's label fits whole.
     func testTodayOffersThePhotoEntriesAtOnce() {
         let options = ["-ui-key", "-ui-profile", "-ui-seed", "-ui-camera"]
+        let chinese = ["-ui-language", "zh"]
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
-        let runs: [(options: [String], looks: [String], name: String, suffix: String)] = [
-            (options, ["light", "dark"], "day-entries", ""),
-            (options + ["-ui-language", "zh"], ["light"], "day-entries", "-zh"),
-            (options + largest, ["light"], "day-entries-ax", ""),
+        let runs: [(options: [String], looks: [String], name: String, suffix: String, oneRow: Bool)] = [
+            (options, ["light", "dark"], "day-entries", "", false),
+            (options + chinese, ["light"], "day-entries", "-zh", true),
+            (options + largest, ["light"], "day-entries-ax", "", false),
+            (options + chinese + largest, ["light"], "day-entries-ax", "-zh", false),
         ]
         for run in runs {
             eachAppearance(run.options, looks: run.looks) { app, look in
@@ -80,6 +83,9 @@ final class ScreenshotTests: XCTestCase {
                 let between = camera.frame.minX >= photos.maxX && camera.frame.maxX <= manual.minX
                 let below = camera.frame.minY >= max(photos.maxY, manual.maxY)
                 XCTAssertTrue(between || below, "camera \(camera.frame), photos \(photos), by hand \(manual)")
+                if run.oneRow {
+                    XCTAssertTrue(between, "one row expected: camera \(camera.frame), by hand \(manual)")
+                }
                 // The two quiet buttons always share a row, and in one row the camera is the widest.
                 XCTAssertEqual(photos.midY, manual.midY, accuracy: 1)
                 if between {
@@ -664,7 +670,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 10))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(app.buttons["choose-photo"].label, "相册")
-            XCTAssertEqual(app.buttons["log-by-hand"].label, "手动记")
+            XCTAssertEqual(app.buttons["log-by-hand"].label, "手动输入")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals", look + "-zh")
 
