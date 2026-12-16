@@ -519,7 +519,7 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["Male"].tap()
             snap("settings-filled", look)
 
-            app.buttons["Done"].tap()
+            app.buttons["settings-done"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
         }
@@ -536,14 +536,14 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["settings"].tap()
             let age = app.textFields["age"]
             XCTAssertTrue(age.waitForExistence(timeout: 5))
-            replaceText(of: age, with: "0")
+            replaceNumber(in: age, with: "0", in: app)
             XCTAssertFalse(hasText("The age was not saved", in: app))
             app.buttons["keyboard-done"].tap()
             XCTAssertTrue(waitForText("The age was not saved", in: app))
             snap("settings-age-refused", look)
 
             // 80 kg with the stored age of 30: 1748.75 kcal times 1.55 is 2710.56 kcal.
-            replaceText(of: app.textFields["weight"], with: "80")
+            replaceNumber(in: app.textFields["weight"], with: "80", in: app)
             let title = app.staticTexts["settings-title"]
             // A swipe on the title is only as long as the title is high, too short to close the sheet, so the
             // drag runs from the title to the foot of the screen. The first can lower the keyboard only, which
@@ -559,8 +559,8 @@ final class ScreenshotTests: XCTestCase {
 
             app.buttons["settings"].tap()
             XCTAssertTrue(title.waitForExistence(timeout: 5))
-            replaceText(of: app.textFields["weight"], with: "70")
-            app.buttons["Done"].tap()
+            replaceNumber(in: app.textFields["weight"], with: "70", in: app)
+            app.buttons["settings-done"].tap()
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
         }
@@ -730,7 +730,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["settings-title"].label, "Settings")
 
             // The day draws its own title, and it follows the switch too.
-            app.buttons["Done"].tap()
+            app.buttons["settings-done"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
         }
@@ -784,24 +784,35 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Replaces the text of a field that has some. A tap puts the caret where it lands, and the delete key
-    /// works behind the caret only. The text is right-aligned, so a tap in the middle lands before it and a
-    /// tap at the right edge lands behind it. The edge does not take the tap that gives the field its focus.
-    /// In iOS build run 49815675220 the edge tap left the caret before the text, the deletes removed nothing and
-    /// the age became "030", so the edge is tapped again while text is left, and the field must be empty before
-    /// the new text goes in.
+    /// Replaces the text of a left-aligned field, as the item form has. A tap in its middle lands behind the text,
+    /// which puts the caret there, and the delete key works behind the caret only.
     private func replaceText(of field: XCUIElement, with text: String) {
-        for (attempt, dx) in [0.5, 0.995, 0.995, 0.995].enumerated() where !(field.value as? String ?? "").isEmpty {
-            let tap = { field.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap() }
-            if attempt < 2 {
-                tap()
-            } else {
-                XCTContext.runActivity(named: "Text is left in \(field.identifier), tapping its edge once more") { _ in
-                    tap()
-                }
-            }
-            let count = (field.value as? String ?? "").count
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
+        field.tap()
+        let count = (field.value as? String ?? "").count
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
+        XCTAssertEqual(field.value as? String ?? "", "", "\(field.identifier) kept text after its deletes")
+        field.typeText(text)
+    }
+
+    /// Replaces the number in a profile field as the delete key does, one digit at a time from its end, so the
+    /// app sees each value on the way: 30, 3, blank, 0. The text is right-aligned, and where a tap puts the caret
+    /// depends on where it lands against the digits: in iOS builds 49815675220 and 49828785290 taps at the edge
+    /// left it before the number. A double tap on the last digit selects the whole number wherever it lands on
+    /// it. Typing the number less its last digit over the selection gives the first value on the way and leaves
+    /// the caret behind the text, so the deletes that follow take the rest.
+    private func replaceNumber(in field: XCUIElement, with text: String, in app: XCUIApplication) {
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let old = field.value as? String ?? ""
+        XCTAssertGreaterThan(old.count, 0, "\(field.identifier) has no number to replace")
+        // Digits at the field's 17 pt are about 10 pt wide: 6 pt in from the edge is on the last one.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -6, dy: 0))
+            .doubleTap()
+        let delete = XCUIKeyboardKey.delete.rawValue
+        field.typeText(old.count > 1 ? String(old.dropLast()) : delete)
+        XCTAssertEqual(field.value as? String ?? "", String(old.dropLast()), "\(field.identifier) after the selection")
+        if old.count > 1 {
+            field.typeText(String(repeating: delete, count: old.count - 1))
         }
         XCTAssertEqual(field.value as? String ?? "", "", "\(field.identifier) kept text after its deletes")
         field.typeText(text)

@@ -144,6 +144,8 @@ struct SettingsView: View {
                     if problem == nil { dismiss() }
                 }
                 .buttonStyle(SmallPillStyle(prominent: true))
+                // The keyboard's bar has a Done of its own, so a query by the label finds two.
+                .accessibilityIdentifier("settings-done")
             }
         }
         .background(Palette.canvas)
