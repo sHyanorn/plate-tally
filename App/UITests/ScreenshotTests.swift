@@ -539,9 +539,13 @@ final class ScreenshotTests: XCTestCase {
             // 80 kg with the stored age of 30: 1748.75 kcal times 1.55 is 2710.56 kcal.
             replaceText(of: app.textFields["weight"], with: "80")
             let title = app.staticTexts["settings-title"]
-            // The first swipe can lower the keyboard only, which ends the typing; the second closes the sheet.
+            // A swipe on the title is only as long as the title is high, too short to close the sheet, so the
+            // drag runs from the title to the foot of the screen. The first can lower the keyboard only, which
+            // ends the typing; the second closes the sheet.
+            let foot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             for _ in 0..<2 where title.exists {
-                title.swipeDown(velocity: .fast)
+                title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                    .press(forDuration: 0.1, thenDragTo: foot)
                 _ = title.waitForNonExistence(timeout: 3)
             }
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
@@ -632,8 +636,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(target.label.contains("New meal"))
             app.buttons["converter-add"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForNonExistence(timeout: 5))
-            // 1250 kJ in a new meal of the new day; lunch keeps its 391 kcal on the day before.
-            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 299 kcal"))
+            // 1250 kJ in a new meal of the new day; lunch keeps its 391 kcal on the day before. One read of the
+            // day under the closing converter took over 4 s on the runner, so the wait allows several.
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 299 kcal", timeout: 15))
         }
     }
 
