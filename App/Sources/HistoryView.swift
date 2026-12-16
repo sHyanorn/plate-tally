@@ -11,7 +11,6 @@ struct HistoryView: View {
     let open: (LocalDay) -> Void
 
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let totals = model.ledger.dayTotals()
@@ -30,23 +29,10 @@ struct HistoryView: View {
                 Button {
                     open(total.day)
                 } label: {
-                    HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            dayName(total.day, today: today, model: model, locale: locale)
-                                .textRole(.name)
-                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                            Text("\(total.mealCount) meals").textRole(.caption).foregroundStyle(Palette.ink2)
-                        }
-                        Spacer(minLength: 8)
-                        VStack(alignment: .trailing, spacing: 4) {
-                            KcalNumber(kcal: total.kcal, role: .cardNumber)
-                            Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    .frame(minHeight: 56)
-                    .cardPadding()
-                    .contentShape(.rect)
+                    HistoryRow(
+                        date: dayName(total.day, today: today, model: model, locale: locale, short: true),
+                        spoken: dayName(total.day, today: today, model: model, locale: locale),
+                        mealCount: total.mealCount, kcal: total.kcal)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("history-row")
@@ -58,5 +44,51 @@ struct HistoryView: View {
         .scrollContentBackground(.hidden)
         .background(Palette.canvas)
         .foregroundStyle(Palette.ink)
+    }
+}
+
+/// One day of the history. The date is short so that it shows whole, and wraps or shrinks before it is cut; the
+/// spoken label keeps the weekday. At accessibility text sizes the count and the energy go below it (D049).
+private struct HistoryRow: View {
+    let date: Text
+    let spoken: Text
+    let mealCount: Int
+    let kcal: Double
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let day = date.textRole(.name).lineLimit(2).minimumScaleFactor(0.6).accessibilityLabel(spoken)
+        let count = Text("\(mealCount) meals").textRole(.caption).foregroundStyle(Palette.ink2)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    day
+                    count
+                    HStack(alignment: .lastTextBaseline, spacing: 4) {
+                        KcalNumber(kcal: kcal, role: .cardNumber)
+                        Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        day
+                        count
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        KcalNumber(kcal: kcal, role: .cardNumber)
+                        Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+        .frame(minHeight: 56)
+        .cardPadding()
+        .contentShape(.rect)
     }
 }

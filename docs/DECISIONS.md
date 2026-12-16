@@ -212,6 +212,8 @@ Update 2026-12-07: "It reads the key from the keychain, adds it as the x-api-key
 
 Update 2026-12-16: "an age with a fraction counts as not set" holds for a settings file that is read. Typed in settings, a value that the profile does not take, an age with a fraction included, is not saved, and the stored value stays (D045).
 
+Update 2026-12-16: "The sign is the only mark of an estimate; no screen carries a sentence that says so." no longer holds for a past day, which says that its expenditure is estimated from the current profile. The zero exception now holds in the item form too (D049).
+
 ## D016: Tests of the app without a Mac
 
 Date: 2026-11-23
@@ -249,6 +251,8 @@ Alternatives: The system's stock list and form. Several accent colours, one for 
 Update 2026-12-07: Each app has one asset catalog, holding only its icon (M3.0): one 1024 px PNG without alpha, rendered from an SVG in App/Icons. The app's icon is its price tag, a moss card with the punched hole and two canvas bars in place of the label and the number, on the canvas colour. The measurement app's icon swaps the two colours. The colours of the screens stay in code.
 
 Update 2026-12-11: The measurement app and its icon are removed (D034).
+
+Update 2026-12-16: A meal card leads with its time and number of items and gives the names below in the second ink; at accessibility text sizes the card stacks, and the stacked intake and expenditure blocks are as high as their text (D049).
 
 ## D018: Energy converter and the factor 4.18
 
@@ -439,6 +443,8 @@ The costs. A given past day takes two taps and a scroll, where the picker took a
 Alternatives: A compact date picker without the glass beside a history button. Rows with the current expenditure, the same on every row, or with a difference, which D004 excludes. A chart. A sheet of the two photo sources.
 
 Update 2026-12-16: "Add meal opens a menu of the photo sources that grows out of the button" no longer holds: today has buttons for the camera, the photo library and the converter, and no Add meal (D048).
+
+Update 2026-12-16: A row of the history shows the date short, with the year when it is not the current one, and a past day says that its expenditure is estimated from the current profile (D049).
 
 ## D031: Measure Kimi K3.1 Pro on Moonshot AI's mainland platform (amendment 5)
 
@@ -651,3 +657,22 @@ Rationale: The review of d24b9b0 found that every photo took one more tap than n
 The costs. Three buttons need more width than two, so in English at the default size the camera takes a row of its own below the two others. The converter stays the form behind Log by hand until a form of its own is made.
 
 Alternatives: Keep the menu of D030. A camera button alone, with the library inside the camera screen. Icons without text, which the review advised against.
+
+## D049: Meal cards lead with time and count, history dates show whole, past expenditure says its source
+
+Date: 2026-12-16
+
+Decision: Four changes to the day and the history.
+
+1. A meal card on a day leads with its time and its number of items, "12:05 · 3 items", with its energy at the side as before, and then the names of its items in the second ink on at most two lines. The time and the count are never cut; the names wrap below them. At accessibility text sizes the card stacks the time and count, the energy and the names, which wrap without a limit. Stacked at those sizes, the intake and the expenditure blocks are as high as their text, no longer the height that keeps them even side by side.
+2. A row of the history shows its date short, without the weekday and with the month short, "Nov 21", and the year whenever it is not the current one, "Dec 31, 2025", in the form of the language ("2025年12月31日" in Chinese). The date wraps onto a second line or shrinks to 60% before it is cut, as the title of a day shrinks. VoiceOver reads the full date with the weekday. At accessibility text sizes the count of meals and the intake go below the date. The title of a past day keeps its full date.
+3. A past day with a profile shows, under its two blocks, "Estimated from your current profile" (按当前个人信息估算): the expenditure is not stored per day and comes from the profile as it is now (D030). Today shows no such line. Without a profile the day offers Add profile as before.
+4. The item form shows no sign ≈ before an energy of exactly 0, as the lists do (D015). Any other energy of an existing item keeps the sign until the user types in the field (R9).
+
+Two interface strings are added in both languages, drafts until the owner sets the words: "%@ · %lld items" (one item, %lld 项) and the line of item 3.
+
+Rationale: The review of d24b9b0 found that a card joined the names on one line, so lunch ended in "Bro…", and that at large text the blocks pushed breakfast off the first screen (P06). In English the history cut Wednesday, December 31, 2025 to "Wednesday, December 3…", which reads as another day and hides the year (P08, B05); the test read the spoken label, which held the year. A past day called its figure the expenditure, while it is that of the current profile, so a change of the activity level changes every past day (P09). An item of 0 kcal showed 0 kcal in a list and ≈ 0 in its form, and R9 said both (B06). The owner chose these changes on 2026-12-16 and the line of item 3 as the one sentence about an estimate beside the sign.
+
+The costs. The line of item 3 is a second mark of an estimate, against D015's rule that the sign is the only one. Cards are taller by a line when names wrap. The history row no longer shows the weekday. No UI test can see that a text is cut, so the dates are checked on the screenshots.
+
+Alternatives: Keep the names first and allow two lines. Store the expenditure of each day, which needs a profile per day that was never kept. Show no expenditure on past days. Keep the weekday in the history and wrap it.

@@ -31,6 +31,16 @@ private func editing(_ item: FoodItem = rice, grams: String? = nil, kcal: String
 
     /// A field hands back the text it shows when it gains or loses the focus. That is no input: the energy
     /// still follows the grams and stays an estimate (R9, R10).
+    /// An item of exactly 0 kcal shows 0 kcal in a list, without the sign, and so does its form (R9, D049).
+    @Test func anEnergyOfZeroIsNoEstimate() {
+        var editor = ItemEditor(editing: FoodItem(name: "water", grams: 250, kcal: 0))
+        #expect(editor.energyText == "0")
+        #expect(!editor.energyIsEstimate)
+        editor.gramsText = "500"
+        #expect(!editor.energyIsEstimate)
+        #expect(ItemEditor(editing: FoodItem(name: "tea", grams: 250, kcal: 0.4)).energyIsEstimate)
+    }
+
     @Test func theShownTextHandedBackIsNoInput() {
         var editor = editing()
         editor.typeEnergy(editor.energyText)

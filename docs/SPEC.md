@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D048).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D049).
 
 ## Purpose
 
@@ -31,7 +31,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 - R6. Validation rejects. Before parsing, a reply that begins with `<think>`, then only space, tab, LF or CR, then `</think>`, loses that block and any of those characters after it, once. Then surrounding whitespace and one surrounding code fence are removed. Nothing else is repaired, trimmed or guessed. A response that fails R5 is shown as an error with its reason code (D012, D026).
 - R7. The app never retries on its own. A new call happens only when the user asks.
 - R8. Each item keeps the kcal that the model gave for its grams. The meal's energy is the sum of its items. The app has no food table (D011).
-- R9. The kcal of an item is the model's estimate until the user types another number. The screen marks the kcal of items, meals and the day as estimates with the sign ≈; a figure of exactly 0 shows as 0 kcal without it (D015). In the form of an existing item the sign stands before the energy until the user types in it.
+- R9. The kcal of an item is the model's estimate until the user types another number. The screen marks the kcal of items, meals and the day as estimates with the sign ≈; a figure of exactly 0 shows as 0 kcal without it (D015). In the form of an existing item the sign stands before an energy other than 0 until the user types in it (D049).
 - R10. The user can rename an item, change its grams or its kcal, delete it and add one. An added item needs a name, grams and kcal. Every edit recomputes the meal locally and makes no call. A change of the grams scales the kcal of the item in proportion, and a change whose scaled kcal fall outside the bounds is refused. An edit keeps the bounds of R5, the limit of 20 items included. The form of an item that the meal refuses stays open with what was typed and says why (R26, D041).
 - R11. Saving stores the record: an id, date, time and items (name, grams, kcal). The time of a new record from a photo is the time its analysis call started (D046). The meal total is the sum of its items. The photo is not stored. No meal without items is saved: a draft without items, from an empty list or after its items were deleted, cannot be saved until an item is added (D035).
 - R12. The user can edit or delete a stored record. Totals follow. The form of an item of a stored record closes once the change is written; a change that cannot be written leaves it open with what was typed (D015, D042). The last item of a stored record goes only with the whole record (D035).
@@ -40,8 +40,8 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - R13. The profile holds height (cm), weight (kg), sex (female or male) and age (years), plus one of five activity factors. A height, weight or age typed in settings is saved when it is blank, which unsets it, or a value the profile takes: above 0, and a whole number for the age. Other text keeps the stored value and is named on the screen (R26, D045).
 - R14. Estimated daily expenditure = REE times the activity factor, with REE from the Mifflin-St Jeor equation (see Energy).
-- R15. The day view shows each meal, the day's intake and the estimated expenditure. It shows no difference between them and no target. The day view opens on today.
-- R16. Expenditure is marked as an estimate with the sign ≈.
+- R15. The day view shows each meal, with its time, its number of items and its energy first and then the names of its items, the day's intake and the estimated expenditure. It shows no difference between them and no target. The day view opens on today.
+- R16. Expenditure is marked as an estimate with the sign ≈. A past day also says that its expenditure is estimated from the current profile (D049).
 
 ### Cost and limit
 
@@ -65,7 +65,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### History
 
-- R28. A history lists each day that has a meal, newest first, with its number of meals and its intake. A day opens in the day view. The history shows no expenditure, no difference and no target.
+- R28. A history lists each day that has a meal, newest first, with its date, with the year when it is not the current one and never cut, its number of meals and its intake (D049). A day opens in the day view. The history shows no expenditure, no difference and no target.
 
 ### Dish description
 

@@ -44,6 +44,12 @@ final class ScreenshotTests: XCTestCase {
             // block stay visible to a UI test, which lists them although VoiceOver does not visit them.
             XCTAssertEqual(energy("intake", in: app).label, "Intake")
             XCTAssertEqual(energy("expenditure", in: app).label, "Expenditure")
+            // A card leads with the time and the number of items (D049).
+            let rows = app.descendants(matching: .any).matching(identifier: "meal-row")
+            XCTAssertTrue(rows.element(boundBy: 0).label.contains("2 items"))
+            XCTAssertTrue(rows.element(boundBy: 1).label.contains("3 items"))
+            XCTAssertTrue(rows.element(boundBy: 1).label.contains("Broccoli"))
+            XCTAssertFalse(app.staticTexts["expenditure-note"].exists)
             snap("day-meals", look)
         }
         // At an accessibility text size the tag and the expenditure stack.
@@ -117,6 +123,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
             XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "meal-row").count, 1)
             XCTAssertFalse(app.buttons["choose-photo"].exists)
+            // The expenditure of a past day is that of the current profile, and the day says so (D049).
+            XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
+            XCTAssertTrue(app.staticTexts["expenditure-note"].exists)
             snap("history-day", look)
 
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
@@ -132,6 +141,16 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
+        }
+        // At an accessibility text size the date of another year still shows whole (D049).
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        eachAppearance(["-ui-seed"] + largest, looks: ["light"]) { app, look in
+            app.buttons["history"].tap()
+            XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
+            let rows = app.buttons.matching(identifier: "history-row")
+            XCTAssertEqual(rows.count, 3)
+            XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
+            snap("history-ax", look)
         }
     }
 
@@ -629,12 +648,18 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertNotEqual(app.buttons["add-item"].label, "Add item")
             snap("meal-stored", look + "-zh")
         }
-        eachAppearance(["-ui-seed", "-ui-language", "zh"], looks: ["light"]) { app, look in
+        eachAppearance(["-ui-profile", "-ui-seed", "-ui-language", "zh"], looks: ["light"]) { app, look in
             app.buttons["history"].tap()
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.staticTexts["history-title"].label, "History")
-            XCTAssertEqual(app.buttons.matching(identifier: "history-row").count, 3)
+            let rows = app.buttons.matching(identifier: "history-row")
+            XCTAssertEqual(rows.count, 3)
+            XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
             snap("history", look + "-zh")
+
+            rows.element(boundBy: 1).tap()
+            XCTAssertTrue(app.staticTexts["expenditure-note"].waitForExistence(timeout: 5))
+            snap("history-day", look + "-zh")
         }
     }
 

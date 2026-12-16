@@ -119,3 +119,4 @@ Question: whether Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mai
 The review of d24b9b0 for daily use; the owner chose its changes A1, A2 with A4, and A5 on 2026-12-16.
 
 - [x] M8.1 Today offers the camera, the photo library and the converter at once (A1, D048).
+- [x] M8.2 Meal cards lead with time, count and energy; history dates show whole with the year; a past day says its expenditure comes from the current profile; no ≈ before 0 in the item form (A5, D049).

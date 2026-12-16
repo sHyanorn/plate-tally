@@ -41,8 +41,9 @@ public struct ItemEditor: Equatable, Sendable {
     /// The kcal of the field while it is in kJ, or nil in kcal and while the field holds no number.
     public var kcalEquivalent: Double? { unit == .kJ ? energyKcal : nil }
 
-    /// True while the energy is the item's own and not typed, which the screen marks as an estimate (R9).
-    public var energyIsEstimate: Bool { typedEnergy == nil && original != nil }
+    /// True while the energy is the item's own and not typed, which the screen marks as an estimate (R9). An
+    /// energy of exactly 0 carries no mark, as in every list (D015, D049).
+    public var energyIsEstimate: Bool { typedEnergy == nil && original != nil && energyKcal != 0 }
 
     /// The item the texts make, or the first thing wrong with them.
     public func item() -> Result<FoodItem, Problem> {

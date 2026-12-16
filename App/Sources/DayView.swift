@@ -250,13 +250,15 @@ struct DayView: View {
     }
 }
 
-/// "Today", or the weekday, day and month, with the year when it is not this year.
+/// "Today", or the weekday, day and month, with the year when it is not this year. The short form, for a list,
+/// leaves out the weekday and gives the month short, "Dec 31, 2025", so the date fits whole (D049).
 @MainActor
-func dayName(_ day: LocalDay, today: LocalDay, model: AppModel, locale: Locale) -> Text {
+func dayName(_ day: LocalDay, today: LocalDay, model: AppModel, locale: Locale, short: Bool = false) -> Text {
     if day == today { return Text("Today") }
     // Noon, because a clock change at midnight can skip the first hour of a day. 12:00 is always a valid time.
     let noon = model.instant(of: try! LocalDateTime(day: day, hour: 12, minute: 0))
-    let style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+    let full = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+    let style = short ? Date.FormatStyle.dateTime.day().month(.abbreviated) : full
     return Text(noon.formatted((day.year == today.year ? style : style.year()).locale(locale)))
 }
 
@@ -287,6 +289,16 @@ private struct DayContent: View {
                 .plainListRow()
             EnergyHero(intake: model.intake(on: day), expenditure: model.expenditure, addProfile: addProfile)
                 .plainListRow()
+            // Expenditure is not stored per day: a past day shows that of the current profile (D030, D049).
+            if day != today, model.expenditure != nil {
+                Text("Estimated from your current profile")
+                    .textRole(.caption)
+                    .foregroundStyle(Palette.ink2)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityIdentifier("expenditure-note")
+                    .plainListRow()
+            }
             if meals.isEmpty {
                 EmptyDay().plainListRow()
             }
@@ -347,8 +359,11 @@ private struct EnergyHero: View {
     var body: some View {
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        // Stacked, each block is as high as its text: the height that keeps two blocks side by side even would
+        // push the meals below the first screen (D049).
+        let minHeight = stacked ? 0 : innerHeight
         layout {
-            EnergyTag(label: "Intake", kcal: intake, id: "intake", minHeight: innerHeight)
+            EnergyTag(label: "Intake", kcal: intake, id: "intake", minHeight: minHeight)
             VStack(alignment: .leading) {
                 // The unit goes below the label: beside it, the two need 126 pt of the 108 the block has, and
                 // the label would shrink below the size of "Intake".
@@ -376,7 +391,7 @@ private struct EnergyHero: View {
             }
             .frame(width: stacked ? nil : sideWidth - 28)
             .frame(
-                maxWidth: stacked ? CGFloat.infinity : nil, minHeight: innerHeight, maxHeight: .infinity,
+                maxWidth: stacked ? CGFloat.infinity : nil, minHeight: minHeight, maxHeight: .infinity,
                 alignment: .leading)
             .padding(.vertical, 18)
             .padding(.horizontal, 14)
@@ -388,6 +403,8 @@ private struct EnergyHero: View {
     }
 }
 
+/// A meal leads with its time, its number of items and its energy, which tell the meals of a day apart, and
+/// then its names, on at most two lines at the usual text sizes (D049).
 private struct MealCard: View {
     let meal: Meal
     let time: String
@@ -395,17 +412,37 @@ private struct MealCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(time).textRole(.caption).foregroundStyle(Palette.ink2)
-                Text(meal.items.map(\.name).joined(separator: ", "))
-                    .textRole(.name)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                KcalNumber(kcal: meal.totalKcal, role: .cardNumber)
-                Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2).accessibilityHidden(true)
+        let header = Text("\(time) · \(meal.items.count) items").textRole(.name)
+        let names = Text(meal.items.map(\.name).joined(separator: ", "))
+            .textRole(.body)
+            .foregroundStyle(Palette.ink2)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    header
+                    HStack(alignment: .lastTextBaseline, spacing: 4) {
+                        KcalNumber(kcal: meal.totalKcal, role: .cardNumber)
+                        Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
+                            .accessibilityHidden(true)
+                    }
+                    names
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        // The time and the count take their room first; the names wrap below them.
+                        header.fixedSize()
+                        names.lineLimit(2)
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        KcalNumber(kcal: meal.totalKcal, role: .cardNumber)
+                        Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
+                            .accessibilityHidden(true)
+                    }
+                    .layoutPriority(1)
+                }
             }
         }
         .frame(minHeight: 56)
