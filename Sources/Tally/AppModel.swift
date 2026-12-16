@@ -6,6 +6,16 @@ import Foundation
 import Ledger
 import Observation
 
+/// The converter adds to a meal of today only (R27). A meal it offered before midnight is of another day after it.
+public struct MealOfAnotherDay: PlateError, Equatable {
+    public let day: LocalDay
+    public let today: LocalDay
+
+    public var what: String { "the meal is from another day" }
+    public var expected: String { "a meal of \(today)" }
+    public var saw: String { "a meal of \(day)" }
+}
+
 /// What the app holds: the meals, the call log and the settings, each in its own file (D013).
 /// Every change is written whole before the screens see it, except the call log, which is written after:
 /// the call has been paid for either way, so the count must not lose it.
@@ -110,10 +120,12 @@ public final class AppModel {
     /// The last meal of the day by time, which the converter offers as its target.
     public func latestMeal(on day: LocalDay) -> Meal? { meals(on: day).last }
 
-    /// Adds one item to the meal with the id, or to a new meal at the time of the clock when the id is nil.
+    /// Adds one item to the meal with the id, or to a new meal at the time of the clock when the id is nil. The
+    /// meal must be of today: a target chosen before midnight is refused after it, never moved (R27, D043).
     public func add(_ item: FoodItem, toMealWithID id: UUID?) throws(Problem) {
         guard let id else { return try add(try adding(item, to: draft(items: []))) }
         guard let meal = ledger.meals.first(where: { $0.id == id }) else { throw Problem(LedgerError.unknownID(id)) }
+        guard meal.at.day == today else { throw Problem(MealOfAnotherDay(day: meal.at.day, today: today)) }
         try replace(try adding(item, to: meal))
     }
 

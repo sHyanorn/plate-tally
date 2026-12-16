@@ -29,16 +29,29 @@ private final class Rig {
         transport = RecordingTransport(status: 200, body: try responseBody(text: reply))
     }
 
+    /// The instant of a clock that a test moves.
+    final class Clock {
+        var now: Date
+
+        init(_ now: Date) { self.now = now }
+    }
+
     /// A model at 2026-11-23 12:30 UTC. Call again to simulate a restart over the same files.
     func model(
         ledger: URL? = nil, calls: URL? = nil, timeZone: TimeZone = TimeZone(identifier: "UTC")!,
         at instant: Date = Date(timeIntervalSince1970: 1_795_437_000)
     ) throws -> AppModel {
+        try model(ledger: ledger, calls: calls, timeZone: timeZone, clock: Clock(instant))
+    }
+
+    func model(
+        ledger: URL? = nil, calls: URL? = nil, timeZone: TimeZone = TimeZone(identifier: "UTC")!, clock: Clock
+    ) throws -> AppModel {
         let key = key
         return try AppModel(
             ledgerFile: FileStore(url: ledger ?? ledgerURL), callFile: FileStore(url: calls ?? callURL),
             settingsFile: FileStore(url: settingsURL), send: transport.transport,
-            keyPresent: { $0 == .kimi ? key.kimiOn : key.on }, clock: { instant }, timeZone: timeZone)
+            keyPresent: { $0 == .kimi ? key.kimiOn : key.on }, clock: { clock.now }, timeZone: timeZone)
     }
 
     /// A place where no file can be written: its parent is a regular file.
@@ -416,6 +429,25 @@ private let testVector = {
         #expect(model.ledger.meals.count == 1)
         #expect(model.ledger.meals.first?.at == model.now)
         #expect(model.ledger.meals.first?.items == [bar])
+    }
+
+    /// The converter opened at 23:59 offers the meal of that day. At 00:01 the meal is of another day, and the
+    /// item is refused, not added to it and not moved to another meal (R27).
+    @Test func aMealOfAnotherDayRefusesTheItemAndWritesNothing() throws {
+        let rig = try Rig()
+        // 2026-11-23 23:59 UTC.
+        let clock = Rig.Clock(Date(timeIntervalSince1970: 1_795_478_340))
+        let model = try rig.model(clock: clock)
+        let late = try meal("2026-11-23T23:30")
+        try model.add(late)
+        #expect(model.latestMeal(on: model.today) == late)
+        let before = try Data(contentsOf: rig.ledgerURL)
+        clock.now += 120
+        let error = #expect(throws: Problem.self) { try model.add(bar, toMealWithID: late.id) }
+        #expect(error?.description == "the meal is from another day: expected a meal of 2026-11-24, saw a meal of 2026-11-23")
+        #expect(model.ledger.meals == [late])
+        #expect(try Data(contentsOf: rig.ledgerURL) == before)
+        #expect(model.latestMeal(on: model.today) == nil)
     }
 
     @Test func aFullMealOrAnUnknownIdRefusesTheItemAndWritesNothing() throws {

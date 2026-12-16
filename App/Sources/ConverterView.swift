@@ -196,6 +196,9 @@ struct ConverterView: View {
             dismiss()
         } catch {
             problem = error
+            // A meal offered before midnight is of another day after it, and the model refuses it (D043). The
+            // target becomes that of the new day, which the user sees before the next tap.
+            targetID = model.latestMeal(on: model.today)?.id
         }
     }
 }

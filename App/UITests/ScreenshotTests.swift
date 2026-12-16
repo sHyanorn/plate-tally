@@ -501,6 +501,33 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The converter opened before midnight offers the latest meal of that day. A tap after midnight is refused
+    /// with the reason, the target becomes a new meal of the new day, and the next tap adds the item there (R27).
+    func testTheConverterRefusesAMealOfTheDayBefore() {
+        eachAppearance(["-ui-seed", "-ui-midnight"], looks: ["light"]) { app, _ in
+            // The clock of the app starts 30 s before midnight when the app starts, which is before this line.
+            let midnight = Date().addingTimeInterval(30)
+            XCTAssertTrue(app.buttons["convert"].waitForExistence(timeout: 10))
+            app.buttons["convert"].tap()
+            XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
+            fill(app.textFields["converter-name"], "Muesli bar")
+            fill(app.textFields["converter-grams"], "35")
+            fill(app.textFields["converter-kj"], "1250")
+            let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
+            XCTAssertTrue(target.label.contains("12:05"))
+
+            _ = XCTWaiter().wait(
+                for: [XCTestExpectation(description: "midnight")], timeout: max(midnight.timeIntervalSinceNow, 0) + 1)
+            app.buttons["converter-add"].tap()
+            XCTAssertTrue(waitForText("The meal is from another day", in: app))
+            XCTAssertTrue(target.label.contains("New meal"))
+            app.buttons["converter-add"].tap()
+            XCTAssertTrue(app.staticTexts["converter-title"].waitForNonExistence(timeout: 5))
+            // 1250 kJ in a new meal of the new day; lunch keeps its 391 kcal on the day before.
+            XCTAssertTrue(waitForFigure("intake", in: app, "≈ 299 kcal"))
+        }
+    }
+
     /// A tap into the field that shows the conversion types nothing: the kJ stay as typed.
     func testAFocusOnTheConvertedEnergyTypesNothing() {
         eachAppearance(looks: ["light"]) { app, _ in

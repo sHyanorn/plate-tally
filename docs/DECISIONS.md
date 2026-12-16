@@ -579,3 +579,15 @@ Decision: The form of an item hands the changed meal to its screen and waits for
 Rationale: The review of d24b9b0 found that a stored meal whose write failed closed the form all the same (B02). D015 keeps the old record when a write fails, which is right, but the 300 g the user had typed went with the form, and the alert came from a screen behind a sheet that was closing. The owner chose on 2026-12-16 that the sheet closes only after a successful write.
 
 Alternatives: Keep closing the form and show the alert on the meal screen, which loses the input. Retry the write.
+
+## D043: The converter refuses a meal of another day
+
+Date: 2026-12-16
+
+Decision: The converter fixes its target meal when it opens: the latest meal of today, or a new meal. When the item is added, the model checks that the target meal is of today. A meal of another day, which a converter left open past midnight still offers, is refused with a new error of the package, in English as D015 has it: "the meal is from another day: expected a meal of 2026-11-24, saw a meal of 2026-11-23". Nothing is written. The converter then shows the problem and moves its target to the latest meal of the new day, or to a new meal when it has none, so the user sees the new target before the next tap. The item is never moved to another meal without that tap. No interface string is added.
+
+Rationale: The review of d24b9b0 found that a converter opened before midnight and used after it added the item to the meal of the day before (B03). The intake of today did not change, and R27 and D030 say that the converter adds to today. The owner chose on 2026-12-16 to refuse and show the new target rather than move the item without a word.
+
+The costs. A converter used across midnight takes one more tap.
+
+Alternatives: Add the item to the latest meal of the new day at once. Follow the clock in the menu while the converter is open, which changes the target under the user's finger.
