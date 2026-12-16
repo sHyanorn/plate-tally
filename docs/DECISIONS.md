@@ -591,3 +591,13 @@ Rationale: The review of d24b9b0 found that a converter opened before midnight a
 The costs. A converter used across midnight takes one more tap.
 
 Alternatives: Add the item to the latest meal of the new day at once. Follow the clock in the menu while the converter is open, which changes the target under the user's finger.
+
+## D044: A failed analysis at the limit offers no new call
+
+Date: 2026-12-16
+
+Decision: The screen of a failed analysis offers Try again only while a new analysis may start. When the daily limit is reached, or the key of the chosen model is missing, it keeps the reason code, the message and the billed cost of the failed call, and in place of the button shows the refusal with the texts of the day's alert: Daily limit reached and the count of calls, or No API key. No interface string is added.
+
+Rationale: The review of d24b9b0 found that with a limit of 1 a billed reply that was not JSON left Try again on the screen, and a tap on it was refused before any request left and replaced the code and "Billed $0.0035" with the refusal (B04). No call was sent and nothing was billed twice, but the screen offered a step that could only fail and lost what the user had paid for. The owner chose on 2026-12-16 to drop the button and keep the code and the cost.
+
+Alternatives: Keep the button and show the refusal below the old failure. Disable the button, which says nothing about why.

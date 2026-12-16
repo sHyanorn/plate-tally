@@ -209,9 +209,26 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
             XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
+            XCTAssertTrue(app.buttons["Try again"].exists)
             snap("analysis-failed", look)
             app.buttons["Close"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
+        }
+    }
+
+    /// At the limit a failed analysis keeps its reason code and its cost and offers no new call, which the limit
+    /// would refuse before it leaves (R19).
+    func testAFailedAnalysisAtTheLimitOffersNoNewCall() {
+        eachAppearance(["-ui-key", "-ui-reply", "invalid", "-ui-limit", "1"], looks: ["light"]) { app, look in
+            app.buttons["add-meal"].tap()
+            analyzePhoto(in: app)
+            XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["not_json"].exists)
+            XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
+            XCTAssertTrue(hasText("Daily limit reached", in: app))
+            XCTAssertTrue(app.staticTexts["1 of 1"].exists)
+            XCTAssertFalse(app.buttons["Try again"].exists)
+            snap("analysis-failed-limit", look)
         }
     }
 

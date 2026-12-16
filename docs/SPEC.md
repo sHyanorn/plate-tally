@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D043).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D044).
 
 ## Purpose
 
@@ -47,7 +47,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - R17. After each call whose response has `usage` fields the app shows its cost, computed from those fields and the price table, in the currency its provider bills: USD for Claude Sonnet 5.5, CNY for Kimi K3.1 Pro.
 - R18. The app shows cost totals per day and per month, one line per currency. Amounts in two currencies are never added.
-- R19. The daily call limit defaults to 30 and is set in settings from 1 to 100. The limit counts the calls to both models together. At the limit the app refuses a new analysis and says the limit and the count. Browsing and editing stay available.
+- R19. The daily call limit defaults to 30 and is set in settings from 1 to 100. The limit counts the calls to both models together. At the limit the app refuses a new analysis and says the limit and the count. A failed analysis at the limit keeps its reason code and cost and offers no Try again (D044). Browsing and editing stay available.
 - R20. The user chooses the model and types its API key in settings. The app stores each provider's key in the keychain, one item per provider. Without a key for the chosen model the app refuses an analysis and says that a key is missing.
 
 ### Non-functional

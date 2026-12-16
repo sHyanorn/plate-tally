@@ -111,12 +111,29 @@ struct AnalysisView: View {
             if let cost {
                 Text("Billed \(money(cost))").textRole(.caption).foregroundStyle(Palette.ink2)
             }
-            Button("Try again") {
-                phase = .running
-                attempts.start()
+            // A new call that the limit or a missing key refuses would fail before it leaves and replace the code
+            // and the cost above, so the screen says why instead of offering it (R19, R20).
+            if model.analysisRefusal == nil {
+                Button("Try again") {
+                    phase = .running
+                    attempts.start()
+                }
+                .buttonStyle(PillButtonStyle())
+                .padding(.top, 8)
+            } else {
+                // The texts of the alert that the day shows for the same refusal.
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(
+                        LocalizedStringKey(model.hasKey ? "Daily limit reached" : "No API key"),
+                        systemImage: "exclamationmark.circle")
+                    if model.hasKey {
+                        Text("\(model.callLog.count(on: model.today)) of \(model.settings.dailyCallLimit)")
+                            .foregroundStyle(Palette.ink2)
+                    }
+                }
+                .textRole(.label)
+                .padding(.top, 8)
             }
-            .buttonStyle(PillButtonStyle())
-            .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
