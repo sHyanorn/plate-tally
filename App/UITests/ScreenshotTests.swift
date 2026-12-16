@@ -530,6 +530,8 @@ final class ScreenshotTests: XCTestCase {
             fill(app.textFields["converter-kj"], "1520")
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "363.6")
             XCTAssertEqual(app.staticTexts["converter-result"].label, "= 127 kcal")
+            // The target menu is under the bar now, so the button names the meal.
+            XCTAssertTrue(app.buttons["converter-add"].label.hasPrefix("Add to Latest meal 12:05"))
             snap("converter-100g", look)
 
             // The latest meal of the seed is lunch at 12:05: 656 + 127.27 kcal.
@@ -551,6 +553,7 @@ final class ScreenshotTests: XCTestCase {
             // second the digits roll after the last key.
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "363.6")
             XCTAssertEqual(app.staticTexts["converter-result"].label, "= 127 kcal")
+            XCTAssertTrue(app.buttons["converter-add"].label.contains("新的一餐"))
             snap("converter-100g", look + "-zh")
             app.buttons["converter-add"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))

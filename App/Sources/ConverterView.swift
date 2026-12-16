@@ -88,7 +88,17 @@ struct ConverterView: View {
                     PortionTag(grams: form.gramsText, kcal: kcal, kilojoules: kilojoules)
                 }
                 Button(action: add) {
-                    Text("Add item").frame(maxWidth: .infinity)
+                    // Per 100 g the tag above the button covers the target menu while the keyboard is up, so the
+                    // button names the meal the item joins (D047).
+                    Group {
+                        if form.basis == .per100g {
+                            Text("Add to \(targetName)")
+                        } else {
+                            Text("Add item")
+                        }
+                    }
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PillButtonStyle())
                 .disabled(!isValid)

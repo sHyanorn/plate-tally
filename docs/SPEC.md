@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D046).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D047).
 
 ## Purpose
 
@@ -61,7 +61,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Energy on labels
 
-- R27. A converter turns the energy on a food label into one item, at 4.18 kJ per kcal (D018). It takes the energy of a serving and its grams, or the energy per 100 g and the grams eaten, in kJ or kcal. The item joins the latest meal of today or starts a new meal at the current time. A target meal that is no longer of today, after midnight, is refused and the target moves to today (D043). The item form also takes its energy in kJ. An item stores kcal without rounding, keeps the bounds of R5 and carries ≈ like every item (R9). A conversion makes no call.
+- R27. A converter turns the energy on a food label into one item, at 4.18 kJ per kcal (D018). It takes the energy of a serving and its grams, or the energy per 100 g and the grams eaten, in kJ or kcal. The item joins the latest meal of today or starts a new meal at the current time. A target meal that is no longer of today, after midnight, is refused and the target moves to today (D043). The target stays in sight when the item is added (D047). The item form also takes its energy in kJ. An item stores kcal without rounding, keeps the bounds of R5 and carries ≈ like every item (R9). A conversion makes no call.
 
 ### History
 

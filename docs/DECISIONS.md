@@ -625,3 +625,13 @@ Decision: The draft meal of an analysis takes the time at which its call started
 Rationale: The review of d24b9b0 found that a photo analysed at 23:59 whose reply came back at 00:01 made a meal of the next day, while its call counted on the first day (B10). R11 sets no default time of a meal; the moment the user asked for the analysis is the nearest to the meal that the app knows. The owner chose it on 2026-12-16.
 
 Alternatives: The time of the reply, as before. The time the photo was taken, from its metadata, which the app drops (R3).
+
+## D047: Per 100 g the add button of the converter names its meal
+
+Date: 2026-12-16
+
+Decision: Per 100 g the button at the bottom of the converter reads "Add to" and the target, as the target menu does: Add to Latest meal 12:05, or Add to New meal. Per serving it stays Add item, because the menu is in sight above it. The text reuses the menu's strings, so no interface string is added.
+
+Rationale: The review of d24b9b0 found that per 100 g, with the keyboard up, the bar holds the result and the button and covers the row of the target menu, so the user could not see which meal the item would join before the tap (B11). The test of D019's spacing checked the per-serving layout only. The owner chose on 2026-12-16 to name the target on the button.
+
+Alternatives: Move the target menu into the bar, which pushes the bar higher over the form. Lower the result tag, which D019 placed for the keyboard.
