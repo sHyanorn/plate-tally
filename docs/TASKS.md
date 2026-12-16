@@ -120,3 +120,4 @@ The review of d24b9b0 for daily use; the owner chose its changes A1, A2 with A4,
 
 - [x] M8.1 Today offers the camera, the photo library and the converter at once (A1, D048).
 - [x] M8.2 Meal cards lead with time, count and energy; history dates show whole with the year; no ≈ before 0 in the item form (A5, D049).
+- [x] M8.3 The draft leads with its items and a small photo, the meal total stays in sight beside the save key or the title, and the question of a delete names the meal (A4, D050).

@@ -255,6 +255,23 @@ func dayName(_ day: LocalDay, today: LocalDay, model: AppModel, locale: Locale, 
     return Text(noon.formatted((day.year == today.year ? style : style.year()).locale(locale)))
 }
 
+/// The meal a delete removes, so that two meals of a day are told apart: its day as the history names it and its
+/// time as its card gives it, its first item and its number of items, and its energy, "Today 12:05 PM · Rice,
+/// 3 items total · ≈ 391 kcal" (D050). A meal of one item gives its name alone, and a meal without items, from a
+/// file older than D035, its time and energy.
+@MainActor
+func mealSummary(_ meal: Meal, model: AppModel, locale: Locale) -> Text {
+    let time = model.instant(of: meal.at)
+        .formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    let when =
+        dayName(meal.at.day, today: model.today, model: model, locale: locale, short: true)
+        + Text(verbatim: " \(time)")
+    let energy = kcalText(meal.totalKcal)
+    guard let first = meal.items.first else { return when + Text(verbatim: " · \(energy)") }
+    if meal.items.count == 1 { return when + Text(verbatim: " · \(first.name) · \(energy)") }
+    return Text("\(when) · \(first.name), \(meal.items.count) items total · \(energy)")
+}
+
 /// One day: what was eaten, the intake and the estimated expenditure. No difference, no target (D004). A meal
 /// opens on a tap and is deleted by a swipe.
 private struct DayContent: View {
@@ -314,6 +331,8 @@ private struct DayContent: View {
         ) { meal in
             Button("Delete", role: .destructive) { delete(meal) }
             Button("Cancel", role: .cancel) {}
+        } message: { meal in
+            mealSummary(meal, model: model, locale: locale)
         }
         .problemAlert("Could not delete", $deleteProblem)
     }

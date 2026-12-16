@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D049).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D050).
 
 ## Purpose
 
@@ -33,8 +33,8 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 - R8. Each item keeps the kcal that the model gave for its grams. The meal's energy is the sum of its items. The app has no food table (D011).
 - R9. The kcal of an item is the model's estimate until the user types another number. The screen marks the kcal of items, meals and the day as estimates with the sign ≈; a figure of exactly 0 shows as 0 kcal without it (D015). In the form of an existing item the sign stands before an energy other than 0 until the user types in it (D049).
 - R10. The user can rename an item, change its grams or its kcal, delete it and add one. An added item needs a name, grams and kcal. Every edit recomputes the meal locally and makes no call. A change of the grams scales the kcal of the item in proportion, and a change whose scaled kcal fall outside the bounds is refused. An edit keeps the bounds of R5, the limit of 20 items included. The form of an item that the meal refuses stays open with what was typed and says why (R26, D041).
-- R11. Saving stores the record: an id, date, time and items (name, grams, kcal). The time of a new record from a photo is the time its analysis call started (D046). The meal total is the sum of its items. The photo is not stored. No meal without items is saved: a draft without items, from an empty list or after its items were deleted, cannot be saved until an item is added (D035).
-- R12. The user can edit or delete a stored record. Totals follow. The form of an item of a stored record closes once the change is written; a change that cannot be written leaves it open with what was typed (D015, D042). The last item of a stored record goes only with the whole record (D035).
+- R11. Save meal stores the record: an id, date, time and items (name, grams, kcal). The time of a new record from a photo is the time its analysis call started (D046). The meal total is the sum of its items. The photo is not stored. A draft lists its items first: its photo shows small and whole beside the cost of its analysis and opens whole in place on a tap, and its total stays beside the key that saves it (D050). No meal without items is saved: a draft without items, from an empty list or after its items were deleted, cannot be saved until an item is added (D035).
+- R12. The user can edit or delete a stored record. Totals follow. A stored record shows its total beside its title, which stays at the top while the items scroll (D050). A delete asks first and names the meal: its day and time, its first item and number of items, and its energy (D050). The form of an item of a stored record closes once the change is written; a change that cannot be written leaves it open with what was typed (D015, D042). The last item of a stored record goes only with the whole record (D035).
 
 ### Expenditure and day view
 

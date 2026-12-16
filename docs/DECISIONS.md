@@ -238,6 +238,8 @@ Update 2026-12-11: The update of 2026-12-04 no longer holds: the job does not st
 
 Update 2026-12-16: The choice of source has no screen of its own any more and no screenshot; today with the buttons of D048 is kept in light, dark and Chinese, and at an accessibility text size in English and Chinese (D048).
 
+Update 2026-12-16: The draft meal is also kept in Chinese and at an accessibility text size, its photo opened in light and dark, and the question of a delete from the day in light (D050).
+
 ## D017: One accent colour and the price tag
 
 Date: 2026-11-23
@@ -253,6 +255,8 @@ Update 2026-12-07: Each app has one asset catalog, holding only its icon (M3.0):
 Update 2026-12-11: The measurement app and its icon are removed (D034).
 
 Update 2026-12-16: A meal card leads with its time and number of items and gives the names below in the second ink; at accessibility text sizes the card stacks, and the stacked intake and expenditure blocks are as high as their text (D049).
+
+Update 2026-12-16: "The intake and the total are drawn as a price tag with a punched hole" holds for the total as a small tag with the hole, beside the save key of a draft or the title of a stored meal, in place of the large tag above the items (D050).
 
 ## D018: Energy converter and the factor 4.18
 
@@ -508,6 +512,8 @@ The costs. A user who wants to keep a record that a meal had no food cannot. A r
 
 Alternatives: Keep Save on and store the empty meal. Delete a saved meal with its last item, after a confirmation. Refuse an empty meal in the ledger with a new error. Discard a draft without items at Save.
 
+Update 2026-12-16: The key of a draft reads Save meal. It is off without items and says nothing, as before (D050).
+
 ## D036: An optional dish description goes with the photo
 
 Date: 2026-12-12
@@ -675,3 +681,21 @@ Rationale: The review of d24b9b0 found that a card joined the names on one line,
 The costs. Cards are taller by a line when names wrap. The history row no longer shows the weekday; the owner saw it on 2026-12-16 and kept it so. No UI test can see that a text is cut, so the dates are checked on the screenshots.
 
 Alternatives: Keep the names first and allow two lines. Keep the weekday in the history and wrap it.
+
+## D050: The draft leads with its items, the total stays in sight, and a delete names its meal
+
+Date: 2026-12-16
+
+Decision: Three changes to the meal screens.
+
+1. A draft lists its items first. Its photo is a small whole picture in the first row, beside the cost of its analysis in the words of a failed analysis, "Billed $0.0035". A tap opens the photo whole, as wide as the screen, in place; another tap closes it. The photo of 196 pt cut to fill the width and the large tag of the total go. The photo is still never stored (R11), and the cover over the draft while the app is not active stays.
+2. The total of a meal is a small moss tag with the punched hole that stays in sight however the list scrolls: in a draft at the bottom beside the save key, which reads Save meal; on a stored meal beside its title, which no longer scrolls away. At accessibility text sizes the key goes below the total and the total below the title.
+3. The question before a meal is deleted, from the swipe on the day and from the meal's own screen, names the meal under "Delete this meal?": its day as the day view and the history name it and its time as its card gives it, its first item and number of items, and its energy, "Today 12:05 PM · Rice, 3 items total · ≈ 391 kcal" or "Nov 21 7:30 PM · Noodle soup · ≈ 480 kcal". A meal of one item gives its name alone. A day of another year shows its year.
+
+Four interface strings are added, drafts from the review in both languages: Save meal (保存这餐), the spoken labels of the photo, View photo (查看照片) and Collapse photo (收起照片), and the line of the delete, "%@ · %@, %lld items total · %@" (%@ · %@ 等 %lld 项 · %@). "Analysis cost" (分析费用) is removed; "Billed %@", "Total" and "Delete this meal?" are reused.
+
+Rationale: The review of d24b9b0 found that the photo and the total stood above the items, so the sum of a long list was out of sight at its end, and that the photo of 196 pt already cut the top and bottom of the plate (P03). The draft and the item form both said Save (P02). The question of a delete said only "this meal" while it covered the date and time at the top of the screen, and nothing told two meals of a day apart (P12). The owner chose this change with A2 on 2026-12-16. The total beside the key is the figure that the key saves.
+
+The costs. The photo is small until it is tapped. The title of a meal stays at the top and takes about 60 pt from the list. An empty draft and a full meal get no line of text: the key stays off as D035 has it and the form refuses as D041 has it, by the owner's rule of no explanatory sentences, so the review's lines for them are not added.
+
+Alternatives: The photo opened in a sheet of its own. The large tag kept above the items. A delete question with the time alone.

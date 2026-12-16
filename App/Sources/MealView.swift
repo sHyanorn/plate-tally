@@ -32,35 +32,65 @@ private struct ItemRow: View {
     }
 }
 
-/// The photo of a draft, which is never stored (R11), with the cost of its analysis on it (R17).
-private struct PhotoCard: View {
+/// The photo of a draft, which is never stored (R11): small and whole in the first row beside the cost of its
+/// analysis (R17), so the items come first. A tap opens it whole in place, another closes it (D050).
+private struct PhotoRow: View {
     let photo: Photo
     let cost: Money?
 
+    @State private var open = false
+    @ScaledMetric(relativeTo: .body) private var thumbnailHeight: CGFloat = 56
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Color.clear
-            .frame(height: 196)
-            .overlay {
+        let aspect = photo.thumbnail.size.width / photo.thumbnail.size.height
+        let layout =
+            open ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
+        layout {
+            Button {
+                withAnimation(reduceMotion ? Animation.easeInOut(duration: 0.2) : .snappy) { open.toggle() }
+            } label: {
                 Image(uiImage: photo.thumbnail)
                     .resizable()
-                    .scaledToFill()
-                    .accessibilityLabel("Photo of the meal")
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: open ? nil : thumbnailHeight * aspect, height: open ? nil : thumbnailHeight)
+                    .frame(maxWidth: open ? CGFloat.infinity : nil)
+                    .clipShape(.rect(cornerRadius: open ? Metrics.cardRadius : 12))
             }
-            .clipShape(.rect(cornerRadius: Metrics.cardRadius))
-            .overlay(alignment: .bottomLeading) {
-                if let cost {
-                    HStack(spacing: 4) {
-                        Text("Analysis cost")
-                        Text(verbatim: money(cost))
-                    }
-                    .textRole(.caption)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 30)
-                    .background(Color.black.opacity(0.7), in: .capsule)
-                    .padding(12)
+            .buttonStyle(.plain)
+            .accessibilityLabel(open ? Text("Collapse photo") : Text("View photo"))
+            .accessibilityIdentifier("meal-photo")
+            if let cost {
+                Text("Billed \(money(cost))").textRole(.caption).foregroundStyle(Palette.ink2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The total of a meal as a small moss tag with its punched hole (D017), beside the save key of a draft or at the
+/// top of a stored meal, so it stays in sight whatever the list scrolls to (D050).
+private struct TotalTag: View {
+    let kcal: Double
+    /// Whether the tag takes the width it is offered, on a row of its own.
+    var fills = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            TagHole()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Total").textRole(.unit)
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    KcalNumber(kcal: kcal, role: .cardNumber)
+                    Text(verbatim: "kcal").textRole(.unit).accessibilityHidden(true)
                 }
             }
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: fills ? CGFloat.infinity : nil, minHeight: Metrics.pillHeight, alignment: .leading)
+        .foregroundStyle(Palette.onMoss)
+        .background(Palette.moss, in: .rect(cornerRadius: Metrics.inputRadius))
+        .modifier(EnergyReading(label: "Total", kcal: kcal, id: "meal-total"))
     }
 }
 
@@ -72,32 +102,24 @@ struct MealForm: View {
     let title: LocalizedStringKey
     var photo: Photo?
     var cost: Money?
+    /// A stored meal shows its total beside its title; a draft shows it beside its save key (D050).
+    var totalAtTop = false
     /// A saved meal keeps its last item: the meal goes only whole, with Delete meal or the swipe on its card in
     /// the day view, so no meal without items is stored (D035).
     var keepsLastItem = false
     let apply: @MainActor (Meal) throws(Problem) -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var target: ItemTarget?
     @State private var problem: Problem?
 
     var body: some View {
         List {
-            Text(title)
-                .textRole(.pageTitle)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("meal-title")
-                .padding(.bottom, Metrics.gap)
-                .plainListRow()
             if let photo {
-                PhotoCard(photo: photo, cost: cost)
+                PhotoRow(photo: photo, cost: cost)
                     .padding(.bottom, Metrics.gap)
                     .plainListRow()
             }
-            EnergyTag(label: "Total", kcal: meal.totalKcal, id: "meal-total", minHeight: 72)
-                .padding(.bottom, Metrics.gap)
-                .plainListRow()
             ForEach(meal.items.indices, id: \.self) { index in
                 Button {
                     target = ItemTarget(index: index)
@@ -134,6 +156,7 @@ struct MealForm: View {
         .scrollContentBackground(.hidden)
         .background(Palette.canvas)
         .foregroundStyle(Palette.ink)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
         .toolbar {
             // The picker draws its own capsules. Without this the toolbar's glass holds them, and on a saved meal
             // the delete button too, in one more capsule.
@@ -147,6 +170,29 @@ struct MealForm: View {
             ItemEditView(meal: meal, index: edited.index, onSave: apply)
         }
         .problemAlert("Could not save", $problem)
+    }
+
+    /// The title, and the total of a stored meal, stay at the top while the items scroll (D050). The canvas runs up
+    /// under the navigation bar, so no item shows above the title as it scrolls away.
+    private var header: some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Text(title)
+                .textRole(.pageTitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("meal-title")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if totalAtTop {
+                TotalTag(kcal: meal.totalKcal)
+            }
+        }
+        .padding(.horizontal, Metrics.margin)
+        .padding(.bottom, Metrics.gap)
+        .background { Palette.canvas.ignoresSafeArea(edges: .top) }
     }
 
     private var time: Binding<Date> {
@@ -212,22 +258,38 @@ struct DraftMealView: View {
                     Button("Cancel", systemImage: "xmark") { confirmingDiscard = true }
                 }
             }
-            .safeAreaBar(edge: .bottom) {
-                Button(action: save) {
-                    Text("Save").frame(maxWidth: .infinity)
+            // The total beside the key that saves it, in sight however long the list (D050). A row too narrow for
+            // both, at large text, puts the key below the total.
+            .safeAreaInset(edge: .bottom) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        TotalTag(kcal: meal.totalKcal)
+                        saveButton
+                    }
+                    VStack(spacing: 10) {
+                        TotalTag(kcal: meal.totalKcal, fills: true)
+                        saveButton
+                    }
                 }
-                .buttonStyle(PillButtonStyle())
-                // A draft without items is not a meal (D035): an empty reply, or every item deleted.
-                .disabled(meal.items.isEmpty)
-                .accessibilityIdentifier("meal-save")
                 .padding(.horizontal, Metrics.margin)
                 .padding(.vertical, 8)
+                .background(Palette.canvas)
             }
             .confirmationDialog("Discard this meal?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("Discard", role: .destructive) { onDiscard() }
                 Button("Keep editing", role: .cancel) {}
             }
             .problemAlert("Could not save", $problem)
+    }
+
+    private var saveButton: some View {
+        Button(action: save) {
+            Text("Save meal").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PillButtonStyle())
+        // A draft without items is not a meal (D035): an empty reply, or every item deleted.
+        .disabled(meal.items.isEmpty)
+        .accessibilityIdentifier("meal-save")
     }
 
     private func save() {
@@ -246,12 +308,14 @@ struct StoredMealView: View {
     let id: UUID
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @State private var confirmingDelete = false
     @State private var problem: Problem?
 
     var body: some View {
         if let meal = model.ledger.meals.first(where: { $0.id == id }) {
-            MealForm(model: model, meal: meal, title: "Meal", keepsLastItem: true) { (next: Meal) throws(Problem) in
+            MealForm(model: model, meal: meal, title: "Meal", totalAtTop: true, keepsLastItem: true) {
+                (next: Meal) throws(Problem) in
                 try model.replace(next)
             }
                 .toolbar {
@@ -263,6 +327,8 @@ struct StoredMealView: View {
                 .confirmationDialog("Delete this meal?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                     Button("Delete", role: .destructive) { delete() }
                     Button("Cancel", role: .cancel) {}
+                } message: {
+                    mealSummary(meal, model: model, locale: locale)
                 }
                 .problemAlert("Could not delete", $problem)
         }

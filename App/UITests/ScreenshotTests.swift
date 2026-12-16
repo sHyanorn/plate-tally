@@ -175,9 +175,21 @@ final class ScreenshotTests: XCTestCase {
 
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
-            XCTAssertTrue(hasText("Analysis cost", in: app))
-            XCTAssertTrue(hasText("$0.0035", in: app))
+            XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
             snap("meal-draft", look)
+
+            // The photo is small and whole beside its cost; a tap opens it to the width of the screen, another
+            // closes it (D050).
+            let photo = app.buttons["meal-photo"]
+            XCTAssertEqual(photo.label, "View photo")
+            XCTAssertLessThan(photo.frame.width, 120)
+            photo.tap()
+            XCTAssertTrue(waitForLabel(of: photo, "Collapse photo"))
+            XCTAssertTrue(waitUntil { photo.frame.width > 300 }, "open photo \(photo.frame)")
+            snap("meal-photo-open", look)
+            photo.tap()
+            XCTAssertTrue(waitForLabel(of: photo, "View photo"))
+            XCTAssertTrue(waitUntil { photo.frame.width < 120 }, "closed photo \(photo.frame)")
 
             // R10: 150 g to 300 g scales 195 kcal to 390 kcal.
             app.buttons["item-0"].tap()
@@ -207,10 +219,50 @@ final class ScreenshotTests: XCTestCase {
             snap("meal-stored", look)
             app.buttons["delete-meal"].tap()
             XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+            // The question names the meal: its day and time, its first item and count, and its energy (D050).
+            let line = text(containing: "· Rice, 2 items total · ≈ 555 kcal", in: app)
+            XCTAssertTrue(line.waitForExistence(timeout: 5))
+            XCTAssertTrue(line.label.hasPrefix("Today 12:30"), line.label)
             snap("meal-delete-confirm", look)
             app.buttons["Delete"].tap()
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("intake", in: app), "0 kcal")
+        }
+    }
+
+    /// The draft leads with its items, its total beside the key that saves it, in Chinese and at an accessibility
+    /// text size too (D050).
+    func testTheDraftInChineseAndAtLargeText() {
+        eachAppearance(["-ui-key", "-ui-language", "zh"], looks: ["light"]) { app, look in
+            analyzePhoto(in: app)
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
+            XCTAssertEqual(app.buttons["meal-save"].label, "保存这餐")
+            XCTAssertEqual(app.buttons["meal-photo"].label, "查看照片")
+            snap("meal-draft", look + "-zh")
+        }
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        eachAppearance(["-ui-key"] + largest, looks: ["light"]) { app, look in
+            analyzePhoto(in: app)
+            XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
+            XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
+            XCTAssertTrue(app.buttons["meal-save"].isHittable)
+            snap("meal-draft-ax", look)
+        }
+    }
+
+    /// The swipe on a meal of the day asks first and names the meal, so lunch is told from breakfast (D050).
+    func testDeletingAMealOfTheDayNamesIt() {
+        eachAppearance(["-ui-seed"], looks: ["light"]) { app, look in
+            let rows = app.descendants(matching: .any).matching(identifier: "meal-row")
+            XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
+            revealSwipeActions(of: rows.element(boundBy: 1))
+            XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+            app.buttons["Delete"].tap()
+            let line = text(containing: "· Rice, 3 items total · ≈ 391 kcal", in: app)
+            XCTAssertTrue(line.waitForExistence(timeout: 5))
+            XCTAssertTrue(line.label.hasPrefix("Today 12:05"), line.label)
+            snap("day-delete-confirm", look)
         }
     }
 
@@ -715,8 +767,8 @@ final class ScreenshotTests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
             XCTAssertTrue(app.buttons["delete-meal"].waitForExistence(timeout: 5))
             app.buttons["delete-meal"].tap()
-            // The dialog comes up as a sheet. The screenshot is the evidence, so a late sheet is not a failure.
-            _ = app.sheets.firstMatch.waitForExistence(timeout: 3)
+            // Breakfast: oatmeal and a banana, 160 + 105 kcal.
+            XCTAssertTrue(text(containing: "· Oatmeal 等 2 项 · ≈ 265 kcal", in: app).waitForExistence(timeout: 5))
             snap("meal-delete-confirm", look + "-zh")
         }
     }
@@ -868,6 +920,28 @@ final class ScreenshotTests: XCTestCase {
     private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// The first static text whose label holds the text.
+    private func text(containing text: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Waits until the label of the element is the text, as after a tap that changes what a button says.
+    private func waitForLabel(of element: XCUIElement, _ text: String, timeout: TimeInterval = 5) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    /// Checks the condition every quarter second until it holds, for what a query cannot wait for, such as the size
+    /// of an element at the end of its animation.
+    private func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while !condition() {
+            guard Date() < end else { return false }
+            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a quarter second")], timeout: 0.25)
+        }
+        return true
     }
 
     /// True when some element of the screen has the text in its label.

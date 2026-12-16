@@ -81,10 +81,7 @@ struct EnergyTag: View {
     var body: some View {
         VStack(alignment: .leading) {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(Palette.canvas.shadow(.inner(color: .black.opacity(0.3), radius: 1, y: 1.5)))
-                    .frame(width: 14, height: 14)
-                    .accessibilityHidden(true)
+                TagHole()
                 Text(label).textRole(.label)
                 Spacer(minLength: 4)
                 Text(verbatim: "kcal").textRole(.unit).accessibilityHidden(true)
@@ -97,6 +94,16 @@ struct EnergyTag: View {
         .foregroundStyle(Palette.onMoss)
         .background(Palette.moss, in: .rect(cornerRadius: Metrics.tagRadius))
         .modifier(EnergyReading(label: label, kcal: kcal, id: id))
+    }
+}
+
+/// The punched hole of a price tag.
+struct TagHole: View {
+    var body: some View {
+        Circle()
+            .fill(Palette.canvas.shadow(.inner(color: .black.opacity(0.3), radius: 1, y: 1.5)))
+            .frame(width: 14, height: 14)
+            .accessibilityHidden(true)
     }
 }
 
