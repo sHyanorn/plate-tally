@@ -48,7 +48,7 @@ enum UITestHarness {
         }
     }
 
-    /// The picture that the "Choose photo" button hands over instead of opening the library.
+    /// The picture that the Photos button hands over instead of opening the library.
     static var photo: UIImage? {
         guard isActive else { return nil }
         let format = UIGraphicsImageRendererFormat.default()

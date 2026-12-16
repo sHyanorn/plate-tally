@@ -210,7 +210,6 @@ struct DayView: View {
             Text("Photos").frame(maxWidth: .infinity)
         }
         .buttonStyle(PillButtonStyle(kind: .quiet))
-        .accessibilityLabel("Choose photo")
         .accessibilityIdentifier("choose-photo")
     }
 

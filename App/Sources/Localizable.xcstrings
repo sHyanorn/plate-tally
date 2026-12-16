@@ -394,23 +394,6 @@
         }
       }
     },
-    "Choose photo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose photo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从相册选择"
-          }
-        }
-      }
-    },
     "Close": {
       "extractionState": "manual",
       "localizations": {

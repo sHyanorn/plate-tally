@@ -642,7 +642,7 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key", "-ui-profile", "-ui-seed", "-ui-language", "zh"]) { app, look in
             XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 10))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
-            XCTAssertEqual(app.buttons["choose-photo"].label, "从相册选择")
+            XCTAssertEqual(app.buttons["choose-photo"].label, "相册")
             XCTAssertEqual(app.buttons["log-by-hand"].label, "手动记")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals", look + "-zh")
