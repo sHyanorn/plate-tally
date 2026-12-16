@@ -781,12 +781,23 @@ final class ScreenshotTests: XCTestCase {
     /// Replaces the text of a field that has some. A tap puts the caret where it lands, and the delete key
     /// works behind the caret only. The text is right-aligned, so a tap in the middle lands before it and a
     /// tap at the right edge lands behind it. The edge does not take the tap that gives the field its focus.
+    /// In iOS build run 49815675220 the edge tap left the caret before the text, the deletes removed nothing and
+    /// the age became "030", so the edge is tapped again while text is left, and the field must be empty before
+    /// the new text goes in.
     private func replaceText(of field: XCUIElement, with text: String) {
-        for dx in [0.5, 0.995] where !(field.value as? String ?? "").isEmpty {
-            field.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap()
+        for (attempt, dx) in [0.5, 0.995, 0.995, 0.995].enumerated() where !(field.value as? String ?? "").isEmpty {
+            let tap = { field.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).tap() }
+            if attempt < 2 {
+                tap()
+            } else {
+                XCTContext.runActivity(named: "Text is left in \(field.identifier), tapping its edge once more") { _ in
+                    tap()
+                }
+            }
             let count = (field.value as? String ?? "").count
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count))
         }
+        XCTAssertEqual(field.value as? String ?? "", "", "\(field.identifier) kept text after its deletes")
         field.typeText(text)
     }
 
