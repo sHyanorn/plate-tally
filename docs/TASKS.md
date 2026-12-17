@@ -129,7 +129,7 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 
 - [x] M9.1 Amendment 6 and D053, with the pool of large dishes, L300 and P3, registered before any call.
 - [x] M9.2 Evaluation code: dc, the run with rules 14 and 15 and the trial check, and the scoring with the guard and the decision.
-- [ ] M9.3 Trial: 11 calls of P3; records into eval/trial.
-- [ ] M9.4 Run of cells B, C and A; records into eval/raw.
-- [ ] M9.5 Score and publish; record the outcome in DECISIONS.
+- [x] M9.3 Trial: 11 calls of P3; records into eval/trial.
+- [x] M9.4 Run of cells B, C and A; records into eval/raw.
+- [x] M9.5 Score and publish; record the outcome in DECISIONS.
 - [ ] M9.6 If a variant is adopted: its prompt or dc in the app, with its own decision.

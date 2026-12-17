@@ -659,7 +659,8 @@ def read_tsv(path: Path) -> list[dict[str, str]]:
 
 
 # Read before a fixture repoints the paths: the committed results and the reference energies
-# that eval/results/per_call.tsv repeats for each dish.
+# that eval/results/per_call.tsv repeats for each dish of the sample, and
+# eval/results/per_call_large.tsv for each dish of L300 (amendment 6).
 COMMITTED = {p.name: p.read_bytes() for p in sorted(config.RESULTS_DIR.iterdir())}
 COMMITTED_MD = config.RESULTS_MD.read_bytes()
 # D, L and U of qwen3.5-4b-q4_k_m-a3 in eval/results/cells_local.tsv: 16.8 [6.0, 28.4] (D024).
@@ -669,6 +670,11 @@ REFERENCE = {
     for row in read_tsv(config.RESULTS_DIR / "per_call.tsv")
     if (row["model"], row["prompt"]) == config.SONNET_P2
 }
+REFERENCE_LARGE = {
+    row["dish_id"]: float(row["ref_kcal"])
+    for row in read_tsv(config.RESULTS_DIR / "per_call_large.tsv")
+    if (row["set"], row["model"], row["prompt"]) == ("large", config.LARGE_MODEL, "p2")
+}
 
 
 def reference_cache(monkeypatch: pytest.MonkeyPatch, cache: Path) -> None:
@@ -677,7 +683,10 @@ def reference_cache(monkeypatch: pytest.MonkeyPatch, cache: Path) -> None:
     monkeypatch.setattr(config, "EXPECTED_SHA256", {})
     monkeypatch.setattr(data, "http_get", lambda url: pytest.fail(f"no download: {url}"))
     cache.mkdir()
-    rows = "".join(f"{d},{kcal!r},1,1,1,1\n" for d, kcal in REFERENCE.items())
+    assert len(REFERENCE) == len(REFERENCE_LARGE) == config.SAMPLE_SIZE
+    assert not set(REFERENCE) & set(REFERENCE_LARGE)
+    energies = REFERENCE | REFERENCE_LARGE
+    rows = "".join(f"{d},{kcal!r},1,1,1,1\n" for d, kcal in energies.items())
     (cache / "dish_metadata_cafe1.csv").write_text(rows)
     (cache / "dish_metadata_cafe2.csv").write_text("")
 
