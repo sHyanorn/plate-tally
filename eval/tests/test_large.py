@@ -95,13 +95,15 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert config.LARGE_COST_CAP_USD == 3.50 and config.LARGE_INPUT_BOUND == 1000
     assert "1,000 input and 600 output tokens, 0.0080 USD" in text
     assert "could be above 3.50 USD" in text and "C + 900 x m is above 3.50 USD" in text
-    assert config.LARGE_REFUSAL_STATUSES == {401, 402, 403, 429}
-    assert "HTTP status 401, 402, 403 or 429" in text
+    assert config.LARGE_REFUSAL_STATUSES == {400, 401, 402, 403, 429}
+    assert "HTTP status 400, 401, 402, 403 or 429" in text
     assert config.GUARD_MAE_MARGIN_KCAL == 15 and "at most 15 kcal above P2's MAE" in text
+    assert "its MAE on L300, over the corrected totals for a dc variant, is not above P2's" in text
     assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of the 300 calls of its prompt" in text
     assert config.SIMPLER_WITHIN == 0.03 and "within 3 percentage points of it" in text
     assert "biases differ by at most 0.03" in text
     assert "an endpoint equal to 0 counts as including 0" in text
+    assert f"`eval/raw/{config.LARGE_ENDED_FILE}`" in text and "within 7 days" in text
     assert scorer.SIMPLER_FIRST == ("p3", "p2+dc", "p3+dc")
     assert "the first such variant in the order P3, P2+dc, P3+dc" in text
     assert f"`eval/trial/{config.LARGE_RUN_FILE}` and `eval/raw/{config.LARGE_RUN_FILE}`" in text
@@ -665,6 +667,7 @@ def test_a_call_without_an_http_status_counts_its_worst_case(
 @pytest.mark.parametrize(
     ("error", "status", "calls"),
     [
+        (anthropic.BadRequestError, 400, 6),  # a workspace spend limit
         (anthropic.AuthenticationError, 401, 6),
         (anthropic.APIStatusError, 402, 6),
         (anthropic.PermissionDeniedError, 403, 6),
@@ -706,10 +709,10 @@ def test_rule_3_stops_the_run_on_errors(
     assert run(FakeClient(answers()), trial=True) == 0
     monkeypatch.setattr(config, "WORKERS_PER_CELL", 1)
 
-    def server_error(kwargs: dict) -> Message:
-        raise status_error(anthropic.BadRequestError, 400)
+    def not_found(kwargs: dict) -> Message:  # a 4xx other than the refusals of rule 15
+        raise status_error(anthropic.NotFoundError, 404)
 
-    client = FakeClient(server_error)
+    client = FakeClient(not_found)
     assert run(client) == config.EXIT_STOP
     assert len(client.calls) == 20 and "rule: error_share\n" in halt_text()
 
@@ -869,7 +872,7 @@ def test_the_dry_run_needs_no_key_and_calls_nothing(
     assert "expected total for 911 calls: 2.3193 USD" in out
     assert "if every call used 1000 input and 600 output tokens: 7.2880 USD" in out
     assert "before each call 0.0080 USD is reserved" in out
-    assert "rule 15: HTTP 401, 402, 403, 429 stop the run" in out
+    assert "rule 15: HTTP 400, 401, 402, 403, 429 stop the run" in out
 
 
 # Scoring and the decision
@@ -938,21 +941,28 @@ def test_the_decision_rule(candidates: list[scorer.Candidate], adopted: str) -> 
 
 
 @pytest.mark.parametrize(
-    ("complete", "mae", "not_ok_original", "not_ok_large", "passes"),
+    ("complete", "mae", "mae_large", "not_ok_original", "not_ok_large", "passes"),
     [
-        (True, 15.0, 15, 15, True),
-        (True, -40.0, 0, 0, True),
-        (True, 15.01, 0, 0, False),
-        (True, 0.0, 16, 0, False),
-        (True, 0.0, 0, 16, False),
-        (False, 0.0, 0, 0, False),
-        (True, float("nan"), 0, 0, False),
+        (True, 15.0, 0.0, 15, 15, True),
+        (True, -40.0, -60.0, 0, 0, True),
+        (True, 15.01, -60.0, 0, 0, False),
+        (True, 0.0, 0.01, 0, 0, False),  # its MAE on L300 is above P2's
+        (True, 0.0, -60.0, 16, 0, False),
+        (True, 0.0, -60.0, 0, 16, False),
+        (False, 0.0, -60.0, 0, 0, False),
+        (True, float("nan"), -60.0, 0, 0, False),
+        (True, 0.0, float("nan"), 0, 0, False),
     ],
 )
 def test_the_guard(
-    complete: bool, mae: float, not_ok_original: int, not_ok_large: int, passes: bool
+    complete: bool,
+    mae: float,
+    mae_large: float,
+    not_ok_original: int,
+    not_ok_large: int,
+    passes: bool,
 ) -> None:
-    assert scorer.guard_passes(complete, mae, not_ok_original, not_ok_large) is passes
+    assert scorer.guard_passes(complete, mae, mae_large, not_ok_original, not_ok_large) is passes
 
 
 @pytest.mark.parametrize(("low", "high"), [(0.0, 0.2), (-0.2, 0.0), (0.0, 0.0)])
@@ -1036,6 +1046,68 @@ def test_a_run_short_of_its_records_leaves_the_decision_pending(
     section = score_large(ids)
     assert "Decision: pending, the run has not ended." in section
     assert all(r["adopted"] == "false" for r in rows_of("decision_large.tsv"))
+
+
+def test_the_owners_end_decision_lets_a_short_run_be_decided(
+    large_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Rule 14 stopped the run with B complete, C short and A not started (B 300, C 77, A 0 at
+    # full size).
+    ids, _ = large_setup
+    client = FakeClient(answers())
+    assert run(client, trial=True) == 0 and run(client) == 0
+    for path in files(config.LARGE_CELLS[1])[8:] + files(config.LARGE_CELLS[2]):
+        path.unlink()
+    section = score_large(ids)
+    assert "Decision: pending, the run has not ended." in section
+    assert all(r["adopted"] == "false" for r in rows_of("decision_large.tsv"))
+    ended = config.RAW_DIR / config.LARGE_ENDED_FILE
+    ended.write_text("2026-12-24\n")
+    section = score_large(ids)
+    assert "Decision: adopt p2+dc." in section
+    assert "The owner ended the run on 2026-12-24 (`eval/raw/amendment-6-ended.txt`)" in section
+    decision = {r["variant"]: r for r in rows_of("decision_large.tsv")}
+    assert [decision[v]["guard"] for v in ("p2+dc", "p3", "p3+dc")] == ["true", "false", "false"]
+    assert [r["variant"] for r in decision.values() if r["adopted"] == "true"] == ["p2+dc"]
+    assert "decision: adopt p2+dc" in capsys.readouterr().out
+    ended.write_text("next week\n")
+    with pytest.raises(ValueError, match="expected the UTC date"):
+        score_large(ids)
+
+
+def test_a_variant_whose_mae_on_l300_is_above_p2s_fails_the_guard(
+    large_setup: tuple[list[str], list[str]],
+) -> None:
+    # P3 is 2% high on the sample; on L300 it is 30% off in turn above and below, so its mean
+    # relative bias is about 0 and its errors are larger than P2's.
+    ids, _ = large_setup
+    shrink = answers()
+
+    def answer(kwargs: dict) -> Message:
+        image = base64.b64decode(kwargs["messages"][0]["content"][0]["source"]["data"])
+        dish_id = IMAGES[sha256(image)]
+        if "cafeteria" in kwargs["messages"][0]["content"][1]["text"]:
+            return shrink(kwargs)
+        n = int(dish_id.removeprefix("dish_"))
+        factor = 1.02 if n < 500 else (1.3 if n % 2 else 0.7)
+        return reply(factor * kcal_of(dish_id))
+
+    client = FakeClient(answer)
+    assert run(client, trial=True) == 0 and run(client) == 0
+    section = score_large(ids)
+    decision = {r["variant"]: r for r in rows_of("decision_large.tsv")}
+    variants = {(r["set"], r["variant"], r["metric"]): r for r in rows_of("variants_large.tsv")}
+    p3 = decision["p3"]
+    assert float(p3["mae_large"]) == float(variants["large", "p3", "mae"]["value"])
+    mae_p2 = float(variants["large", "p2", "mae"]["value"])
+    assert float(p3["mae_minus_p2_large"]) == pytest.approx(float(p3["mae_large"]) - mae_p2)
+    assert float(p3["mae_minus_p2_large"]) > 0 and float(p3["mae_minus_p2_original"]) < 0
+    assert float(p3["low"]) > 0 and abs(float(p3["bias_large"])) < 0.05
+    assert (p3["guard"], p3["qualifies"]) == ("false", "false")
+    assert decision["p2+dc"]["adopted"] == "true"
+    mae_cells = f"| {float(p3['mae_large']):.1f} | {float(p3['mae_minus_p2_large']):.1f} |"
+    assert any(line.startswith("| p3 | ") and mae_cells in line for line in section.splitlines())
+    assert f"p2's MAE on L300 is {mae_p2:.1f} kcal." in section
 
 
 def test_a_call_without_an_http_status_is_scored_at_its_worst_case(

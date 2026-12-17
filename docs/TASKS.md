@@ -125,7 +125,7 @@ The review of d24b9b0 for daily use; the owner chose its changes A1, A2 with A4,
 
 ## M9 Large meals
 
-Question: whether prompt P3 or a linear de-compression of the total (dc) reduces Claude Sonnet 5.5's under-estimate of dishes of at least 450 kcal without making its errors on the sample worse (amendment 6, D053).
+Question: whether prompt P3 or a linear de-compression of the total (dc) reduces Claude Sonnet 5.5's under-estimate of dishes of at least 450 kcal, with an MAE on the sample at most 15 kcal above P2's and an MAE on L300 not above P2's (amendment 6, D053).
 
 - [x] M9.1 Amendment 6 and D053, with the pool of large dishes, L300 and P3, registered before any call.
 - [x] M9.2 Evaluation code: dc, the run with rules 14 and 15 and the trial check, and the scoring with the guard and the decision.

@@ -1344,19 +1344,25 @@ class Candidate:
     """A variant other than p2, as the decision of amendment 6 sees it."""
 
     variant: str
-    guard: bool  # complete cells, MAE on the sample, and not ok on both sets
+    guard: bool  # complete cells, MAE on both sets, and not ok on both sets
     bias: float  # mean relative bias on L300
     low: float  # 95% interval of bias minus p2's, paired
     high: float
 
 
 def guard_passes(
-    complete: bool, mae_minus_p2: float, not_ok_original: int, not_ok_large: int
+    complete: bool,
+    mae_minus_p2: float,
+    mae_large_minus_p2: float,
+    not_ok_original: int,
+    not_ok_large: int,
 ) -> bool:
-    """Amendment 6, The guard, compared as computed with inclusive bounds."""
+    """Amendment 6, The guard, compared as computed with inclusive bounds. mae_minus_p2 is on the
+    sample, mae_large_minus_p2 on L300; a NaN fails."""
     return (
         complete
         and mae_minus_p2 <= config.GUARD_MAE_MARGIN_KCAL
+        and mae_large_minus_p2 <= 0
         and not_ok_original <= config.BAR_MAX_NOT_OK
         and not_ok_large <= config.BAR_MAX_NOT_OK
     )
@@ -1407,6 +1413,22 @@ def read_large_records(cell: tuple[str, str], ids: list[str]) -> dict[tuple[str,
     return records
 
 
+def read_ended() -> str | None:
+    """The UTC date in eval/raw/amendment-6-ended.txt, the owner's decision to end the run short
+    of its records, or None without the file."""
+    path = config.RAW_DIR / config.LARGE_ENDED_FILE
+    if not path.exists():
+        return None
+    text = path.read_text().strip()
+    try:
+        date = datetime.strptime(text, "%Y-%m-%d").strftime("%Y-%m-%d")
+    except ValueError:
+        date = None
+    if date != text:
+        raise ValueError(f"{path}: expected the UTC date as YYYY-MM-DD, got {text!r}")
+    return text
+
+
 def large_markdown(
     counts: dict[tuple[str, str], dict],
     fits: dict[str, Fit],
@@ -1416,6 +1438,7 @@ def large_markdown(
     outcome: str,
     costs: tuple[float, float],
     run_date: str,
+    ended_on: str | None,
 ) -> str:
     """The section of amendment 6."""
     trial_cost, run_cost = costs
@@ -1428,10 +1451,11 @@ def large_markdown(
         f"{config.LARGE_MIN_KCAL:g} kcal from both depth splits. The p2 records of the protocol "
         "are reused on the sample. dc is the linear de-compression of a total, fitted per prompt "
         "on its valid calls on the sample. The primary metric is the mean relative bias on L300. "
-        f"A variant passes the guard when its cells have {config.SAMPLE_SIZE} records each, its "
-        f"MAE on the sample is at most {config.GUARD_MAE_MARGIN_KCAL:g} kcal above p2's, with "
-        "dc cross-fitted in 10 folds there, and at most "
-        f"{config.BAR_MAX_NOT_OK} of its records are not valid on each set. It qualifies when it "
+        f"A variant passes the guard when B and its own cells (A and C for p3 and p3+dc) have "
+        f"{config.SAMPLE_SIZE} records each, its MAE on the sample is at most "
+        f"{config.GUARD_MAE_MARGIN_KCAL:g} kcal above p2's, with dc cross-fitted in 10 folds "
+        "there, its MAE on L300 is not above p2's, and at most "
+        f"{config.BAR_MAX_NOT_OK} of its calls are not valid on each set. It qualifies when it "
         "passes the guard, the 95% interval of its mean relative bias minus p2's on L300 "
         "excludes 0, and its absolute mean relative bias is smaller than p2's. The decision is "
         "the qualifying variant with the smallest absolute mean relative bias, or a simpler "
@@ -1506,20 +1530,28 @@ def large_markdown(
         "",
         "### Guard and decision",
         "",
-        "| Variant | MAE minus p2's on the sample (kcal) | Not valid on the sample "
-        "| Not valid on L300 | Guard | Mean relative bias on L300 | Minus p2's (95% interval) "
-        "| Qualifies |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Variant | MAE minus p2's on the sample (kcal) | MAE on L300 (kcal) "
+        "| Minus p2's on L300 (kcal) | Not valid on the sample | Not valid on L300 | Guard "
+        "| Mean relative bias on L300 | Minus p2's (95% interval) | Qualifies |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for d in decisions:
         out.append(
             f"| {d['variant']} | {fmt(d['mae_minus_p2_original'], 'mae')} "
+            f"| {fmt(d['mae_large'], 'mae')} | {fmt(d['mae_minus_p2_large'], 'mae')} "
             f"| {d['not_ok_original']} | {d['not_ok_large']} "
             f"| {'passes' if d['guard'] else 'fails'} "
             f"| {fmt(d['bias_large'], 'mean_relative_bias')} "
             f"| {fmt_interval(d['low'], d['high'], 'mean_relative_bias')} "
             f"| {'yes' if d['qualifies'] else 'no'} |"
         )
+    p2_mae = found["large", "p2"][0]["mae"]
+    out += ["", f"p2's MAE on L300 is {fmt(p2_mae, 'mae')} kcal."]
+    if ended_on is not None:
+        out += [
+            "",
+            f"The owner ended the run on {ended_on} (`eval/raw/{config.LARGE_ENDED_FILE}`).",
+        ]
     out += ["", f"Decision: {outcome}.", "", f"Run date {run_date}.", ""]
     return "\n".join(out)
 
@@ -1599,8 +1631,10 @@ def score_large(
     def complete(*cells: tuple[str, str]) -> bool:
         return all(not counts[c]["partial"] for c in cells)
 
-    ended = complete(*config.LARGE_CELLS)
+    ended_on = read_ended()
+    ended = complete(*config.LARGE_CELLS) or ended_on is not None
     p2_mae = found["original", "p2"][0]["mae"]
+    p2_mae_large = found["large", "p2"][0]["mae"]
     p2_bias = found["large", "p2"][0]["mean_relative_bias"]
     decisions, candidates = [], []
     for variant in VARIANTS[1:]:
@@ -1613,11 +1647,13 @@ def score_large(
             and d["metric"] == "mean_relative_bias"
         )
         mae_minus_p2 = found["original", variant][0]["mae"] - p2_mae
+        mae_large = found["large", variant][0]["mae"]
         candidate = Candidate(
             variant,
             guard_passes(
                 complete(("large", "p2"), ("original", prompt), ("large", prompt)),
                 mae_minus_p2,
+                mae_large - p2_mae_large,
                 not_ok(("original", prompt)),
                 not_ok(("large", prompt)),
             ),
@@ -1630,6 +1666,8 @@ def score_large(
             {
                 "variant": variant,
                 "mae_minus_p2_original": mae_minus_p2,
+                "mae_large": mae_large,
+                "mae_minus_p2_large": mae_large - p2_mae_large,
                 "not_ok_original": not_ok(("original", prompt)),
                 "not_ok_large": not_ok(("large", prompt)),
                 "guard": candidate.guard,
@@ -1639,8 +1677,8 @@ def score_large(
                 "qualifies": qualifies(candidate, p2_bias),
             }
         )
-    # The decision is applied once the run has ended. The owner's decision to end it after a
-    # stop is not in the records, so a run with a cell short of 300 records stays pending.
+    # The decision is applied once the run has ended: its three cells are complete, or the owner
+    # ended it after a stop or a pause, as eval/raw/amendment-6-ended.txt records.
     adopted = choose(candidates, p2_bias) if ended else "pending"
     outcome = {"pending": "pending, the run has not ended", "p2": "none qualifies, p2 stays"}
     outcome_text = outcome.get(adopted, f"adopt {adopted}")
@@ -1693,7 +1731,7 @@ def score_large(
         f"cost {costs[0] + costs[1]:.4f} USD; decision: {outcome_text}"
     )
     return large_markdown(
-        counts, fits, found, diffs, decisions, outcome_text, costs, info["utc"][:10]
+        counts, fits, found, diffs, decisions, outcome_text, costs, info["utc"][:10], ended_on
     )
 
 

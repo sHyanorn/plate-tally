@@ -269,6 +269,9 @@ LARGE_ROOT = "amendment-6"  # in RAW_DIR and TRIAL_DIR: <set>/<prompt>/<dish>.js
 LARGE_CELLS = (("large", "p2"), ("large", "p3"), ("original", "p3"))
 LARGE_TRIAL_CELL = ("large", "p3")
 LARGE_RUN_FILE = "run-amendment-6.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
+# In RAW_DIR, outside the hashed files: the UTC date on which the owner ended the run short of its
+# records, after a stop or a pause (The decision).
+LARGE_ENDED_FILE = "amendment-6-ended.txt"
 LARGE_BASE_URL = "https://api.anthropic.com"
 LARGE_PRICES_READ = "2026-11-22"  # PRICES of LARGE_MODEL, as the app's Pricing.swift has them
 # Rule 14: the records of the amendment, trial and run, may cost at most this. Before a call, its
@@ -276,8 +279,9 @@ LARGE_PRICES_READ = "2026-11-22"  # PRICES of LARGE_MODEL, as the app's Pricing.
 # has had, and MAX_TOKENS output tokens. A call that ended without an HTTP status costs that.
 LARGE_COST_CAP_USD = 3.50
 LARGE_INPUT_BOUND = 1000
-# Rule 15: statuses by which the API refuses the key, the account or its limits, not the dish.
-LARGE_REFUSAL_STATUSES = frozenset({401, 402, 403, 429})
+# Rule 15: statuses by which the API refuses the key, the account or its limits, not the dish. A
+# workspace's spend limit returns 400, a usage tier's cap and rate limits 429.
+LARGE_REFUSAL_STATUSES = frozenset({400, 401, 402, 403, 429})
 GUARD_MAE_MARGIN_KCAL = 15.0  # a variant's MAE on the sample at most this above p2's
 SIMPLER_WITHIN = 0.03  # 3 percentage points of absolute mean relative bias
 AMENDMENT_HEADINGS["amendment-6"] = "## Amendment 6:"
