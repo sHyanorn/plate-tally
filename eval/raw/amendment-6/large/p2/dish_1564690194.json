@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564690194",
+  "elapsed_s": 2.639,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "be057aae7123253e35c4ffd7c683e9195752a2ca1a76b08403950f74b7d18dc6",
+  "image_width": 640,
+  "model": "claude-sonnet-5-5",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "be057aae7123253e35c4ffd7c683e9195752a2ca1a76b08403950f74b7d18dc6",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Spanish-style orange rice\", \"grams\": 110, \"kcal\": 160}, {\"name\": \"Seasoned meat patty/slices\", \"grams\": 70, \"kcal\": 160}, {\"name\": \"Green beans (seasoned)\", \"grams\": 90, \"kcal\": 60}, {\"name\": \"Chickpeas\", \"grams\": 60, \"kcal\": 100}, {\"name\": \"Arugula leaves\", \"grams\": 25, \"kcal\": 6}, {\"name\": \"Braised dark greens/mushroom mixture\", \"grams\": 60, \"kcal\": 70}, {\"name\": \"Yogurt sauce\", \"grams\": 15, \"kcal\": 12}, {\"name\": \"Cherry tomato piece\", \"grams\": 10, \"kcal\": 2}, {\"name\": \"Microgreens garnish\", \"grams\": 3, \"kcal\": 1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011Ci7254shN7vpt1HvW7wHY",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 566,
+      "output_tokens": 291,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-17T08:56:24+00:00"
+}

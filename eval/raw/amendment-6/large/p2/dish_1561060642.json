@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561060642",
+  "elapsed_s": 2.971,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "fe9794cc47266313cff818b549b44f2b48db4d8999cac119d3369e5a9e2ea643",
+  "image_width": 640,
+  "model": "claude-sonnet-5-5",
+  "prompt_id": "p2",
+  "prompt_sha256": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+  "request": {
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "fe9794cc47266313cff818b549b44f2b48db4d8999cac119d3369e5a9e2ea643",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food from a cafeteria.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Pineapple chunks\", \"grams\": 90, \"kcal\": 45}, {\"name\": \"Brussels sprouts (roasted)\", \"grams\": 80, \"kcal\": 50}, {\"name\": \"Bok choy / steamed cabbage leaves\", \"grams\": 60, \"kcal\": 10}, {\"name\": \"Asparagus spears\", \"grams\": 25, \"kcal\": 6}, {\"name\": \"Penne pasta with beef in sauce\", \"grams\": 130, \"kcal\": 230}, {\"name\": \"Baked fish fillet with herb topping\", \"grams\": 90, \"kcal\": 170}, {\"name\": \"Cheese enchilada / baked cheese pasta with tomato sauce\", \"grams\": 120, \"kcal\": 230}, {\"name\": \"Tofu cubes salad with slaw\", \"grams\": 85, \"kcal\": 110}, {\"name\": \"Lemon slice\", \"grams\": 15, \"kcal\": 4}, {\"name\": \"Green bean\", \"grams\": 10, \"kcal\": 3}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011Ci71zhbudELPWPWQdCWsz",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 566,
+      "output_tokens": 345,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-17T08:55:24+00:00"
+}

@@ -264,3 +264,105 @@ On the dishes valid in both cells. Not part of the bar.
 | kimi-k3.1-pro minus claude-sonnet-5-5 (p2) | Within 30% | -6.2% | [-13.2%, 0.8%] | not distinguished |
 
 Run date 2026-12-07, sample size 300.
+
+## Amendment 6: large meals
+
+The cells of [amendment 6](evaluation-amendments.md): `claude-sonnet-5-5` with p3 on the sample (A), and with p2 (B) and p3 (C) on L300, 300 dishes of at least 450 kcal from both depth splits. The p2 records of the protocol are reused on the sample. dc is the linear de-compression of a total, fitted per prompt on its valid calls on the sample. The primary metric is the mean relative bias on L300. A variant passes the guard when B and its own cells (A and C for p3 and p3+dc) have 300 records each, its MAE on the sample is at most 15 kcal above p2's, with dc cross-fitted in 10 folds there, its MAE on L300 is not above p2's, and at most 15 of its calls are not valid on each set. It qualifies when it passes the guard, the 95% interval of its mean relative bias minus p2's on L300 excludes 0, and its absolute mean relative bias is smaller than p2's. The decision is the qualifying variant with the smallest absolute mean relative bias, or a simpler qualifying one within 3 percentage points of it (simplest first: p3, p2+dc, p3+dc); with none, p2 stays. Intervals are 95% percentile intervals of 10,000 paired resamples.
+
+### Calls and cost
+
+| Set | Prompt | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted | Input tokens | Output tokens | Cost (USD) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| the sample | p2 | 300 | 300 | 295 | 5 | 0 | 0 | 0 | 169800 | 36295 | 0.7026 |
+| L300 | p2 | 300 | 300 | 298 | 2 | 0 | 0 | 0 | 169800 | 53149 | 0.8711 |
+| L300 | p3 | 300 | 300 | 292 | 8 | 0 | 0 | 0 | 183900 | 54261 | 0.9104 |
+| the sample | p3 | 300 | 300 | 292 | 8 | 0 | 0 | 0 | 183900 | 39127 | 0.7591 |
+
+p2 on the sample is the protocol's cell. Rule 14 counted 0.0265 USD for the trial and 2.5406 USD for the run, 2.5671 USD of the cap of 3.50 USD.
+
+### Linear de-compression
+
+OLS of predicted on reference kcal over the valid calls on the sample. A total above the crossing a / (1 - b) becomes (total - a) / b; one at or below it stays.
+
+| Prompt | a (kcal) | b | Crossing (kcal) |
+|---|---|---|---|
+| p2 | 81.3 | 0.703 | 273.5 |
+| p3 | 101.4 | 0.739 | 389.1 |
+
+### Metrics on L300
+
+| Variant | Mean relative bias | MAE (kcal) | Median relative error | Under-estimated | Within 20% | Within 30% |
+|---|---|---|---|---|---|---|
+| p2 | -13.2% [-17.2%, -9.1%] | 195.2 [178.7, 212.3] | -18.9% [-23.1%, -16.1%] | 70.1% [64.9%, 75.3%] | 36.6% [31.1%, 42.0%] | 52.0% [46.3%, 57.7%] |
+| p2+dc | 4.1% [-6.1%, 16.0%] | 218.6 [194.3, 252.6] | -5.5% [-14.2%, 6.5%] | 54.0% [43.8%, 65.1%] | 32.6% [27.8%, 40.7%] | 51.3% [44.3%, 56.6%] |
+| p3 | -5.0% [-9.1%, -0.8%] | 178.9 [162.4, 196.1] | -10.3% [-14.8%, -6.1%] | 61.3% [55.6%, 66.9%] | 40.1% [34.5%, 45.8%] | 57.5% [51.9%, 63.3%] |
+| p3+dc | 6.0% [-3.3%, 17.4%] | 208.8 [182.5, 244.5] | -0.7% [-10.2%, 9.6%] | 51.7% [41.2%, 62.0%] | 34.9% [28.3%, 41.9%] | 53.4% [46.3%, 60.3%] |
+
+Differences from p2 on L300, paired:
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| p2+dc minus p2 | Mean relative bias | 17.3% | [8.7%, 28.1%] | positive |
+| p2+dc minus p2 | MAE (kcal) | 23.4 | [6.4, 54.4] | positive |
+| p2+dc minus p2 | Median relative error | 13.4% | [5.9%, 24.1%] | positive |
+| p2+dc minus p2 | Under-estimated | -16.1% | [-26.0%, -6.4%] | negative |
+| p2+dc minus p2 | Within 20% | -4.0% | [-9.8%, 3.7%] | not distinguished |
+| p2+dc minus p2 | Within 30% | -0.7% | [-7.4%, 4.0%] | not distinguished |
+| p3 minus p2 | Mean relative bias | 8.2% | [7.0%, 9.4%] | positive |
+| p3 minus p2 | MAE (kcal) | -16.3 | [-23.7, -9.0] | negative |
+| p3 minus p2 | Median relative error | 8.6% | [6.2%, 11.2%] | positive |
+| p3 minus p2 | Under-estimated | -8.8% | [-12.6%, -5.3%] | negative |
+| p3 minus p2 | Within 20% | 3.5% | [-1.2%, 8.4%] | not distinguished |
+| p3 minus p2 | Within 30% | 5.5% | [0.8%, 10.2%] | positive |
+| p3+dc minus p2 | Mean relative bias | 19.3% | [11.3%, 29.4%] | positive |
+| p3+dc minus p2 | MAE (kcal) | 13.6 | [-8.0, 46.7] | not distinguished |
+| p3+dc minus p2 | Median relative error | 18.2% | [9.8%, 27.9%] | positive |
+| p3+dc minus p2 | Under-estimated | -18.4% | [-28.6%, -9.2%] | negative |
+| p3+dc minus p2 | Within 20% | -1.6% | [-9.4%, 5.3%] | not distinguished |
+| p3+dc minus p2 | Within 30% | 1.4% | [-6.2%, 7.8%] | not distinguished |
+
+### Metrics on the sample
+
+| Variant | Mean relative bias | MAE (kcal) | Median relative error | Under-estimated | Within 20% | Within 30% |
+|---|---|---|---|---|---|---|
+| p2 | 15.7% [9.0%, 22.8%] | 92.3 [82.0, 103.1] | 10.4% [1.5%, 16.5%] | 40.3% [34.7%, 45.9%] | 33.5% [27.8%, 39.3%] | 50.2% [44.1%, 56.3%] |
+| p2+dc | 24.0% [16.7%, 31.6%] | 104.3 [91.5, 117.5] | 14.4% [5.7%, 22.0%] | 36.9% [31.4%, 42.6%] | 33.1% [27.4%, 38.9%] | 47.1% [40.9%, 53.2%] |
+| p3 | 30.6% [22.7%, 38.7%] | 101.3 [90.6, 112.6] | 24.9% [13.1%, 30.6%] | 34.2% [28.9%, 39.7%] | 28.2% [22.7%, 33.9%] | 42.4% [36.3%, 48.4%] |
+| p3+dc | 34.7% [26.6%, 43.1%] | 111.2 [98.6, 124.1] | 26.6% [14.7%, 34.4%] | 30.5% [25.3%, 35.8%] | 28.6% [23.2%, 34.3%] | 40.0% [34.1%, 46.1%] |
+
+Differences from p2 on the sample, paired:
+
+| Comparison | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|
+| p2+dc minus p2 | Mean relative bias | 8.3% | [6.9%, 9.8%] | positive |
+| p2+dc minus p2 | MAE (kcal) | 12.0 | [5.9, 18.4] | positive |
+| p2+dc minus p2 | Median relative error | 4.1% | [1.9%, 9.0%] | positive |
+| p2+dc minus p2 | Under-estimated | -3.4% | [-5.5%, -1.4%] | negative |
+| p2+dc minus p2 | Within 20% | -0.4% | [-4.0%, 3.3%] | not distinguished |
+| p2+dc minus p2 | Within 30% | -3.1% | [-6.0%, -0.4%] | negative |
+| p3 minus p2 | Mean relative bias | 14.8% | [11.9%, 18.0%] | positive |
+| p3 minus p2 | MAE (kcal) | 9.1 | [3.0, 15.2] | positive |
+| p3 minus p2 | Median relative error | 14.5% | [8.5%, 19.2%] | positive |
+| p3 minus p2 | Under-estimated | -6.1% | [-9.5%, -2.8%] | negative |
+| p3 minus p2 | Within 20% | -5.2% | [-11.3%, 0.7%] | not distinguished |
+| p3 minus p2 | Within 30% | -7.8% | [-13.5%, -2.4%] | negative |
+| p3+dc minus p2 | Mean relative bias | 19.0% | [15.8%, 22.3%] | positive |
+| p3+dc minus p2 | MAE (kcal) | 19.0 | [10.9, 27.1] | positive |
+| p3+dc minus p2 | Median relative error | 16.2% | [10.2%, 22.3%] | positive |
+| p3+dc minus p2 | Under-estimated | -9.9% | [-13.6%, -6.3%] | negative |
+| p3+dc minus p2 | Within 20% | -4.8% | [-11.0%, 1.2%] | not distinguished |
+| p3+dc minus p2 | Within 30% | -10.2% | [-16.2%, -4.3%] | negative |
+
+### Guard and decision
+
+| Variant | MAE minus p2's on the sample (kcal) | MAE on L300 (kcal) | Minus p2's on L300 (kcal) | Not valid on the sample | Not valid on L300 | Guard | Mean relative bias on L300 | Minus p2's (95% interval) | Qualifies |
+|---|---|---|---|---|---|---|---|---|---|
+| p2+dc | 12.0 | 218.6 | 23.4 | 5 | 2 | fails | 4.1% | [8.7%, 28.1%] | no |
+| p3 | 9.1 | 178.9 | -16.3 | 8 | 8 | passes | -5.0% | [7.0%, 9.4%] | yes |
+| p3+dc | 19.0 | 208.8 | 13.6 | 8 | 8 | fails | 6.0% | [11.3%, 29.4%] | no |
+
+p2's MAE on L300 is 195.2 kcal.
+
+Decision: adopt p3.
+
+Run date 2026-12-17.

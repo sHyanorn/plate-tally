@@ -1,0 +1,35 @@
+{
+  "base_url": "https://api.anthropic.com",
+  "cost_cap_usd": 3.5,
+  "input_bound_tokens": 1000,
+  "prices_read_utc": "2026-12-17T06:57:29Z",
+  "prices_registered": "2026-11-22",
+  "prices_usd_per_million_tokens": [
+    2.0,
+    10.0
+  ],
+  "request": {
+    "max_tokens": 600,
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "sha256": {
+    "evaluation-amendments.md#amendment-3": "2c96c4347dd9c400bd9f9ccd7cc415870d7b2934503b5b72f79a8fc5125912c0",
+    "evaluation-amendments.md#amendment-6": "06b59765a6abc563268115627d5ade5da75a6c60e9bceb2c579f143de7416109",
+    "evaluation-protocol.md": "16f54087088df19c0365272006c1efa8cf1bec6affd363e48a7478b1d32f91fb",
+    "large_pool_ids.txt": "c7e0ce53bdc966015b4b199e2f99d93d01c4a6a581d5c440805513196014b4e2",
+    "large_pool_images.tsv": "752dfc84e756489c680593fa738b7b3e41f5f43f5567a6abe2fb36f996834cf4",
+    "large_sample_ids.txt": "4d2012fc800dcc5f3802b6da24e276fd467a6506328cbb133f1764e76825c623",
+    "p2.txt": "ee8c04c67631bf377987f2821833d3f270523707010f804be3eba4216b9f2288",
+    "p3.txt": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+    "pool_ids.txt": "6f7ef81c7225b514da6e4652e2d1584d83111cc84091591b43854541bd56487e",
+    "sample_ids.txt": "2490c6a5904e9244ea5d727e791b91a85c56d8c1eccd25a4ef50a3ef7e7ee15e"
+  },
+  "timeout_s": 120.0,
+  "trial": true,
+  "utc": "2026-12-17T08:54:09+00:00",
+  "workers_per_cell": 1
+}

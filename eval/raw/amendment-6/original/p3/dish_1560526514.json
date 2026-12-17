@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560526514",
+  "elapsed_s": 1.741,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "825e9ca7c7a3358626703cf316e8e9f10636c1f850e1546c1ce0a629c8e1b9e2",
+  "image_width": 640,
+  "model": "claude-sonnet-5-5",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "825e9ca7c7a3358626703cf316e8e9f10636c1f850e1546c1ce0a629c8e1b9e2",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Baby spinach leaves with dressing\", \"grams\": 45, \"kcal\": 45}, {\"name\": \"Mixed greens (red leaf lettuce, spring mix) with dressing\", \"grams\": 55, \"kcal\": 55}, {\"name\": \"Fresh strawberries\", \"grams\": 40, \"kcal\": 13}, {\"name\": \"Pineapple chunks\", \"grams\": 85, \"kcal\": 42}, {\"name\": \"Roasted potatoes\", \"grams\": 120, \"kcal\": 170}, {\"name\": \"Blackberries and blueberries\", \"grams\": 12, \"kcal\": 6}, {\"name\": \"Shredded carrot\", \"grams\": 5, \"kcal\": 2}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011Ci72LN2FCJ2GSKFUygyUx",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 613,
+      "output_tokens": 241,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-17T08:59:51+00:00"
+}

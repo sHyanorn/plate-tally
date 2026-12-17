@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563221640",
+  "elapsed_s": 1.76,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "914cb4b2082b8d90395054622481d9b90177db63095bd57599e8c9a32f85af44",
+  "image_width": 640,
+  "model": "claude-sonnet-5-5",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "914cb4b2082b8d90395054622481d9b90177db63095bd57599e8c9a32f85af44",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Mixed green salad with carrot and dressing\", \"grams\": 70, \"kcal\": 60}, {\"name\": \"Fresh spinach leaves\", \"grams\": 55, \"kcal\": 20}, {\"name\": \"Steamed broccoli\", \"grams\": 60, \"kcal\": 25}, {\"name\": \"Pepperoni pizza-style chicken with melted cheese and tomato sauce\", \"grams\": 90, \"kcal\": 200}, {\"name\": \"Breaded baked chicken with herbs\", \"grams\": 80, \"kcal\": 190}, {\"name\": \"Roasted butternut squash cubes\", \"grams\": 70, \"kcal\": 70}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011Ci72C3NMZfytX4pfxr1Rv",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 613,
+      "output_tokens": 225,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-17T08:57:58+00:00"
+}
