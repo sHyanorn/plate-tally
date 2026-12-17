@@ -33,12 +33,13 @@ class Prompt:
     sha256: str
 
 
+def read_prompt(prompt_id: str) -> Prompt:
+    raw = (config.PROMPTS_DIR / f"{prompt_id}.txt").read_bytes()
+    return Prompt(prompt_id, raw.decode().strip(), sha256(raw))
+
+
 def load_prompts() -> dict[str, Prompt]:
-    prompts = {}
-    for prompt_id in config.PROMPTS:
-        raw = (config.PROMPTS_DIR / f"{prompt_id}.txt").read_bytes()
-        prompts[prompt_id] = Prompt(prompt_id, raw.decode().strip(), sha256(raw))
-    return prompts
+    return {prompt_id: read_prompt(prompt_id) for prompt_id in config.PROMPTS}
 
 
 def estimate_tokens(prompt: Prompt) -> tuple[int, int]:

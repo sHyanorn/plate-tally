@@ -76,7 +76,7 @@ def parse_p2(obj: dict) -> float:
     return total
 
 
-PARSERS = {"p1": parse_p1, "p2": parse_p2}
+PARSERS = {"p1": parse_p1, "p2": parse_p2, "p3": parse_p2}  # p3: amendment 6, the reply of p2
 
 
 def parse_prediction(prompt_id: str, text: str) -> float:

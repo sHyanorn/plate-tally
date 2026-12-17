@@ -211,6 +211,9 @@ def test_expected_hashes_are_the_registered_ones() -> None:
         "dish_metadata_cafe2.csv": (
             "ef9f800d7b9c2e7e9a9e7cda5cbb4cfe51c760a8c1af4c05786ccf051bf5d77d"
         ),
+        "depth_train_ids.txt": (  # amendment 6
+            "d9702b71ade32b012fcb272f1f58b1d19178acd4536eccc651857760eab4bc30"
+        ),
     }
 
 

@@ -489,3 +489,163 @@ uv run --project eval python -m plate_eval score
 ```
 
 `run-kimi` needs a key of the mainland platform in a file outside the repository. It is added with the code of this amendment.
+
+## Amendment 6: large meals, prompt P3 and a linear de-compression of the total
+
+Registered: 2026-12-17 (UTC). The owner approved its cap of 3.50 USD; the calls go from his PC.
+
+### What had been seen
+
+The results of the four registered cells and of the cells of amendments 1, 3 and 5 had been seen, with the per-call table `eval/results/per_call.tsv`. On the 295 valid calls of `claude-sonnet-5-5` with P2, an ordinary least squares fit of the predicted on the reference total gives predicted = 81.3 + 0.703 x reference (kcal): the model pulls totals toward the middle. Its signed mean error is +2.6 kcal over all valid calls, but it depends on the size of the dish. On the 250 valid dishes under 450 kcal the mean error is +27.3 kcal and the mean relative bias +23.2% (over those of at least 50 kcal). On the 26 from 450 to under 600 kcal they are -67.1 kcal and -13.0%, and 19 of the 26 are under-estimated. On the 19 of 600 kcal and more they are -226.9 kcal and -28.1%, and 17 of the 19 are under-estimated. The owner finds the app's totals of his own meals too low, and his meals are mostly of the large kind. While this amendment was written, after its guard margin of 15 kcal had been set, the de-compression below was computed for P2 on the committed records: cross-fitted on the sample, its MAE is 104.3 kcal, 12.0 kcal above P2's 92.3 kcal, and on the 45 valid sample dishes of at least 450 kcal its mean relative bias is -4.1%, against -19.4% for P2. The pool and L300 below were built from the dataset's public files without a model call. No reply to P3 and no reply to an image of the pool below had been produced.
+
+### Question
+
+On dishes of at least 450 kcal, does a prompt without "from a cafeteria" and with two sentences on portions and added fats (P3), or a linear de-compression of the total (dc), or both, reduce the under-estimate of Claude Sonnet 5.5 with P2, without making its errors on the sample worse? Four variants are compared on a new sample of large dishes, L300: P2, P2 with dc (P2+dc), P3 and P3 with dc (P3+dc). The decision below says which variant, if any, is adopted. Its use in the app is a later task with its own entry in `docs/DECISIONS.md`.
+
+### L300
+
+Pool: the dishes of `dish_ids/splits/depth_train_ids.txt` and `dish_ids/splits/depth_test_ids.txt` that have a total energy (`total_calories`, read from the two metadata files as the protocol reads them) of at least 450 kcal, are not in `eval/sample_ids.txt`, and have an overhead image `imagery/realsense_overhead/<dish_id>/rgb.png` that answers a HEAD request with status 200 and downloads as a PNG. `depth_train_ids.txt` is pinned by SHA-256 `d9702b71ade32b012fcb272f1f58b1d19178acd4536eccc651857760eab4bc30`; the other three reference files keep the protocol's SHA-256, and the pool builder and the scorer refuse other bytes.
+
+Built on 2026-12-17 at 05:51 UTC with `python -m plate_eval build-large-pool`: the two splits list 3,265 dishes (2,758 and 507, none in both), each with a total energy. 552 have at least 450 kcal and 47 of them are in the sample. All 505 others are in the pool, and `eval/large_pool_excluded.tsv` has only its header. 470 come from the train split and 35 from the test split, and all have their total energy in the Cafe 1 file. Each image was downloaded: all 505 are PNG, 640 x 480, and their SHA-256 are in `eval/large_pool_images.tsv` (SHA-256 `752dfc84e756489c680593fa738b7b3e41f5f43f5567a6abe2fb36f996834cf4`). `eval/large_pool_ids.txt` lists the pool (SHA-256 `c7e0ce53bdc966015b4b199e2f99d93d01c4a6a581d5c440805513196014b4e2`). Total energy in the pool: 450.2 to 3,943.3 kcal, median 560.3 kcal.
+
+L300: 300 dishes drawn without replacement with `random.Random(20261217).sample(sorted_pool, 300)`, the protocol's draw with its own seed, sorted as strings in `eval/large_sample_ids.txt` (SHA-256 `4d2012fc800dcc5f3802b6da24e276fd467a6506328cbb133f1764e76825c623`). `python -m plate_eval sample-large --check` redraws and compares. L300 holds 274 dishes of the train split and 26 of the test split. Their total energy runs from 450.2 to 1,324.1 kcal, with quartiles 499.8, 561.1 and 670.7 kcal (`statistics.quantiles`, inclusive method) and mean 616.3 kcal; 123 have at least 600 kcal.
+
+### Prompt P3
+
+`eval/prompts/p3.txt` (SHA-256 `70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006`): P2 without "from a cafeteria", with one line of two sentences added after its second line, the same JSON shape and the same limit of 20 items.
+
+```
+This is an overhead photo of one plate of food.
+List every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).
+Judge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.
+Reply with only one JSON object in exactly this shape, and nothing else:
+{"items": [{"name": "<food name>", "grams": <number>, "kcal": <number>}]}
+Use an empty list if no food is visible.
+```
+
+Its stripped text has 521 characters, 125 more than P2's 396, which is 42 tokens at the protocol's 3 characters per token. Reasons: "from a cafeteria" describes the dataset, not the app's photos, and may suggest small cafeteria portions; the two sentences name the cues of a portion's size in an overhead photo and the energy a photo hides.
+
+### dc
+
+For one prompt, a and b are the intercept and slope of the ordinary least squares fit of the predicted on the reference total over that prompt's valid calls on the sample, in 64-bit floats. The crossing is a / (1 - b). A predicted total T stays T when T is at most the crossing and becomes (T - a) / b when T is above it. dc is the identity when b is at least 1, b is at most 0, a is at most 0, or the fit is undefined (fewer than two valid dishes with different references). It is continuous and increasing, and raises only totals above the crossing. With P2's fit (a = 81.27, b = 0.7029) the crossing is 273.5 kcal, and totals of 450, 600 and 800 kcal become 524.6, 738.0 and 1,022.6 kcal. In the app each item's kcal would be multiplied by dc(T) / T, with its grams unchanged, so that the items add up to dc(T).
+
+On L300 a dc variant uses the fit on all valid calls of its prompt on the sample. On the sample, which the fit has seen, it is cross-fitted: the 300 dishes in the order of `eval/sample_ids.txt` go into 10 folds by `numpy.random.default_rng(20261219).permutation(300) % 10`, 30 dishes each, and each dish's total is corrected by the fit on the valid calls of the other nine folds, so no fit corrects its own dish.
+
+### Cells
+
+All with `claude-sonnet-5-5` and the protocol's request. Three new cells, in run order:
+
+- B: P2 on L300.
+- C: P3 on L300.
+- A: P3 on the sample.
+
+P2 on the sample is the protocol's cell: its 300 records are reused and no dish of it is called again. B and C come first because the primary comparison is on L300: if the cap stops the run, they are the cells done.
+
+### Request
+
+As the protocol says for `claude-sonnet-5-5`, which is also what the app sends: `anthropic` 2.12.0 with `max_retries=0`, `POST https://api.anthropic.com/v1/messages`, `max_tokens` 600, `thinking` `{"type": "between_tools"}`, and one user message with the image block, then the prompt text. No system prompt, no tools, no `temperature`, no `output_config` and no fallbacks. The key is read from the environment variable `ANTHROPIC_API_KEY` and given to the SDK together with the base URL, so a base URL or another credential in the environment is not used; the run refuses to start if the key is empty or if `ANTHROPIC_CUSTOM_HEADERS` is set, which the SDK would send. The timeout is the protocol's 120 seconds, and retries follow the protocol. Up to 4 calls run at a time inside a cell, as the protocol says; the trial runs one call at a time.
+
+### Images
+
+The 640 x 480 PNG of each dish as downloaded, sent as the protocol says. Before the first call of the trial, its 10 images are downloaded and each must have the SHA-256 in `eval/large_pool_images.tsv`. Before the first call of the run, the 300 sample images must have the `image_sha256` of the same dish in `eval/raw/claude-sonnet-5-5/p2/`, as amendment 1 says, and the 300 images of L300 the SHA-256 in `eval/large_pool_images.tsv`. One mismatch or failed download refuses the start (exit code 2, no call made), and the owner decides.
+
+### Response handling
+
+As the protocol says for P2, with the step of amendment 3, which applies to every cell but `qwen3.5-4b-q4_k_m`. A reply to P3 has P2's shape and is judged by P2's rules. The statuses and the comparison of the response's `model` with `claude-sonnet-5-5` are the protocol's.
+
+### Metrics
+
+For each variant on each set, the protocol's definitions over the valid calls: mean relative bias (mean of error / reference, the primary metric), MAE, median relative error (median of error / reference), the share under-estimated (error below 0), the share within 20% and the share within 30%. The relative metrics use the dishes with a reference of at least 50 kcal, which is every dish of L300. A dc variant has the statuses of its prompt's records and the corrected totals.
+
+Intervals are 95% percentile intervals from paired resamples, taken as the protocol takes them. On the sample, the protocol's draws (`numpy.random.default_rng(20261123)`, 10,000 resamples of 300). On L300, `rng.integers(0, 300, size=(10000, 300))` with `rng = numpy.random.default_rng(20261218)`, over the dishes in the order of `eval/large_sample_ids.txt`. Row r of the draws of L300 goes with row r of the draws of the sample: for a dc variant on L300, row r fits dc again on the sample's row r and corrects the totals of L300's row r, so its interval carries the uncertainty of the fit. On the sample, a dc variant's resamples take its cross-fitted totals. Differences from P2 are computed per resample on the same draws, and the interval of a difference that includes 0 is reported as "not distinguished".
+
+### The guard
+
+A variant other than P2 passes the guard when all of these hold:
+
+- its cells and B have 300 records each;
+- its MAE on the sample, cross-fitted for a dc variant, is at most 15 kcal above P2's MAE on the sample;
+- at most 15 of the 300 calls of its prompt on the sample are not `ok` (a failure share of at most 5%), and at most 15 of the 300 on L300.
+
+### The decision
+
+A variant qualifies when it passes the guard, the 95% interval of its mean relative bias on L300 minus P2's excludes 0, and its absolute mean relative bias on L300 is smaller than P2's. Among the qualifying variants, the one with the smallest absolute mean relative bias on L300 is adopted, unless a simpler qualifying variant is within 3 percentage points of it: then the first such variant in the order P3, P2+dc, P3+dc is adopted. If no variant qualifies, P2 stays. Values are compared as computed, in 64-bit floats without rounding; the bounds of 15 kcal, 15 calls and 3 percentage points are inclusive.
+
+The run ends when the three cells have 300 records each, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The decision is applied once the run has ended. While a cell has fewer than 300 records the scorer reports the decision as pending; if the run ends so, the variants that need that cell fail the guard. The outcome is added to `docs/DECISIONS.md` as a dated update line. Adopting a variant in the app is a later task with its own decision.
+
+### Cost
+
+Prices of `claude-sonnet-5-5`, per million tokens: 2 USD input and 10 USD output, as the protocol read them on 2026-11-22 and as `Sources/Cost/Pricing.swift` has them. Just before the start of the trial and of the run, the price page (https://platform.claude.com/docs/en/about-claude/pricing) is read again, and the time of that reading in UTC and the two prices it shows are passed to the runner. The runner records them in the run file and refuses to start if the prices are not 2 and 10 or the reading is more than 24 hours old or later than the start; the owner then decides.
+
+The cost of a record is the protocol's, from `usage` at these prices. A record without a response costs 0, except a call that ended without an HTTP status (a timeout or a lost connection), which may have been billed: it counts as 1,000 input and 600 output tokens, 0.0080 USD.
+
+### Expected cost
+
+From the committed records of P2 on the sample: 300 calls with 169,800 input and 36,295 output tokens, 0.7026 USD; 566 input tokens per call, 121 output tokens on average, and 142.7 on its 47 dishes of at least 450 kcal. P3 adds 42 input tokens (608 per call). At 143 output tokens on L300 and 121 on the sample:
+
+| Calls | Input and output tokens per call | USD per call | USD |
+| --- | --- | --- | --- |
+| Trial, 11 x P3 | 608 and 143 | 0.002646 | 0.0291 |
+| B, 300 x P2 | 566 and 143 | 0.002562 | 0.7686 |
+| C, 300 x P3 | 608 and 143 | 0.002646 | 0.7938 |
+| A, 300 x P3 | 608 and 121 | 0.002426 | 0.7278 |
+| Total, 911 calls | | | 2.3193 |
+
+If every call used 1,000 input and 600 output tokens, the 911 calls would cost 7.2880 USD; rule 14 stops the run before 3.50 USD. The key's workspace has the monthly spend limit of 5 USD that the protocol states, which this amendment's spending and any other use of the key in the same month share.
+
+### Order, trial and resumption
+
+After this amendment is on main and before the first call of the run, the trial: P3 on the first 10 dishes of the pool in sorted order that are not in L300 (`dish_1558114609`, `dish_1558115364`, `dish_1558116001`, `dish_1558116298`, `dish_1558372771`, `dish_1558375886`, `dish_1558379712`, `dish_1558379876`, `dish_1558636582`, `dish_1558640008`), then `dish_1558114609` a second time: 11 calls, one at a time, recorded in `eval/trial/amendment-6/large/p3/` and not scored. Its dishes are large like L300's and are in no scored cell. The trial report holds counts per status, the cost, input and output tokens and seconds per call (mean and largest), the trial check, and whether the two replies to `dish_1558114609` have equal content blocks. Nothing from the replies is read or shown.
+
+Trial check: let C be the summed cost of the 11 trial records and m their mean cost per call that may have been billed: with a reply, or ended without an HTTP status. If C + 900 x m is above 3.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker, and no dish of the run is called until the owner decides. The check fires above a mean of about 0.00384 USD per call, about 263 output tokens at 608 input tokens. The trial changes no setting of this amendment.
+
+Then the run: the cells B, C and A in this order, each over its dishes in sorted order, recorded in `eval/raw/amendment-6/large/p2/`, `eval/raw/amendment-6/large/p3/` and `eval/raw/amendment-6/original/p3/`. These folders lie apart from the protocol's model folders, whose `claude-sonnet-5-5/p2/` the app's tests read as exactly the protocol's 300 records. A cell is finished before the next starts. Resumption as the protocol says: a dish with a record is never called again, and a dish without one is called when the run resumes. No record of another cell is reused, except the protocol's P2 records on the sample as the cells above say.
+
+### Stop rules
+
+14. Cost: the summed cost of the records of this amendment, trial and run, in USD as above. Before each call, its worst case is reserved: 600 output tokens and 1,000 input tokens, or the most input tokens a record of this amendment has had if that is more, 0.0080 USD at 1,000. A call does not start when the cost, plus the worst cases reserved for the calls in flight, plus its own could be above 3.50 USD; the run then stops (exit code 2) once the calls in flight are recorded. The rule is also checked on the records before the first call of each invocation, and after each record: a cost above 3.50 USD stops the run. A call of this request uses about 608 input tokens, so the records of this amendment cost at most 3.50 USD.
+
+15. Refusal of the key: a call whose error has HTTP status 401, 402, 403 or 429, the last after the protocol's retries, was refused for the key, its permissions, its billing or its rate and spend limits, not for the dish. Its record is not written and the run stops (exit code 2); the dish is called when the run resumes, so such a refusal never counts in rule 3 or in the guard. Reason: the workspace's monthly limit, which the app's own calls with the same key may share, would end the run with 429 replies that say nothing about the model.
+
+Rule 14 takes the place of rule 1 for these cells, and rule 1's sum does not include them. Rule 2 does not apply: P2's tokens per call are known from its records, and rule 14 and the trial check bound the cost. Rule 3 holds per cell as the protocol states it. The early end of amendment 2 does not apply: B is the baseline of every comparison on L300 and the guard counts over 300 records, so each cell is completed, at a cost that rule 14 bounds. Rules 4 to 13 were set for other cells and do not apply. Rule 15 is checked on each call before its record is written; on each record, rule 14 is checked first, then rule 3. A stop or a pause writes the marker file as the protocol says, with the cost in USD, and the run continues only after the owner decides. Its report holds counts per status, tokens and cost; nothing from the replies.
+
+### What is reported
+
+For P2 on the sample and for each new cell: counts per status, reasons, input and output tokens and cost, and the cost of the trial and of the run as rule 14 counts them. For each prompt, dc's a, b and crossing on the sample. For each variant on L300 and on the sample, the six metrics with their intervals, and their differences from P2 with intervals and verdicts. For each variant other than P2, the parts of the guard, whether it qualifies, and the decision. The per-call rows hold the corrected total beside the predicted one. The section "Amendment 6" of `docs/evaluation-results.md` and `eval/results/per_call_large.tsv`, `cells_large.tsv`, `variants_large.tsv`, `differences_large.tsv` and `decision_large.tsv` are written by `score`, to which the scoring of this amendment is added with its code.
+
+### Run files
+
+The trial and the run each have a run file, `eval/trial/run-amendment-6.json` and `eval/raw/run-amendment-6.json`, written before the first call: the SDK version, the base URL, the request settings, the timeout, the calls at a time, the prices with the date the protocol read them and the time of the reading before this start, the cap and the input bound of rule 14, and the SHA-256 of the protocol, `p2.txt`, `p3.txt`, `pool_ids.txt`, `sample_ids.txt`, `large_pool_ids.txt`, `large_pool_images.tsv`, `large_sample_ids.txt` and the texts of amendments 3 and 6. A restart whose run file differs in any of these but the date and the time of the price reading refuses to start. The scorer refuses to score the cells if any of these files has changed since the run.
+
+### What this amendment does not change
+
+The protocol and amendments 1 to 5 for their cells: their records, scores and outcomes, the prompts P1 and P2, the images, the statuses, the metrics and the bootstrap draws, the bar of amendment 1 and stop rules 1 to 13 as they apply to those cells. Since P2 on the sample is reused, before the first call of the trial and of the run the runner computes the published cells' counts again and compares them with `eval/results/cells.tsv` and `eval/results/cells_local.tsv`, with the SHA-256 and in the way amendment 5 states; a difference refuses the start. The app keeps P2 and no dc until a later decision.
+
+### Limits
+
+- L300 and the sample are plates from the cafeterias of Nutrition5k (every pool dish has its total energy in the Cafe 1 file), photographed by a fixed overhead camera. The owner's meals are not measured, so whether a variant helps with them is not shown here.
+- L300 is chosen by the reference energy. A noisy estimate of a dish chosen for its large reference tends to fall below it, so part of P2's under-estimate on L300 comes from this choice; dishes that the app estimates as large are a different selection.
+- dc is fitted on the sample, whose median is 245 kcal and which has 47 dishes of at least 450 kcal, and is applied to dishes of up to 1,324 kcal. Above the crossing it stretches the spread of the estimates by 1 / b (1.42 for P2), so it can raise the MAE; the guard checks the MAE on the sample only.
+- P3 changes two things at once, the words dropped and the sentences added, so their effects are not separated.
+- One reply per dish, at the API's default sampling.
+- The images are the dataset's 640 x 480 PNGs; the app sends JPEGs with a 1024 px long side, so its accuracy may differ.
+- Nutrition5k has been public since 2021 and may be in the training data of any model measured here.
+- Three variants are compared with P2 at 95%, with no correction for the added comparisons, and the 3 points of the rule for a simpler variant are a judgment, not a test.
+- The limits of the protocol hold.
+
+### What is published
+
+The pool, its exclusions and the SHA-256 and size of its images, L300, P3, the records of the three cells and of the trial, the two run files, the per-call rows and the result tables (`eval/results/`, `docs/evaluation-results.md`), whatever the result is. No image is committed.
+
+### Reproduction
+
+```
+uv run --project eval python -m plate_eval build-large-pool
+uv run --project eval python -m plate_eval sample-large --check
+uv run --project eval python -m plate_eval run-large --dry-run
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-large --trial --prices-read-utc <time> --prices 2,10
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-large --prices-read-utc <time> --prices 2,10
+uv run --project eval python -m plate_eval score
+```
+
+`<time>` is when the price page was read, in UTC, such as `2026-12-18T01:02:03Z`. `PLATE_TALLY_KEY` holds the key; the commands pass it to the runner in `ANTHROPIC_API_KEY` and print nothing of it. The runner locks its files with `fcntl`, so it runs on Linux or in WSL, from a checkout with the files' own line endings. It is added with the code of this amendment.

@@ -41,6 +41,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "import-phone", help="check the phone export of amendment 4 and place its records"
     )
     import_phone.add_argument("zip", type=Path, help="the export of the measurement build")
+    commands.add_parser(
+        "build-large-pool", help="write the pool of amendment 6: dishes of at least 450 kcal"
+    )
+    sample_large = commands.add_parser("sample-large", help="draw L300 of amendment 6")
+    sample_large.add_argument(
+        "--check", action="store_true", help="compare with the committed L300"
+    )
     commands.add_parser("score", help="score the raw records")
     args = parser.parse_args(argv)
 
@@ -48,6 +55,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return sampler.cmd_build_pool()
     if args.command == "sample":
         return sampler.cmd_sample(args.check)
+    if args.command == "build-large-pool":
+        return sampler.cmd_build_large_pool()
+    if args.command == "sample-large":
+        return sampler.cmd_sample_large(args.check)
     if args.command == "score":
         return scorer.score()
     if args.command == "import-phone":

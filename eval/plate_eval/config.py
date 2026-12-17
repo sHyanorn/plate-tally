@@ -247,6 +247,41 @@ KIMI_RUN_FILE = "run-kimi.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
 KIMI_TRIAL_IMAGES_OF = "qwen3.5-4b-q4_k_m-a3"
 EXIT_YIELDED = 4  # ended between calls because the named file exists; not a stop or a pause
 
+# Amendment 6: large meals. Claude Sonnet 5.5 with prompt p3 and with a linear de-compression of
+# the total (dc), on a second sample of dishes of at least 450 kcal from both depth splits.
+LARGE_SPLIT_PATHS = ("dish_ids/splits/depth_train_ids.txt", SPLIT_PATH)
+EXPECTED_SHA256["depth_train_ids.txt"] = (
+    "d9702b71ade32b012fcb272f1f58b1d19178acd4536eccc651857760eab4bc30"
+)
+LARGE_MIN_KCAL = 450.0
+LARGE_POOL_FILE = EVAL_DIR / "large_pool_ids.txt"
+LARGE_EXCLUDED_FILE = EVAL_DIR / "large_pool_excluded.tsv"
+LARGE_IMAGES_FILE = EVAL_DIR / "large_pool_images.tsv"  # sha256 and size of each pool image
+LARGE_SAMPLE_FILE = EVAL_DIR / "large_sample_ids.txt"  # L300, SAMPLE_SIZE dishes
+LARGE_SAMPLE_SEED = 20261217
+LARGE_BOOTSTRAP_SEED = 20261218  # L300's draws, paired row by row with the registered ones
+FOLD_SEED = 20261219  # the 10 folds of the cross-fitted dc on the sample
+FOLDS = 10
+LARGE_MODEL = "claude-sonnet-5-5"
+LARGE_PROMPTS = ("p2", "p3")
+LARGE_ROOT = "amendment-6"  # in RAW_DIR and TRIAL_DIR: <set>/<prompt>/<dish>.json
+# The cells in run order: (set, prompt). B and C on L300, then A on the sample.
+LARGE_CELLS = (("large", "p2"), ("large", "p3"), ("original", "p3"))
+LARGE_TRIAL_CELL = ("large", "p3")
+LARGE_RUN_FILE = "run-amendment-6.json"  # in RAW_DIR, and in TRIAL_DIR for the trial
+LARGE_BASE_URL = "https://api.anthropic.com"
+LARGE_PRICES_READ = "2026-11-22"  # PRICES of LARGE_MODEL, as the app's Pricing.swift has them
+# Rule 14: the records of the amendment, trial and run, may cost at most this. Before a call, its
+# worst case is reserved: LARGE_INPUT_BOUND input tokens, or the most a record of the amendment
+# has had, and MAX_TOKENS output tokens. A call that ended without an HTTP status costs that.
+LARGE_COST_CAP_USD = 3.50
+LARGE_INPUT_BOUND = 1000
+# Rule 15: statuses by which the API refuses the key, the account or its limits, not the dish.
+LARGE_REFUSAL_STATUSES = frozenset({401, 402, 403, 429})
+GUARD_MAE_MARGIN_KCAL = 15.0  # a variant's MAE on the sample at most this above p2's
+SIMPLER_WITHIN = 0.03  # 3 percentage points of absolute mean relative bias
+AMENDMENT_HEADINGS["amendment-6"] = "## Amendment 6:"
+
 
 def image_tokens(width: int, height: int) -> int:
     return math.ceil(width / 28) * math.ceil(height / 28)
