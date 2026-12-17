@@ -183,6 +183,12 @@ def test_dc_is_the_identity_unless_the_fit_shrinks_toward_a_positive_crossing(
     assert np.array_equal(decompress.correct(grid, np.float64(a), np.float64(b)), grid)
 
 
+def test_dc_is_the_identity_for_a_slope_of_1_given_as_python_floats() -> None:
+    # The scorer passes the fit of the sample as Python floats; 1 - b is then 0.0.
+    grid = np.linspace(0, 4000, 101)
+    assert np.array_equal(decompress.correct(grid, 50.0, 1.0), grid)
+
+
 def test_the_fit_is_ols_over_the_valid_dishes_and_fits_each_row() -> None:
     rng = np.random.default_rng(1)
     ref = rng.uniform(50, 1500, (5, 40))

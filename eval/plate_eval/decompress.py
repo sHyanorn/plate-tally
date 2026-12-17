@@ -27,6 +27,7 @@ def correct(pred: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """The corrected total: pred up to the crossing a / (1 - b), (pred - a) / b above it, so the
     function is continuous and increasing. The identity unless 0 < b < 1 and a > 0, where the
     crossing is positive and the inverse raises the totals above it."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)  # 1 - b may be 0
     with np.errstate(divide="ignore", invalid="ignore"):
         active = (a > 0) & (b > 0) & (b < 1)
         crossing = a / (1 - b)
