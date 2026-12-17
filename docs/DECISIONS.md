@@ -752,3 +752,15 @@ The costs. L300 is chosen by the reference energy, and dishes that the app estim
 Alternatives: P3 only, or dc only. A dc fitted on part of L300 and judged on the rest. A larger sample of all sizes in place of L300. Asking the user for the portion size. Another model. Keeping P2 as it is.
 
 Update 2026-12-17: Cells A, B and C have 300 records each (292, 298 and 292 valid), and rule 14 counted 2.5671 USD, 0.0265 USD for the trial and 2.5406 USD for the run; P3 is adopted. On L300, P3's mean relative bias is -5.0% against P2's -13.2%, a difference of +8.2 percentage points with 95% interval [7.0%, 9.4%], and its MAE is 178.9 kcal against P2's 195.2 kcal; on the sample, its MAE is 101.3 kcal against P2's 92.3 kcal and its mean relative bias +30.6% against P2's +15.7%. P2+dc and P3+dc fail the guard's bullet on the MAE on L300, at 218.6 and 208.8 kcal against P2's 195.2 kcal, and P3+dc also fails the bullet on the MAE on the sample, at 19.0 kcal above P2's where at most 15 kcal is allowed.
+
+## D054: The app sends prompt P3 (amendment 6)
+
+Date: 2026-12-17
+
+Decision: The app sends prompt P3, the text of `eval/prompts/p3.txt`, in place of P2, as amendment 6 decided (D053's update of 2026-12-17). `Sources/Estimation/Prompt.swift` holds its bytes, and a test compares them with the file. The rest of the request is unchanged, and dc is not ported. Kimi K3.1 Pro gets the same prompt as Claude Sonnet 5.5 (D032), so it is sent P3 too.
+
+Rationale: On L300, P3's mean relative bias is -5.0% against P2's -13.2% (+8.2 percentage points, 95% interval [7.0%, 9.4%]), and its MAE is 178.9 kcal against 195.2 kcal. The cost is on the sample: the MAE rises by 9.1 kcal, from 92.3 to 101.3 kcal, and the mean relative bias from +15.7% to +30.6%, so small dishes are over-estimated more.
+
+The costs. Amendment 6 measured P3 with Claude Sonnet 5.5 only; Kimi K3.1 Pro was measured with P2 (amendment 5), and its accuracy with P3 is not measured.
+
+Alternatives: Keeping P2. P2+dc and P3+dc, which failed the guard: their MAE on L300 is above P2's, and P3+dc's MAE on the sample is more than 15 kcal above P2's.

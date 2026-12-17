@@ -15,7 +15,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - Platform: iOS 26.0 or later, iPhone only, native SwiftUI (D010).
 - Distribution: TestFlight, one user. Builds run on hosted macOS runners.
-- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings, each with the item-list prompt the evaluation calls P2 (D001, D002, D009, D031, D032). Each analysis calls the chosen model with the measured request fields and prompt. A dish description that the user types follows the prompt as one more block, and a request with it is not a measured one (R29, D036).
+- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings, each with the item-list prompt that amendment 6 calls P3 (D001, D002, D009, D031, D032, D054). Each analysis calls the chosen model with the measured request fields; P3 was measured with Claude Sonnet 5.5 (amendment 6), and Kimi K3.1 Pro was measured with P2 (amendment 5). A dish description that the user types follows the prompt as one more block, and a request with it is not a measured one (R29, D036).
 - Interface languages: Chinese (the default) and English, chosen in settings and applied at once. The three-part error texts (R26) are in English (D015).
 - Out of scope: weight goals, deficit, advice, accounts, a server of our own, analytics, models other than these two, a choice of endpoint or region, a food table (D011).
 

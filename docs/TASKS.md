@@ -132,4 +132,4 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 - [x] M9.3 Trial: 11 calls of P3; records into eval/trial.
 - [x] M9.4 Run of cells B, C and A; records into eval/raw.
 - [x] M9.5 Score and publish; record the outcome in DECISIONS.
-- [ ] M9.6 If a variant is adopted: its prompt or dc in the app, with its own decision.
+- [x] M9.6 If a variant is adopted: its prompt or dc in the app, with its own decision.
