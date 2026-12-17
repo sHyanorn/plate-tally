@@ -100,6 +100,8 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert config.GUARD_MAE_MARGIN_KCAL == 15 and "at most 15 kcal above P2's MAE" in text
     assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of the 300 calls of its prompt" in text
     assert config.SIMPLER_WITHIN == 0.03 and "within 3 percentage points of it" in text
+    assert "biases differ by at most 0.03" in text
+    assert "an endpoint equal to 0 counts as including 0" in text
     assert scorer.SIMPLER_FIRST == ("p3", "p2+dc", "p3+dc")
     assert "the first such variant in the order P3, P2+dc, P3+dc" in text
     assert f"`eval/trial/{config.LARGE_RUN_FILE}` and `eval/raw/{config.LARGE_RUN_FILE}`" in text
@@ -227,10 +229,13 @@ def test_cross_fitting_never_uses_a_dish_for_its_own_correction() -> None:
 def test_dc_of_p2_on_the_committed_records_is_as_the_amendment_reports() -> None:
     ref, pred, ok = sonnet_p2_rows()
     a, b = decompress.fit(ref, pred, ok)
-    assert (round(float(a), 2), round(float(b), 4)) == (81.27, 0.7029)
-    assert round(float(a / (1 - b)), 1) == 273.5 and round(float(1 / b), 2) == 1.42
-    totals = decompress.correct(np.array([450.0, 600.0, 800.0]), a, b)
-    assert [round(float(t), 1) for t in totals] == [524.6, 738.0, 1022.6]
+    assert (round(float(a), 4), round(float(b), 6)) == (81.2664, 0.702856)
+    assert round(float(a / (1 - b)), 2) == 273.49 and round(float(1 / b), 4) == 1.4228
+    for fitted in ((a, b), (81.2664, 0.702856)):  # the printed fit gives the printed examples
+        totals = decompress.correct(np.array([450.0, 600.0, 800.0]), *fitted)
+        assert [round(float(t), 2) for t in totals] == [524.62, 738.04, 1022.59]
+        assert round(fitted[0] / (1 - fitted[1]), 2) == 273.49
+        assert round(1 / fitted[1], 4) == 1.4228
     fold = decompress.folds(len(ref), config.FOLD_SEED, config.FOLDS)
     cross, _ = decompress.cross_fit(ref, pred, ok, fold)
     mae, p2_mae = np.mean(np.abs(cross[ok] - ref[ok])), np.mean(np.abs(pred[ok] - ref[ok]))
@@ -948,6 +953,13 @@ def test_the_guard(
     complete: bool, mae: float, not_ok_original: int, not_ok_large: int, passes: bool
 ) -> None:
     assert scorer.guard_passes(complete, mae, not_ok_original, not_ok_large) is passes
+
+
+@pytest.mark.parametrize(("low", "high"), [(0.0, 0.2), (-0.2, 0.0), (0.0, 0.0)])
+def test_an_interval_with_an_endpoint_at_0_does_not_exclude_0(low: float, high: float) -> None:
+    assert not scorer.qualifies(candidate("p3", -0.01, low, high), P2_BIAS)
+    assert scorer.verdict(low, high) == "not distinguished"
+    assert scorer.qualifies(candidate("p3", -0.01, 1e-12, 0.2), P2_BIAS)
 
 
 def score_large(ids: list[str], resamples: int = 500) -> str:

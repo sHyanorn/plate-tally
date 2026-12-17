@@ -492,7 +492,7 @@ uv run --project eval python -m plate_eval score
 
 ## Amendment 6: large meals, prompt P3 and a linear de-compression of the total
 
-Registered: 2026-12-17 (UTC). The owner approved its cap of 3.50 USD; the calls go from his PC.
+Registered: 2026-12-17 (UTC). The owner approved its cap of 3.50 USD on 2026-12-17.
 
 ### What had been seen
 
@@ -504,7 +504,7 @@ On dishes of at least 450 kcal, does a prompt without "from a cafeteria" and wit
 
 ### L300
 
-Pool: the dishes of `dish_ids/splits/depth_train_ids.txt` and `dish_ids/splits/depth_test_ids.txt` that have a total energy (`total_calories`, read from the two metadata files as the protocol reads them) of at least 450 kcal, are not in `eval/sample_ids.txt`, and have an overhead image `imagery/realsense_overhead/<dish_id>/rgb.png` that answers a HEAD request with status 200 and downloads as a PNG. `depth_train_ids.txt` is pinned by SHA-256 `d9702b71ade32b012fcb272f1f58b1d19178acd4536eccc651857760eab4bc30`; the other three reference files keep the protocol's SHA-256, and the pool builder and the scorer refuse other bytes.
+Pool: the dishes of `dish_ids/splits/depth_train_ids.txt` and `dish_ids/splits/depth_test_ids.txt` that have a total energy (`total_calories`, read from the two metadata files as the protocol reads them) of at least 450 kcal, are not in `eval/sample_ids.txt`, and have an overhead image `imagery/realsense_overhead/<dish_id>/rgb.png` that answers a HEAD request with status 200 and downloads as a PNG. `depth_train_ids.txt` is pinned by SHA-256 `d9702b71ade32b012fcb272f1f58b1d19178acd4536eccc651857760eab4bc30`; the other three reference files keep the protocol's SHA-256. The pool builder checks all four files and refuses other bytes; the scorer reads only the two metadata files and refuses other bytes of them.
 
 Built on 2026-12-17 at 05:51 UTC with `python -m plate_eval build-large-pool`: the two splits list 3,265 dishes (2,758 and 507, none in both), each with a total energy. 552 have at least 450 kcal and 47 of them are in the sample. All 505 others are in the pool, and `eval/large_pool_excluded.tsv` has only its header. 470 come from the train split and 35 from the test split, and all have their total energy in the Cafe 1 file. Each image was downloaded: all 505 are PNG, 640 x 480, and their SHA-256 are in `eval/large_pool_images.tsv` (SHA-256 `752dfc84e756489c680593fa738b7b3e41f5f43f5567a6abe2fb36f996834cf4`). `eval/large_pool_ids.txt` lists the pool (SHA-256 `c7e0ce53bdc966015b4b199e2f99d93d01c4a6a581d5c440805513196014b4e2`). Total energy in the pool: 450.2 to 3,943.3 kcal, median 560.3 kcal.
 
@@ -527,7 +527,7 @@ Its stripped text has 521 characters, 125 more than P2's 396, which is 42 tokens
 
 ### dc
 
-For one prompt, a and b are the intercept and slope of the ordinary least squares fit of the predicted on the reference total over that prompt's valid calls on the sample, in 64-bit floats. The crossing is a / (1 - b). A predicted total T stays T when T is at most the crossing and becomes (T - a) / b when T is above it. dc is the identity when b is at least 1, b is at most 0, a is at most 0, or the fit is undefined (fewer than two valid dishes with different references). It is continuous and increasing, and raises only totals above the crossing. With P2's fit (a = 81.27, b = 0.7029) the crossing is 273.5 kcal, and totals of 450, 600 and 800 kcal become 524.6, 738.0 and 1,022.6 kcal. In the app each item's kcal would be multiplied by dc(T) / T, with its grams unchanged, so that the items add up to dc(T).
+For one prompt, a and b are the intercept and slope of the ordinary least squares fit of the predicted on the reference total over that prompt's valid calls on the sample, in 64-bit floats. The crossing is a / (1 - b). A predicted total T stays T when T is at most the crossing and becomes (T - a) / b when T is above it. dc is the identity when b is at least 1, b is at most 0, a is at most 0, or the fit is undefined (fewer than two valid dishes with different references). It is continuous and increasing, and raises only totals above the crossing. With P2's fit (a = 81.2664, b = 0.702856) the crossing is 273.49 kcal, and totals of 450, 600 and 800 kcal become 524.62, 738.04 and 1,022.59 kcal. In the app each item's kcal would be multiplied by dc(T) / T, with its grams unchanged, so that the items add up to dc(T).
 
 On L300 a dc variant uses the fit on all valid calls of its prompt on the sample. On the sample, which the fit has seen, it is cross-fitted: the 300 dishes in the order of `eval/sample_ids.txt` go into 10 folds by `numpy.random.default_rng(20261219).permutation(300) % 10`, 30 dishes each, and each dish's total is corrected by the fit on the valid calls of the other nine folds, so no fit corrects its own dish.
 
@@ -555,23 +555,23 @@ As the protocol says for P2, with the step of amendment 3, which applies to ever
 
 ### Metrics
 
-For each variant on each set, the protocol's definitions over the valid calls: mean relative bias (mean of error / reference, the primary metric), MAE, median relative error (median of error / reference), the share under-estimated (error below 0), the share within 20% and the share within 30%. The relative metrics use the dishes with a reference of at least 50 kcal, which is every dish of L300. A dc variant has the statuses of its prompt's records and the corrected totals.
+For each variant on each set, the protocol's definitions over the valid calls: mean relative bias (mean of error / reference, the primary metric), MAE, median relative error (median of error / reference), the share under-estimated (error below 0), the share within 20% and the share within 30%. The relative metrics use the dishes with a reference of at least 50 kcal, which is every dish of L300. A valid call is a call whose record has the protocol's status `ok` (parsed and valid); a call with any other status, `invalid`, `error`, `refusal` or `substituted`, is not valid, and as in the protocol only valid calls enter the metrics and the fit of dc. A dc variant has the statuses of its prompt's records and the corrected totals.
 
-Intervals are 95% percentile intervals from paired resamples, taken as the protocol takes them. On the sample, the protocol's draws (`numpy.random.default_rng(20261123)`, 10,000 resamples of 300). On L300, `rng.integers(0, 300, size=(10000, 300))` with `rng = numpy.random.default_rng(20261218)`, over the dishes in the order of `eval/large_sample_ids.txt`. Row r of the draws of L300 goes with row r of the draws of the sample: for a dc variant on L300, row r fits dc again on the sample's row r and corrects the totals of L300's row r, so its interval carries the uncertainty of the fit. On the sample, a dc variant's resamples take its cross-fitted totals. Differences from P2 are computed per resample on the same draws, and the interval of a difference that includes 0 is reported as "not distinguished".
+Intervals are 95% percentile intervals from paired resamples, taken as the protocol takes them. On the sample, the protocol's draws (`numpy.random.default_rng(20261123)`, 10,000 resamples of 300). On L300, `rng.integers(0, 300, size=(10000, 300))` with `rng = numpy.random.default_rng(20261218)`, over the dishes in the order of `eval/large_sample_ids.txt`. Row r of the draws of L300 goes with row r of the draws of the sample: for a dc variant on L300, row r fits dc again on the sample's row r and corrects the totals of L300's row r, so its interval carries the uncertainty of the fit. On the sample, a dc variant's resamples take its cross-fitted totals. Differences from P2 are computed per resample on the same draws, and the interval of a difference that includes 0 is reported as "not distinguished". A paired difference follows the protocol's rule that differences use each cell's own `ok` dishes: each variant's value uses its own valid calls, so a dish valid for one prompt and not the other counts only in the value of the variant whose call is valid. An interval excludes 0 when both its endpoints are strictly on the same side of 0; an endpoint equal to 0 counts as including 0.
 
 ### The guard
 
 A variant other than P2 passes the guard when all of these hold:
 
-- its cells and B have 300 records each;
+- the cells it needs have 300 records each: B (P2 on L300) for every variant, and also A (P3 on the sample) and C (P3 on L300) for P3 and P3+dc;
 - its MAE on the sample, cross-fitted for a dc variant, is at most 15 kcal above P2's MAE on the sample;
-- at most 15 of the 300 calls of its prompt on the sample are not `ok` (a failure share of at most 5%), and at most 15 of the 300 on L300.
+- at most 15 of the 300 calls of its prompt on the sample are not valid (a failure share of at most 5%), and at most 15 of the 300 on L300.
 
 ### The decision
 
-A variant qualifies when it passes the guard, the 95% interval of its mean relative bias on L300 minus P2's excludes 0, and its absolute mean relative bias on L300 is smaller than P2's. Among the qualifying variants, the one with the smallest absolute mean relative bias on L300 is adopted, unless a simpler qualifying variant is within 3 percentage points of it: then the first such variant in the order P3, P2+dc, P3+dc is adopted. If no variant qualifies, P2 stays. Values are compared as computed, in 64-bit floats without rounding; the bounds of 15 kcal, 15 calls and 3 percentage points are inclusive.
+A variant qualifies when it passes the guard, the 95% interval of its mean relative bias on L300 minus P2's excludes 0, and its absolute mean relative bias on L300 is smaller than P2's. Among the qualifying variants, the one with the smallest absolute mean relative bias on L300 is adopted, unless a simpler qualifying variant is within 3 percentage points of it: then the first such variant in the order P3, P2+dc, P3+dc is adopted. A variant earlier in that order counts as simpler, and within 3 percentage points means that the two absolute mean relative biases differ by at most 0.03. If no variant qualifies, P2 stays. Values are compared as computed, in 64-bit floats without rounding; the bounds of 15 kcal, 15 calls and 3 percentage points are inclusive.
 
-The run ends when the three cells have 300 records each, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The decision is applied once the run has ended. While a cell has fewer than 300 records the scorer reports the decision as pending; if the run ends so, the variants that need that cell fail the guard. The outcome is added to `docs/DECISIONS.md` as a dated update line. Adopting a variant in the app is a later task with its own decision.
+The run ends when the three cells A, B and C have 300 records each, or when the owner, after a stop or a pause, decides not to continue; that decision is recorded with its date. The decision is applied once the run has ended. While a cell has fewer than 300 records the scorer reports the decision as pending; if the run ends so, the variants that need that cell fail the guard. The outcome is added to `docs/DECISIONS.md` as a dated update line. Adopting a variant in the app is a later task with its own decision.
 
 ### Cost
 
@@ -603,7 +603,7 @@ Then the run: the cells B, C and A in this order, each over its dishes in sorted
 
 ### Stop rules
 
-14. Cost: the summed cost of the records of this amendment, trial and run, in USD as above. Before each call, its worst case is reserved: 600 output tokens and 1,000 input tokens, or the most input tokens a record of this amendment has had if that is more, 0.0080 USD at 1,000. A call does not start when the cost, plus the worst cases reserved for the calls in flight, plus its own could be above 3.50 USD; the run then stops (exit code 2) once the calls in flight are recorded. The rule is also checked on the records before the first call of each invocation, and after each record: a cost above 3.50 USD stops the run. A call of this request uses about 608 input tokens, so the records of this amendment cost at most 3.50 USD.
+14. Cost: the summed cost of the records of this amendment, trial and run, in USD as above. Before each call, its worst case is reserved: 600 output tokens and 1,000 input tokens, or the most input tokens a record of this amendment has had if that is more, 0.0080 USD at 1,000. A call does not start when the cost, plus the worst cases reserved for the calls in flight, plus its own could be above 3.50 USD; the run then stops (exit code 2) once the calls in flight are recorded. The rule is also checked on the records before the first call of each invocation, and after each record: a cost above 3.50 USD stops the run. A call of this request uses about 608 input tokens, so the records of this amendment cost at most 3.50 USD; a crash after a reply and before its record is written can add up to one call per worker in flight, about 0.03 USD in all.
 
 15. Refusal of the key: a call whose error has HTTP status 401, 402, 403 or 429, the last after the protocol's retries, was refused for the key, its permissions, its billing or its rate and spend limits, not for the dish. Its record is not written and the run stops (exit code 2); the dish is called when the run resumes, so such a refusal never counts in rule 3 or in the guard. Reason: the workspace's monthly limit, which the app's own calls with the same key may share, would end the run with 429 replies that say nothing about the model.
 
@@ -635,7 +635,7 @@ The protocol and amendments 1 to 5 for their cells: their records, scores and ou
 
 ### What is published
 
-The pool, its exclusions and the SHA-256 and size of its images, L300, P3, the records of the three cells and of the trial, the two run files, the per-call rows and the result tables (`eval/results/`, `docs/evaluation-results.md`), whatever the result is. No image is committed.
+The pool, its exclusions and the SHA-256 and size of its images, L300, P3, the records of the three cells A, B and C and of the trial, the two run files, the per-call rows and the result tables (`eval/results/`, `docs/evaluation-results.md`), whatever the result is. No image is committed.
 
 ### Reproduction
 
