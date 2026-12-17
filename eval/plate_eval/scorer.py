@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from plate_eval import config, data, kimi, local, runner, sampler, smoke
+from plate_eval import config, data, decompress, kimi, large, local, runner, sampler, smoke
 from plate_eval.parse import classify, usage_tokens
 
 METRICS = (
@@ -1240,6 +1240,463 @@ def score_kimi(
     )
 
 
+# Amendment 6: large meals. Variants are the prompt alone and the prompt with dc; the sets are
+# L300 ("large") and the sample ("original").
+LARGE_METRICS = (
+    "mean_relative_bias",
+    "mae",
+    "median_relative_error",
+    "share_under",
+    "within_20",
+    "within_30",
+)
+LARGE_TITLES = {
+    "mean_relative_bias": "Mean relative bias",
+    "mae": "MAE (kcal)",
+    "median_relative_error": "Median relative error",
+    "share_under": "Under-estimated",
+    "within_20": "Within 20%",
+    "within_30": "Within 30%",
+}
+VARIANTS = ("p2", "p2+dc", "p3", "p3+dc")
+SIMPLER_FIRST = ("p3", "p2+dc", "p3+dc")  # the decision's order of simplicity
+SET_NAMES = {"large": "L300", "original": "the sample"}
+LARGE_CALL_COLUMNS = (
+    "set model prompt dish_id status reason ref_kcal pred_kcal pred_dc_kcal input_tokens "
+    "output_tokens cost_usd"
+).split()
+
+
+def variant_metrics(pred: np.ndarray, ref: np.ndarray, ok: np.ndarray) -> dict[str, np.ndarray]:
+    """Amendment 6's metrics of each row of dishes. As in the protocol, every metric uses the
+    valid calls, the relative ones also need a reference of at least 50 kcal, and the bounds are
+    inclusive. pred holds each row's own totals, since dc refits for every resample."""
+    err = pred - ref
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = err / ref
+    ok_ratio = ok & (ref >= config.MIN_REF_KCAL)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # a row without a valid dish gives NaN
+        median = np.nanmedian(np.where(ok_ratio, rel, np.nan), axis=1)
+    return {
+        "mean_relative_bias": masked_mean(rel, ok_ratio),
+        "mae": masked_mean(np.abs(err), ok),
+        "median_relative_error": median,
+        "share_under": masked_mean((err < 0).astype(float), ok),
+        "within_20": masked_mean((np.abs(err) <= 0.20 * ref).astype(float), ok_ratio),
+        "within_30": masked_mean((np.abs(err) <= 0.30 * ref).astype(float), ok_ratio),
+    }
+
+
+@dataclass
+class Fit:
+    """dc of one prompt: the fit on all its valid calls on the sample, which L300 uses, and the
+    corrected totals of the sample, each from the fit on the other folds."""
+
+    a: float
+    b: float
+    cross: np.ndarray
+    folds: list[tuple[float, float]]
+
+
+LargeMetrics = dict[tuple[str, str], Metrics]  # (set, variant): point and resampled values
+
+
+def variant_values(point: np.ndarray, rows: np.ndarray, cell: CellData, idx: np.ndarray) -> Metrics:
+    """Point values from the totals of the whole set, resampled values from each row's own."""
+    values = variant_metrics(point[None, :], cell.ref[None, :], cell.valid[None, :])
+    resampled = variant_metrics(rows, cell.ref[idx], cell.valid[idx])
+    return {m: float(v[0]) for m, v in values.items()}, resampled
+
+
+def large_metrics(
+    original: dict[str, CellData],
+    large_cells: dict[str, CellData],
+    draws: np.ndarray,
+    large_draws: np.ndarray,
+) -> tuple[LargeMetrics, dict[str, Fit]]:
+    """Every variant on both sets. Row r of the sample's draws refits dc for row r of L300's,
+    so the intervals of the dc variants on L300 carry the uncertainty of the fit too."""
+    fold = decompress.folds(len(original["p2"].ref), config.FOLD_SEED, config.FOLDS)
+    found: LargeMetrics = {}
+    fits = {}
+    for prompt, cell in original.items():
+        a, b = decompress.fit(cell.ref, cell.pred, cell.valid)
+        cross, folds = decompress.cross_fit(cell.ref, cell.pred, cell.valid, fold)
+        fits[prompt] = Fit(float(a), float(b), cross, folds)
+        found["original", prompt] = variant_values(cell.pred, cell.pred[draws], cell, draws)
+        found["original", f"{prompt}+dc"] = variant_values(cross, cross[draws], cell, draws)
+        big = large_cells[prompt]
+        rows = big.pred[large_draws]
+        found["large", prompt] = variant_values(big.pred, rows, big, large_draws)
+        a_rows, b_rows = decompress.fit(cell.ref[draws], cell.pred[draws], cell.valid[draws])
+        found["large", f"{prompt}+dc"] = variant_values(
+            decompress.correct(big.pred, a, b),
+            decompress.correct(rows, a_rows[:, None], b_rows[:, None]),
+            big,
+            large_draws,
+        )
+    return found, fits
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A variant other than p2, as the decision of amendment 6 sees it."""
+
+    variant: str
+    guard: bool  # complete cells, MAE on the sample, and not ok on both sets
+    bias: float  # mean relative bias on L300
+    low: float  # 95% interval of bias minus p2's, paired
+    high: float
+
+
+def guard_passes(
+    complete: bool, mae_minus_p2: float, not_ok_original: int, not_ok_large: int
+) -> bool:
+    """Amendment 6, The guard, compared as computed with inclusive bounds."""
+    return (
+        complete
+        and mae_minus_p2 <= config.GUARD_MAE_MARGIN_KCAL
+        and not_ok_original <= config.BAR_MAX_NOT_OK
+        and not_ok_large <= config.BAR_MAX_NOT_OK
+    )
+
+
+def qualifies(candidate: Candidate, p2_bias: float) -> bool:
+    """It passes the guard, its bias differs from p2's (the interval excludes 0) and is smaller
+    in size. A NaN fails every comparison, so a variant without a value does not qualify."""
+    distinguished = candidate.low > 0 or candidate.high < 0
+    return candidate.guard and distinguished and abs(candidate.bias) < abs(p2_bias)
+
+
+def choose(candidates: list[Candidate], p2_bias: float) -> str:
+    """Amendment 6, The decision: the qualifying variant with the smallest absolute mean relative
+    bias on L300, or a simpler qualifying one within 3 percentage points of it; p2 when none
+    qualifies."""
+    found = {c.variant: c for c in candidates if qualifies(c, p2_bias)}
+    if not found:
+        return "p2"
+    best = min(abs(c.bias) for c in found.values())
+    return next(
+        v
+        for v in SIMPLER_FIRST
+        if v in found and abs(found[v].bias) - best <= config.SIMPLER_WITHIN
+    )
+
+
+def read_large_records(cell: tuple[str, str], ids: list[str]) -> dict[tuple[str, str, str], dict]:
+    """The records of one cell of amendment 6, keyed as summarise_cell reads them. Refuses a
+    record of another dish, model or prompt."""
+    prompt = runner.read_prompt(cell[1])
+    records = {}
+    for dish_id in ids:
+        path = large.cell_path(config.RAW_DIR, cell, dish_id)
+        if not path.exists():
+            continue
+        record = json.loads(path.read_text())
+        expected = {
+            "dish_id": dish_id,
+            "model": config.LARGE_MODEL,
+            "prompt_id": prompt.id,
+            "prompt_sha256": prompt.sha256,
+        }
+        for key, value in expected.items():
+            if record.get(key) != value:
+                raise ValueError(f"{path}: expected {key} {value!r}, got {record.get(key)!r}")
+        records[config.LARGE_MODEL, prompt.id, dish_id] = record
+    return records
+
+
+def large_markdown(
+    counts: dict[tuple[str, str], dict],
+    fits: dict[str, Fit],
+    found: LargeMetrics,
+    diffs: list[dict],
+    decisions: list[dict],
+    outcome: str,
+    costs: tuple[float, float],
+    run_date: str,
+) -> str:
+    """The section of amendment 6."""
+    trial_cost, run_cost = costs
+    out = [
+        "",
+        "## Amendment 6: large meals",
+        "",
+        f"The cells of [amendment 6](evaluation-amendments.md): `{config.LARGE_MODEL}` with p3 on "
+        "the sample (A), and with p2 (B) and p3 (C) on L300, 300 dishes of at least "
+        f"{config.LARGE_MIN_KCAL:g} kcal from both depth splits. The p2 records of the protocol "
+        "are reused on the sample. dc is the linear de-compression of a total, fitted per prompt "
+        "on its valid calls on the sample. The primary metric is the mean relative bias on L300. "
+        f"A variant passes the guard when its cells have {config.SAMPLE_SIZE} records each, its "
+        f"MAE on the sample is at most {config.GUARD_MAE_MARGIN_KCAL:g} kcal above p2's, with "
+        "dc cross-fitted in 10 folds there, and at most "
+        f"{config.BAR_MAX_NOT_OK} of its records are not valid on each set. It qualifies when it "
+        "passes the guard, the 95% interval of its mean relative bias minus p2's on L300 "
+        "excludes 0, and its absolute mean relative bias is smaller than p2's. The decision is "
+        "the qualifying variant with the smallest absolute mean relative bias, or a simpler "
+        f"qualifying one within {100 * config.SIMPLER_WITHIN:g} percentage points of it "
+        f"(simplest first: {', '.join(SIMPLER_FIRST)}); with none, p2 stays. Intervals are "
+        f"95% percentile intervals of {config.BOOTSTRAP_RESAMPLES:,} paired resamples.",
+        "",
+        "### Calls and cost",
+        "",
+        "| Set | Prompt | Sampled | Recorded | Valid | Invalid | Error | Refusal | Substituted "
+        "| Input tokens | Output tokens | Cost (USD) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for (set_name, prompt), c in counts.items():
+        out.append(
+            f"| {SET_NAMES[set_name]} | {prompt} | {c['n_sampled']} | {c['n_recorded']} "
+            f"| {c['n_valid']} | {c['n_invalid']} | {c['n_error']} | {c['n_refusal']} "
+            f"| {c['n_substituted']} | {c['input_tokens']} | {c['output_tokens']} "
+            f"| {c['cost_usd']:.4f} |"
+        )
+    out += [
+        "",
+        "p2 on the sample is the protocol's cell. Rule 14 counted "
+        f"{trial_cost:.4f} USD for the trial and {run_cost:.4f} USD for the run, "
+        f"{trial_cost + run_cost:.4f} USD of the cap of {config.LARGE_COST_CAP_USD:.2f} USD.",
+        "",
+        "### Linear de-compression",
+        "",
+        "OLS of predicted on reference kcal over the valid calls on the sample. A total above "
+        "the crossing a / (1 - b) becomes (total - a) / b; one at or below it stays.",
+        "",
+        "| Prompt | a (kcal) | b | Crossing (kcal) |",
+        "|---|---|---|---|",
+    ]
+    for prompt, f in fits.items():
+        active = f.a > 0 and 0 < f.b < 1
+        crossing = f"{f.a / (1 - f.b):.1f}" if active else "none: dc is the identity"
+        out.append(f"| {prompt} | {f.a:.1f} | {f.b:.3f} | {crossing} |")
+    for set_name in ("large", "original"):
+        out += [
+            "",
+            f"### Metrics on {SET_NAMES[set_name]}",
+            "",
+            "| Variant | " + " | ".join(LARGE_TITLES[m] for m in LARGE_METRICS) + " |",
+            "|---|" + "---|" * len(LARGE_METRICS),
+        ]
+        undefined = []
+        for variant in VARIANTS:
+            point, samples = found[set_name, variant]
+            cols = []
+            for m in LARGE_METRICS:
+                low, high = interval(samples[m])
+                cols.append(with_interval(point[m], low, high, m))
+                undefined.append((f"{variant} {m}", int(np.isnan(samples[m]).sum())))
+            out.append(f"| {variant} | " + " | ".join(cols) + " |")
+        out += footnote(undefined)
+        out += [
+            "",
+            f"Differences from p2 on {SET_NAMES[set_name]}, paired:",
+            "",
+            "| Comparison | Metric | Difference | 95% interval | Verdict |",
+            "|---|---|---|---|---|",
+        ]
+        for d in diffs:
+            if d["set"] == set_name:
+                m = d["metric"]
+                out.append(
+                    f"| {d['comparison']} | {LARGE_TITLES[m]} | {fmt(d['difference'], m)} "
+                    f"| {fmt_interval(d['low'], d['high'], m)} | {d['verdict']} |"
+                )
+    out += [
+        "",
+        "### Guard and decision",
+        "",
+        "| Variant | MAE minus p2's on the sample (kcal) | Not valid on the sample "
+        "| Not valid on L300 | Guard | Mean relative bias on L300 | Minus p2's (95% interval) "
+        "| Qualifies |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for d in decisions:
+        out.append(
+            f"| {d['variant']} | {fmt(d['mae_minus_p2_original'], 'mae')} "
+            f"| {d['not_ok_original']} | {d['not_ok_large']} "
+            f"| {'passes' if d['guard'] else 'fails'} "
+            f"| {fmt(d['bias_large'], 'mean_relative_bias')} "
+            f"| {fmt_interval(d['low'], d['high'], 'mean_relative_bias')} "
+            f"| {'yes' if d['qualifies'] else 'no'} |"
+        )
+    out += ["", f"Decision: {outcome}.", "", f"Run date {run_date}.", ""]
+    return "\n".join(out)
+
+
+def score_large(
+    ids: list[str],
+    ref: np.ndarray,
+    reference: dict[str, float],
+    records: dict[tuple[str, str, str], dict],
+    draws: np.ndarray,
+) -> str:
+    """Amendment 6, once run-large has written its run file: the three cells, the four
+    variants on both sets, the guard and the decision. Writes per_call_large.tsv,
+    cells_large.tsv, variants_large.tsv, differences_large.tsv and decision_large.tsv, and
+    returns the section for the markdown."""
+    path = config.RAW_DIR / config.LARGE_RUN_FILE
+    if not path.exists():
+        return ""
+    info = json.loads(path.read_text())
+    changed = [n for n, d in large.experiment_hashes().items() if info["sha256"].get(n) != d]
+    if changed:
+        raise ValueError(
+            f"expected the files hashed in {path} to be unchanged, "
+            f"{', '.join(changed)} changed since the run"
+        )
+    large_ids = sampler.read_ids(config.LARGE_SAMPLE_FILE)
+    no_reference = [i for i in large_ids if i not in reference]
+    if no_reference:
+        raise ValueError(f"expected a reference energy for every dish, missing {no_reference}")
+    sets = {
+        "original": (ids, ref),
+        "large": (large_ids, np.array([reference[i] for i in large_ids])),
+    }
+    model = config.LARGE_MODEL
+    by_cell = {("original", "p2"): records}
+    by_cell |= {c: read_large_records(c, sets[c[0]][0]) for c in config.LARGE_CELLS}
+    rows, cell_data, counts = {}, {}, {}
+    for cell in (("original", "p2"), *config.LARGE_CELLS):
+        set_ids, set_ref = sets[cell[0]]
+        rows[cell], cell_data[cell], counts[cell] = summarise_cell(
+            model, cell[1], set_ids, set_ref, by_cell[cell]
+        )
+        if cell in config.LARGE_CELLS:  # Cost: a call without an HTTP status at its worst case
+            cost_of = {d: large.cost(r) for (_, _, d), r in by_cell[cell].items()}
+            for row in rows[cell]:
+                row[-1] = cost_of[row[2]]
+            total = sum(cost_of.values())
+            counts[cell]["cost_usd"] = total
+            counts[cell]["mean_cost_per_call"] = total / len(cost_of) if cost_of else "n/a"
+    original = {p: cell_data["original", p] for p in config.LARGE_PROMPTS}
+    large_cells = {p: cell_data["large", p] for p in config.LARGE_PROMPTS}
+    large_draws = draw_indices(len(large_ids), config.LARGE_BOOTSTRAP_SEED, len(draws))
+    found, fits = large_metrics(original, large_cells, draws, large_draws)
+
+    diffs = []
+    for set_name in ("large", "original"):
+        for variant in VARIANTS[1:]:
+            for m in LARGE_METRICS:
+                paired = found[set_name, variant][1][m] - found[set_name, "p2"][1][m]
+                low, high = interval(paired)
+                diffs.append(
+                    {
+                        "set": set_name,
+                        "comparison": f"{variant} minus p2",
+                        "metric": m,
+                        "difference": found[set_name, variant][0][m] - found[set_name, "p2"][0][m],
+                        "low": low,
+                        "high": high,
+                        "verdict": verdict(low, high),
+                        "undefined": int(np.isnan(paired).sum()),
+                    }
+                )
+
+    def not_ok(cell: tuple[str, str]) -> int:  # a dish without a record is not valid
+        return counts[cell]["n_sampled"] - counts[cell]["n_valid"]
+
+    def complete(*cells: tuple[str, str]) -> bool:
+        return all(not counts[c]["partial"] for c in cells)
+
+    ended = complete(*config.LARGE_CELLS)
+    p2_mae = found["original", "p2"][0]["mae"]
+    p2_bias = found["large", "p2"][0]["mean_relative_bias"]
+    decisions, candidates = [], []
+    for variant in VARIANTS[1:]:
+        prompt = variant.removesuffix("+dc")
+        bias = next(
+            d
+            for d in diffs
+            if d["set"] == "large"
+            and d["comparison"] == f"{variant} minus p2"
+            and d["metric"] == "mean_relative_bias"
+        )
+        mae_minus_p2 = found["original", variant][0]["mae"] - p2_mae
+        candidate = Candidate(
+            variant,
+            guard_passes(
+                complete(("large", "p2"), ("original", prompt), ("large", prompt)),
+                mae_minus_p2,
+                not_ok(("original", prompt)),
+                not_ok(("large", prompt)),
+            ),
+            found["large", variant][0]["mean_relative_bias"],
+            bias["low"],
+            bias["high"],
+        )
+        candidates.append(candidate)
+        decisions.append(
+            {
+                "variant": variant,
+                "mae_minus_p2_original": mae_minus_p2,
+                "not_ok_original": not_ok(("original", prompt)),
+                "not_ok_large": not_ok(("large", prompt)),
+                "guard": candidate.guard,
+                "bias_large": candidate.bias,
+                "low": candidate.low,
+                "high": candidate.high,
+                "qualifies": qualifies(candidate, p2_bias),
+            }
+        )
+    # The decision is applied once the run has ended. The owner's decision to end it after a
+    # stop is not in the records, so a run with a cell short of 300 records stays pending.
+    adopted = choose(candidates, p2_bias) if ended else "pending"
+    outcome = {"pending": "pending, the run has not ended", "p2": "none qualifies, p2 stays"}
+    outcome_text = outcome.get(adopted, f"adopt {adopted}")
+
+    call_rows = [LARGE_CALL_COLUMNS]
+    dc_of = {p: fits[p].cross for p in config.LARGE_PROMPTS}
+    for (set_name, prompt), cell_rows in rows.items():
+        set_ids = sets[set_name][0]
+        if set_name == "original":
+            corrected = dc_of[prompt]
+        else:
+            f = fits[prompt]
+            corrected = decompress.correct(cell_data[set_name, prompt].pred, f.a, f.b)
+        position = {d: i for i, d in enumerate(set_ids)}
+        for row in cell_rows:
+            value = corrected[position[row[2]]]
+            dc_value = None if np.isnan(value) else float(value)
+            call_rows.append([set_name, *row[:7], dc_value, *row[7:]])
+    run_records = [
+        r for c in config.LARGE_CELLS for r in by_cell[c].values()
+    ]  # rule 14 counts these and the trial
+    trial = large.records_of(large.trial_todo()).values()
+    costs = (sum(map(large.cost, trial)), sum(map(large.cost, run_records)))
+
+    results = config.RESULTS_DIR
+    (results / "per_call_large.tsv").write_text(tsv(call_rows))
+    first = next(iter(counts.values()))
+    cell_rows = [["set", "prompt", *first]]
+    cell_rows += [[s, p, *c.values()] for (s, p), c in counts.items()]
+    (results / "cells_large.tsv").write_text(tsv(cell_rows))
+    variant_rows = [["set", "variant", "metric", "value", "low", "high", "undefined_resamples"]]
+    for (set_name, variant), (point, samples) in found.items():
+        for m in LARGE_METRICS:
+            low, high = interval(samples[m])
+            variant_rows.append(
+                [set_name, variant, m, point[m], low, high, int(np.isnan(samples[m]).sum())]
+            )
+    (results / "variants_large.tsv").write_text(tsv(variant_rows))
+    columns = ["set", "comparison", "metric", "difference", "low", "high", "verdict", "undefined"]
+    (results / "differences_large.tsv").write_text(
+        tsv([columns, *([d[k] for k in columns] for d in diffs)])
+    )
+    columns = list(decisions[0])
+    decision_rows = [[*columns, "adopted"]]
+    decision_rows += [[*(d[k] for k in columns), d["variant"] == adopted] for d in decisions]
+    (results / "decision_large.tsv").write_text(tsv(decision_rows))
+    print(
+        f"amendment 6: records A {counts['original', 'p3']['n_recorded']}, "
+        f"B {counts['large', 'p2']['n_recorded']}, C {counts['large', 'p3']['n_recorded']}; "
+        f"cost {costs[0] + costs[1]:.4f} USD; decision: {outcome_text}"
+    )
+    return large_markdown(
+        counts, fits, found, diffs, decisions, outcome_text, costs, info["utc"][:10]
+    )
+
+
 def score() -> int:
     ids = sampler.read_ids(config.SAMPLE_FILE)
     reference = data.load_reference()
@@ -1295,5 +1752,6 @@ def score() -> int:
         markdown += score_local(ids, ref, local_records, cells, point, samples, draws, counts_s_t)
     score_phone(ids, ref, cells, point, samples, draws)
     markdown += score_kimi(ids, ref, cells, point, samples, draws)
+    markdown += score_large(ids, ref, reference, records, draws)
     config.RESULTS_MD.write_text(markdown)
     return 0

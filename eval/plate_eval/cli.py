@@ -3,11 +3,12 @@
 import argparse
 import os
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, kimi, local, phone, runner, sampler, scorer
+from plate_eval import config, kimi, large, local, phone, runner, sampler, scorer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -48,6 +49,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     sample_large.add_argument(
         "--check", action="store_true", help="compare with the committed L300"
     )
+    run_large = commands.add_parser(
+        "run-large", help="call Claude Sonnet 5.5 for amendment 6 (key in ANTHROPIC_API_KEY)"
+    )
+    run_large.add_argument("--trial", action="store_true", help="the trial outside L300")
+    run_large.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
+    run_large.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
+    run_large.add_argument(
+        "--prices-read-utc", help="when the price page was read, e.g. 2026-12-18T01:02:03Z"
+    )
+    run_large.add_argument(
+        "--prices", help="input,output USD per million tokens that the page showed, e.g. 2,10"
+    )
     commands.add_parser("score", help="score the raw records")
     args = parser.parse_args(argv)
 
@@ -87,6 +100,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return kimi.run_kimi(
             client, key, trial=args.trial, ack_halt=args.ack_halt, stop_file=args.stop_if_exists
+        )
+    if args.command == "run-large":
+        if args.dry_run:
+            print(large.dry_run_report())
+            return 0
+        if args.prices_read_utc is None or args.prices is None:
+            parser.error("run-large needs --prices-read-utc and --prices")
+        key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+        if not key:
+            print("refusing to start: expected the key in ANTHROPIC_API_KEY, it is not set")
+            return config.EXIT_REFUSED
+        if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
+            print("refusing to start: ANTHROPIC_CUSTOM_HEADERS is set, the SDK would send it")
+            return config.EXIT_REFUSED
+        try:
+            read = large.checked_prices(args.prices_read_utc, args.prices, datetime.now(UTC))
+        except runner.Refused as e:
+            print(f"refusing to start: {e}")
+            return config.EXIT_REFUSED
+        # An explicit key and base URL keep ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL of the
+        # environment out of these requests.
+        client = anthropic.Anthropic(
+            api_key=key, base_url=config.LARGE_BASE_URL, max_retries=0, timeout=config.TIMEOUT_S
+        )
+        return large.run_large(
+            client, key, prices_read_utc=read, trial=args.trial, ack_halt=args.ack_halt
         )
     if args.command == "run-local":
         if args.dry_run:

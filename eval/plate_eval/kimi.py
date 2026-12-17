@@ -162,12 +162,15 @@ def trial_check() -> runner.Stop | None:
     return None
 
 
-def platform_refusal(record: dict) -> runner.Stop | None:
-    """Rule 13: the platform refused the key, the account or its limits, not the dish. The call
-    is not recorded, so it never counts in K or rule 3, and the dish is called on resumption.
-    The error's message is not shown: it may quote part of the key."""
+def platform_refusal(
+    record: dict, statuses: frozenset[int] = config.KIMI_REFUSAL_STATUSES
+) -> runner.Stop | None:
+    """Rule 13 (rule 15 of amendment 6 with its statuses): the platform refused the key, the
+    account or its limits, not the dish. The call is not recorded, so it never counts in K or
+    rule 3, and the dish is called on resumption. The error's message is not shown: it may quote
+    part of the key."""
     error = record["error"]
-    if error is None or error["status"] not in config.KIMI_REFUSAL_STATUSES:
+    if error is None or error["status"] not in statuses:
         return None
     detail = (
         f"{record['dish_id']}: HTTP {error['status']} ({error['type']}); not recorded, the dish "
