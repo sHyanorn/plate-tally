@@ -694,7 +694,17 @@ The timeout is the protocol's 120 seconds, and retries follow the protocol. Up t
 
 ### Response handling
 
-As amendment 6 states. The text blocks are joined as the protocol says, so thinking blocks are never parsed; they stay in the record as received. The `model` of a response is compared with the model requested.
+As amendment 6 states. The text blocks are joined as the protocol says, so thinking blocks are never parsed; they stay in the record as received. The `model` of a response is compared with the model requested. Each attempt of a call records its own `elapsed_s` in the record's `attempts`, from the request to its answer, without the waits between attempts.
+
+### Terms and bounds
+
+Relative bias is a fraction of the reference energy, so 0.03 is 3 percentage points. A call is valid when its status is `ok`: amendment 6 keeps the protocol's statuses (`docs/evaluation-amendments.md` line 554, `docs/evaluation-protocol.md` line 62), and a dish without a record counts as not valid. Claude Sonnet 5.5 with X is cell A on the sample and cell C on L300 when X is P3, and cells D and E when X is P4. An interval that excludes 0 lies wholly above 0 or wholly below it; the clause on the absolute mean relative bias decides the direction.
+
+A reply counts against the bound of 60 seconds by the attempt that returned it, as the record's `attempts` time it; earlier attempts and the waits between them do not count. A call that used up its retries has no reply: it is not valid and counts under the limit of 15. Amendment 6's records have no seconds per attempt, and the bound applies to F and G only.
+
+Claude Opus 5.5's price per meal is the mean cost of every billed call of F and G with a reply, valid or not, from the record's `usage` at the prices below, with the input tokens of each call raised by 622: the image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414). A call without `usage`, which ended without a reply, is left out of the price, and the scorer's output names it.
+
+Values are compared as computed, in 64-bit floats. In the decisions these comparisons are strict: an interval that excludes 0, P4's absolute mean relative bias smaller than P3's, the upper end of Claude Opus 5.5's MAE minus Claude Sonnet 5.5's on L300 below 0, and a reply's attempt above 60 seconds. Every other bound of the decisions is inclusive: "at most", "at least" and "not above" include the bound.
 
 ### Metrics
 
@@ -714,17 +724,17 @@ If P4 is adopted, X is P4. Otherwise X is P3 and the app keeps P3.
 
 Claude Opus 5.5 qualifies when all of these hold:
 
-- F and G have 300 records each, at most 15 of each are not valid, and at most 3 of each have an `elapsed_s` above 60 seconds, the app's limit for a call to Anthropic;
+- F and G have 300 records each, at most 15 of each are not valid, and at most 3 of each are replies whose attempt took more than 60 seconds, the app's limit for a call to Anthropic;
 - on L300, the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's with X is below 0, and its absolute mean relative bias is not above Claude Sonnet 5.5's;
-- on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 10 kcal and at most 0.03.
+- on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 10 kcal and at most 0.03, and the lower end of the 95% interval of its own mean relative bias is at least -0.12.
 
-Its price per meal is the mean cost per call of the replies of F and G at the prices below, with the input tokens of each call raised by 622. That is the image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).
+Its price per meal is defined under Terms and bounds.
 
 - If it qualifies at a price per meal of at most 0.020 USD, it may become the app's default.
 - If it qualifies at a higher price, the app may offer it beside Claude Sonnet 5.5, which stays the default.
 - If it does not qualify, the app is unchanged.
 
-Its use in the app is a later task with its own entry in `docs/DECISIONS.md`. Values are compared as computed, in 64-bit floats; the bounds are inclusive.
+Its use in the app is a later task with its own entry in `docs/DECISIONS.md`.
 
 ### Early ends
 
@@ -733,6 +743,8 @@ After D, if D's counts or the sample bullet of the prompt decision fail, E is no
 ### Cost
 
 Prices per million input and output tokens (https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-18T13:01:27Z): Claude Sonnet 5.5 2 and 10 USD, Claude Opus 5.5 4 and 20 USD. Before each invocation the page is read again, as amendment 6 says. The runner refuses to start if the model's prices differ or the reading is more than 24 hours old.
+
+The key's workspace has the monthly spend limit of 5 USD that the protocol states, which the app's own calls and amendment 6's run share. Before the stage 1 trial the owner raises it to at least 25 USD, which replaces the protocol's 5 USD for this run.
 
 The cost of a record is from its `usage` at its model's prices. A call that ended without an HTTP status counts as 1,000 input tokens and the request's `max_tokens` of output: 0.0080 USD for Claude Sonnet 5.5 and 0.0440 USD for Claude Opus 5.5.
 
@@ -746,23 +758,27 @@ Stage 1 trial: P4 with Claude Sonnet 5.5 on amendment 6's 10 trial dishes, then 
 
 Stage 2 trial: X with Claude Opus 5.5 on the same 11, in `eval/trial/amendment-7/claude-opus-5-5/<X>/`. Then F and G.
 
-Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The trial report is amendment 6's, with each reply's thinking tokens.
+Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The trial report is amendment 6's, with each reply's thinking tokens. For Claude Opus 5.5 its line on whether the two replies to the repeated dish are equal is expected to say no, since each thinking block carries its own signature; that line is not a failure and decides nothing.
 
 Records are written to `eval/raw/amendment-7/<model>/<set>/<prompt>/<dish>.json`. A cell is finished before the next starts. Resumption is as the protocol says.
+
+Each stage ends when its cells have 300 records each, when an early end leaves its second cell uncalled, or when the owner, after a stop or a pause, decides not to continue it. That decision is recorded as `eval/raw/amendment-7-prompt-ended.txt` for stage 1 or `eval/raw/amendment-7-model-ended.txt` for stage 2, which holds its UTC date as YYYY-MM-DD; these files are not among the files the run files hash. If no decision to continue is recorded within 7 days of a stop or a pause, the stage ends 7 days after it, and the file is written with that date. A stage that has ended makes no further call. A decision is pending until its stage has ended; then a cell with fewer than 300 records, such as one stopped by rule 3, 15 or 16, fails its counts. If stage 1 ends with D or E short, P4 is not adopted and X is P3: stage 2 then calls Claude Opus 5.5 with P3 and compares it with A and C.
 
 ### Stop rules
 
 16. Cost: rule 14 applied to the records of this amendment, trials and runs of both models, with a cap of 19.50 USD. Before each call its worst case is reserved at its model's prices: the larger of 1,000 and the most input tokens a record of the amendment has had, and the request's `max_tokens` of output.
 
+A crash after a billed reply and before its record is written can leave up to 4 calls of Claude Opus 5.5 unrecorded, one per worker, at most 0.176 USD (4 x 0.0440 USD), so at most about 19.68 USD is billed.
+
 Rule 15 applies to every call of this amendment, and rule 3 holds per cell. Rules 1, 2 and 4 to 14 and the early end of amendment 2 do not apply. A stop or a pause writes the marker; its report holds counts per status, tokens and cost.
 
 ### What is reported
 
-For each new cell: counts per status, tokens (with thinking tokens for Claude Opus 5.5), cost, and seconds per call (mean, median, 90th percentile and the count above 60). For each decision: the six metrics and the differences with their intervals, each bullet, the outcome, and Claude Opus 5.5's price per meal. All of this is written by `score` to the section "Amendment 7" of `docs/evaluation-results.md` and to `eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and `decision_a7.tsv`.
+For each new cell: counts per status, tokens (with thinking tokens for Claude Opus 5.5), cost, and seconds per call (mean, median and 90th percentile of `elapsed_s`, retries and their waits included) with the count of replies whose attempt took more than 60 seconds. For each decision: the six metrics and the differences with their intervals, each bullet, the outcome, and Claude Opus 5.5's price per meal. All of this is written by `score` to the section "Amendment 7" of `docs/evaluation-results.md` and to `eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and `decision_a7.tsv`.
 
 ### Run files
 
-`eval/trial/run-amendment-7.json` and `eval/raw/run-amendment-7.json` are written before the first call. They hold amendment 6's entries with both requests and both prices, the cap, and the SHA-256 of P3, P4, the sample and L300 files and the texts of amendments 3, 6 and 7. A restart whose run file differs in any of these but the date and the price reading refuses to start.
+`eval/trial/run-amendment-7.json` and `eval/raw/run-amendment-7.json` are written before the first call. They hold amendment 6's entries with both requests and both prices, the cap, and the SHA-256 of the protocol, P3, P4, the sample and L300 files and the texts of amendments 3, 6 and 7. A restart whose run file differs in any of these but the date and the price reading refuses to start. The runner also refuses every invocation while the date of this amendment's registration or of D059 is not filled in.
 
 ### What this amendment does not change
 

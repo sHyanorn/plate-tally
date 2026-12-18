@@ -98,7 +98,7 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert f"`{config.A7_LARGE_TABLE_SHA256}`" in text
     assert config.BAR_MAX_NOT_OK == 15 and "at most 15 of each are not valid" in text
     assert (config.A7_MAX_SLOW, config.A7_SLOW_S) == (3, 60.0)
-    assert "at most 3 of each have an `elapsed_s` above 60 seconds" in text
+    assert "at most 3 of each are replies whose attempt took more than 60 seconds" in text
     assert config.A7_BIAS_MARGIN == 0.03 and "minus P3's is at least -0.03" in text
     assert config.A7_MAE_MARGIN_KCAL == 10 and "are at most 10 kcal and at most 0.03" in text
     assert "MAE minus P3's is at most 10 kcal" in text
@@ -107,6 +107,16 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert "`eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and " in text
     assert "`decision_a7.tsv`" in text and 'the section "Amendment 7"' in text
     assert config.OPUS_MODEL in config.EMPTY_THINK_MODELS  # amendment 6's handling: every cell
+    assert config.A7_OWN_BIAS_FLOOR == 0.12 and "own mean relative bias is at least -0.12" in text
+    assert "so 0.03 is 3 percentage points" in text
+    assert config.A7_ENDED_FILES == {
+        "prompt": "amendment-7-prompt-ended.txt",
+        "model": "amendment-7-model-ended.txt",
+    }
+    assert all(f"`eval/raw/{name}`" in text for name in config.A7_ENDED_FILES.values())
+    assert "within 7 days of a stop or a pause" in text
+    assert "to at least 25 USD, which replaces the protocol's 5 USD" in text
+    assert "at most 0.176 USD" in text and "about 19.68 USD" in text
 
 
 def test_the_expected_tokens_are_those_of_p3s_records() -> None:
@@ -216,20 +226,23 @@ def test_the_model_decisions_bullet_on_l300(
 
 
 @pytest.mark.parametrize(
-    ("mae_high", "bias_high", "holds"),
+    ("mae_high", "bias_high", "own_low", "holds"),
     [
-        (10.0, 0.03, True),
-        (up(10.0), 0.03, False),
-        (10.0, up(0.03), False),
-        (-50.0, -0.2, True),
-        (NAN, 0.0, False),
-        (0.0, NAN, False),
+        (10.0, 0.03, -0.12, True),
+        (up(10.0), 0.03, -0.12, False),
+        (10.0, up(0.03), -0.12, False),
+        (10.0, 0.03, down(-0.12), False),  # its own bias may not reach far below 0
+        (-50.0, -0.2, 0.0, True),
+        (-50.0, -0.2, -0.3, False),  # far under the reference, though below Sonnet's bias
+        (NAN, 0.0, 0.0, False),
+        (0.0, NAN, 0.0, False),
+        (0.0, 0.0, NAN, False),
     ],
 )
 def test_the_model_decisions_bullet_on_the_sample(
-    mae_high: float, bias_high: float, holds: bool
+    mae_high: float, bias_high: float, own_low: float, holds: bool
 ) -> None:
-    assert scorer.model_sample_bullet(mae_high, bias_high) is holds
+    assert scorer.model_sample_bullet(mae_high, bias_high, own_low) is holds
 
 
 @pytest.mark.parametrize(
@@ -318,6 +331,19 @@ def test_thinking_blocks_are_kept_and_never_parsed() -> None:
 
     record = record_of(OPUS, only_thinking)
     assert (classify(record).status, classify(record).reason) == ("invalid", "empty_text")
+
+
+def test_each_attempt_records_its_seconds() -> None:
+    overloaded = [status_error(anthropic.InternalServerError, 529)]
+
+    def answer(kwargs: dict) -> Message:
+        if overloaded:
+            raise overloaded.pop()
+        return reply()
+
+    record = record_of(OPUS, answer)
+    assert [a["status"] for a in record["attempts"]] == [529, 200]
+    assert all(0 <= a["elapsed_s"] <= record["elapsed_s"] for a in record["attempts"])
 
 
 @pytest.mark.parametrize(
@@ -430,6 +456,9 @@ def a7_setup(
         "## Amendment 7: seven\n\nSeven.\n"
     )
     monkeypatch.setattr(config, "AMENDMENTS_FILE", amendments)
+    decisions = tmp_path / "DECISIONS.md"
+    decisions.write_text("# Decisions\n\n## D059: seven\n\nDate: 2026-12-19\n\nSeven.\n")
+    monkeypatch.setattr(config, "DECISIONS_FILE", decisions)
     monkeypatch.setattr(data, "http_get", lambda url: png(tag=url.split("/")[-2]))
     monkeypatch.setattr(a7, "published_changes", lambda original, large_ids: [])
     for name in (
@@ -521,6 +550,7 @@ def test_stage_1_runs_its_trial_then_d_then_e_with_p4(
     assert info["prices_usd_per_million_tokens"] == {SONNET: [2.0, 10.0], OPUS: [4.0, 20.0]}
     assert info["prices_registered"] == "2026-12-18T13:01:27Z" and info["cost_cap_usd"] == 19.5
     assert set(info["sha256"]) == {
+        "evaluation-protocol.md",
         "p3.txt",
         "p4.txt",
         "pool_ids.txt",
@@ -685,11 +715,34 @@ def test_a_restart_with_a_changed_run_file_refuses_to_start(
     p4.write_text(text + "\n")
     assert run(client, trial=True) == config.EXIT_REFUSED
     p4.write_text(text)
+    protocol = config.PROTOCOL_FILE.read_text()
+    config.PROTOCOL_FILE.write_text(protocol + "changed\n")
+    assert run(client, trial=True) == config.EXIT_REFUSED
+    config.PROTOCOL_FILE.write_text(protocol)
     amendments = config.AMENDMENTS_FILE.read_text()
     config.AMENDMENTS_FILE.write_text(amendments.replace("Seven.", "Seven, changed."))
     assert run(client, trial=True) == config.EXIT_REFUSED
     config.AMENDMENTS_FILE.write_text(amendments)
     assert run(client, trial=True) == 0 and len(client.calls) == 11
+
+
+def test_a_date_left_to_fill_refuses_every_invocation(
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = FakeClient(answers())
+    amendments = config.AMENDMENTS_FILE.read_text()
+    config.AMENDMENTS_FILE.write_text(amendments.replace("Seven.", "Registered: <date> (UTC)."))
+    assert run(client, trial=True) == config.EXIT_REFUSED
+    assert "amendment 7 still holds <date>" in capsys.readouterr().out
+    config.AMENDMENTS_FILE.write_text(amendments)
+    decisions = config.DECISIONS_FILE.read_text()
+    config.DECISIONS_FILE.write_text(decisions.replace("2026-12-19", "<date>"))
+    for stage, trial in (("prompt", True), ("prompt", False), ("model", True), ("model", False)):
+        assert run(client, stage, trial=trial) == config.EXIT_REFUSED
+        assert "D059 still holds <date>" in capsys.readouterr().out
+    assert client.calls == []
+    config.DECISIONS_FILE.write_text(decisions)
+    assert run(client, trial=True) == 0
 
 
 def test_a_record_that_holds_the_key_is_not_written(
@@ -806,6 +859,7 @@ def test_both_decisions_are_scored_and_written(
     assert cells["F"]["n_recorded"] == "30" and cells["F"]["thinking_tokens"] == str(30 * THINKING)
     assert float(cells["F"]["cost_usd"]) == pytest.approx(30 * PER_OPUS)
     assert cells["F"]["n_slow"] == "0" and cells["E"]["thinking_tokens"] == "n/a"
+    assert cells["A"]["n_slow"] == cells["C"]["n_slow"] == "n/a"  # no time per attempt
     assert float(cells["D"]["mean_relative_bias"]) == pytest.approx(0.05)
     diffs = {(r["comparison"], r["metric"]): r for r in rows_of("differences_a7.tsv")}
     assert len(diffs) == 4 * 6
@@ -844,21 +898,62 @@ def test_a_stage_short_of_its_records_leaves_its_decision_pending(
     assert run(client, "model", trial=True) == config.EXIT_REFUSED
 
 
-def test_four_calls_of_f_above_60_seconds_fail_the_model_decision(
+def test_a_stage_ended_short_fails_its_counts_and_makes_no_further_call(
+    a7_setup: tuple[list[str], list[str]],
+) -> None:
+    ids, _ = a7_setup
+    client = FakeClient(answers())
+    assert run(client, trial=True) == 0 and run(client) == 0
+    files((SONNET, "large", "p4"))[0].unlink()  # E short, as after a stop
+    (config.RAW_DIR / config.A7_ENDED_FILES["prompt"]).write_text("2026-12-20\n")
+    section = score_a7(ids)
+    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    assert parts["prompt", "E records"]["holds"] == "false"
+    assert parts["prompt", "outcome"]["value"] == "p3"
+    assert "Stage 1 ended on 2026-12-20" in section
+    calls = len(client.calls)
+    for trial in (True, False):
+        assert run(client, trial=trial) == config.EXIT_REFUSED and len(client.calls) == calls
+    assert run(client, "model", trial=True) == 0 and prompts_sent(client, calls) == ["p3"] * 11
+    assert run(client, "model") == 0
+    files((OPUS, "original", "p3"))[0].unlink()
+    score_a7(ids)
+    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    assert parts["model", "outcome"]["value"] == "pending"
+    (config.RAW_DIR / config.A7_ENDED_FILES["model"]).write_text("2026-12-21\n")
+    score_a7(ids)
+    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    assert parts["model", "G records"]["holds"] == "false"
+    assert parts["model", "outcome"]["value"] == "unchanged"
+
+
+def test_four_replies_of_f_above_60_seconds_fail_the_model_decision(
     a7_setup: tuple[list[str], list[str]],
 ) -> None:
     ids, _ = a7_setup
     run_both_stages(FakeClient(answers()))
     paths = files((OPUS, "large", "p4"))
-    for path, seconds in zip(paths, (60.0, 60.001, 60.001, 60.001), strict=False):
+
+    def rewrite(path: Path, reply_s: float, total_s: float) -> None:
+        """A retry and its wait, then the attempt that returned the reply."""
         record = json.loads(path.read_text())
-        path.write_text(json.dumps(record | {"elapsed_s": seconds}))
+        retry = {"status": 529, "retry_after": None, "elapsed_s": 1.0}
+        attempts = [retry, record["attempts"][-1] | {"elapsed_s": reply_s}]
+        path.write_text(json.dumps(record | {"attempts": attempts, "elapsed_s": total_s}))
+
+    for path, seconds in zip(paths, (60.0, 60.001, 60.001, 60.001), strict=False):
+        rewrite(path, seconds, seconds + 3.0)
+    for path in paths[4:10]:
+        rewrite(path, 30.0, 150.0)  # above 60 s only through the retry and its wait
+    failed = json.loads(paths[10].read_text())  # a call that used up its retries
+    error = {"type": "overloaded_error", "status": 529, "request_id": None, "message": "busy"}
+    paths[10].write_text(json.dumps(failed | {"response": None, "error": error, "elapsed_s": 200}))
     score_a7(ids)
     parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
     assert parts["model", "F above 60 s"]["value"] == "3"  # 60.0 s is not above 60 s
+    assert parts["model", "F not valid"]["value"] == "1"
     assert parts["model", "outcome"]["value"] == "default"
-    record = json.loads(paths[4].read_text())
-    paths[4].write_text(json.dumps(record | {"elapsed_s": 61.0}))
+    rewrite(paths[4], 61.0, 64.0)
     score_a7(ids)
     parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
     assert parts["model", "F above 60 s"]["holds"] == "false"
@@ -866,7 +961,7 @@ def test_four_calls_of_f_above_60_seconds_fail_the_model_decision(
 
 
 def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
-    a7_setup: tuple[list[str], list[str]],
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     ids, _ = a7_setup
     client = FakeClient(answers())
@@ -881,7 +976,15 @@ def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
 
     client.handler = answer
     assert run(client, "model") == 0
+    capsys.readouterr()
     score_a7(ids)
+    lost_dish = next(
+        p.stem
+        for p in files((OPUS, "large", "p4"))
+        if json.loads(p.read_text())["response"] is None
+    )
+    out = capsys.readouterr().out
+    assert f"price per meal leaves out 1 call without usage: F {lost_dish}" in out
     cells = {r["cell"]: r for r in rows_of("cells_a7.tsv")}
     assert float(cells["F"]["cost_usd"]) == pytest.approx(29 * PER_OPUS + WORST_OPUS)
     assert (cells["F"]["n_error"], cells["F"]["n_valid"]) == ("1", "29")

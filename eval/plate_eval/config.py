@@ -74,6 +74,7 @@ EXIT_PAUSE = 3
 
 # Amendment 1 (docs/evaluation-amendments.md): two open-weight models on a local llama-server.
 AMENDMENTS_FILE = REPO_DIR / "docs" / "evaluation-amendments.md"
+DECISIONS_FILE = REPO_DIR / "docs" / "DECISIONS.md"
 # The amendments that define the local cells, by the suffix of their run file entry.
 AMENDMENT_HEADINGS = {
     "amendment-1": "## Amendment 1:",
@@ -309,7 +310,11 @@ A7_LARGE_TABLE_SHA256 = "06df7d4285cbe1d86643a151eac967976e555951aae6fb702f58295
 A7_BIAS_MARGIN = 0.03  # 3 percentage points of mean relative bias
 A7_MAE_MARGIN_KCAL = 10.0
 A7_SLOW_S = 60.0  # the app's limit for a call to the API
-A7_MAX_SLOW = 3  # calls of a cell of Claude Opus 5.5 above A7_SLOW_S
+A7_MAX_SLOW = 3  # replies of a cell of Claude Opus 5.5 whose attempt took above A7_SLOW_S
+# On the sample, the lower end of the interval of Claude Opus 5.5's own mean relative bias.
+A7_OWN_BIAS_FLOOR = 0.12
+# In RAW_DIR, each holding the UTC date on which its stage ended short of its records.
+A7_ENDED_FILES = {"prompt": "amendment-7-prompt-ended.txt", "model": "amendment-7-model-ended.txt"}
 # The image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).
 A7_APP_IMAGE_TOKENS = 622
 A7_DEFAULT_PRICE_USD = 0.020  # per meal: at most this, Claude Opus 5.5 may become the default
