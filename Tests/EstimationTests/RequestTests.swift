@@ -25,7 +25,7 @@ import Testing
     }
 
     /// Amendment 6 measured P3 with Claude Sonnet 5.5 only, and amendment 5 measured Kimi K3.1 Pro with P2, so
-    /// each is sent the prompt it was measured with (D054).
+    /// each is sent the prompt it was measured with (D055).
     @Test func eachModelIsSentThePromptItWasMeasuredWith() throws {
         let image = try JPEGImage(encoded: cleanJPEG())
         for model in HostedModel.allCases {
@@ -130,7 +130,7 @@ import Testing
 }
 
 /// The request of amendment 5 (D031, D032): the same message as Sonnet's with P2, the prompt amendment 5 measured
-/// (D054), to Moonshot AI's mainland endpoint, without thinking, with effort low and max_tokens 4,000.
+/// (D055), to Moonshot AI's mainland endpoint, without thinking, with effort low and max_tokens 4,000.
 @Suite struct KimiRequestTests {
     @Test func theBodyIsTheMeasuredBytes() throws {
         let image = try JPEGImage(encoded: cleanJPEG())

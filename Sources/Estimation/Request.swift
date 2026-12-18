@@ -61,7 +61,7 @@ public enum HostedModel: String, Sendable, Codable, CaseIterable {
     }
 
     /// The prompt the model was measured with: P3 for Sonnet (amendment 6), P2 for Kimi (amendment 5), which has
-    /// not been measured with P3 (D054).
+    /// not been measured with P3 (D055).
     var prompt: String {
         switch self {
         case .claudeSonnet: Prompt.p3
