@@ -650,3 +650,146 @@ uv run --project eval python -m plate_eval score
 ```
 
 `<time>` is when the price page was read, in UTC, such as `2026-12-18T01:02:03Z`. `PLATE_TALLY_KEY` holds the key; the commands pass it to the runner in `ANTHROPIC_API_KEY` and print nothing of it. The runner locks its files with `fcntl`, so it runs on Linux or in WSL, from a checkout with the files' own line endings. It is added with the code of this amendment.
+
+## Amendment 7: prompt P4 for small portions, and Claude Opus 5.5
+
+Registered: <date> (UTC). Its cap of 19.50 USD is within a budget the owner approved on 2026-12-18.
+
+### What had been seen
+
+The results of the cells of the protocol and of amendments 1, 3, 5 and 6 had been seen, with their per-call tables. With P3, Claude Sonnet 5.5's mean relative bias is -5.0% on L300 and +30.6% on the sample, against -13.2% and +15.7% with P2, and its MAE is 178.9 and 101.3 kcal (D053). P4 was written from these results. No reply to P4 had been produced, and no reply of Claude Opus 5.5 to an image of this study.
+
+### Questions
+
+1. Does P4, which is P3 with one line on small portions, cut Claude Sonnet 5.5's over-estimate on the sample and keep P3's gain on L300?
+2. Does Claude Opus 5.5, sent the prompt that question 1 leaves to the app, estimate the dishes of L300 better than Claude Sonnet 5.5 with that prompt, without doing worse on the sample, at a price per meal the app can make its default?
+
+### Prompt P4
+
+`eval/prompts/p4.txt` (SHA-256 `78761cb7c62cf5d9cec14d5d992a674be776e43c90ec0c74f279edc3385ed3ef`): P3 with one line added after its third line, the same JSON shape and the same limit of 20 items.
+
+```
+This is an overhead photo of one plate of food.
+List every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).
+Judge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.
+If the plate holds only a small portion, such as a side, a snack or a few bites, give it its small weight, and add fat only where the food was cooked in it or dressed with it.
+Reply with only one JSON object in exactly this shape, and nothing else:
+{"items": [{"name": "<food name>", "grams": <number>, "kcal": <number>}]}
+Use an empty list if no food is visible.
+```
+
+Its stripped text has 697 characters, 176 more than P3's 521. Reason: P3 asks for oil, butter, sauces, dressings and added sugar in each item, which can add energy to a small item that has none. The new line keeps small portions small and counts fat only where the photo shows a reason for it.
+
+### Cells
+
+Stage 1, `claude-sonnet-5-5` with P4: D on the sample, then E on L300. Stage 2, `claude-opus-5-5` with X: F on L300, then G on the sample. X is P4 if stage 1 adopts it and P3 otherwise. Cells A and C of amendment 6 are reused as P3's, and D and E as P4's when X is P4. No dish of a reused cell is called again. The sample, L300, their images and the image checks are those of amendment 6.
+
+### Request
+
+Claude Sonnet 5.5: the request of amendment 6, with P4. Claude Opus 5.5: the same SDK, endpoint, key handling and message, with `model` `claude-opus-5-5`, `max_tokens` 2,000, `output_config` `{"effort": "low"}` and no `thinking` field. There is no system prompt, no tools, no `temperature` and no fallbacks.
+
+Reasons: the model refuses thinking disabled, so it thinks adaptively. Effort `low` is its lowest effort and the nearest to Claude Sonnet 5.5's request without up-front thinking. Its thinking tokens are billed as output and count against `max_tokens`, and 2,000 is more than three times the longest reply with thinking in the study, 630 tokens (amendment 5).
+
+The timeout is the protocol's 120 seconds, and retries follow the protocol. Up to 4 calls run at a time inside a cell; a trial runs one call at a time.
+
+### Response handling
+
+As amendment 6 states. The text blocks are joined as the protocol says, so thinking blocks are never parsed; they stay in the record as received. The `model` of a response is compared with the model requested.
+
+### Metrics
+
+Amendment 6's metrics, intervals and paired draws, with a cell in place of a variant. Each cell uses its own valid calls. Differences are computed per resample on the same draws, row r of the sample with row r of L300. No dc variant is computed.
+
+### The prompt decision
+
+P4 is adopted when all of these hold:
+
+- D and E have 300 records each, and at most 15 of each are not valid;
+- on the sample, the 95% interval of P4's mean relative bias minus P3's excludes 0, P4's absolute mean relative bias is smaller than P3's, and P4's MAE is not above P3's;
+- on L300, the lower end of the 95% interval of P4's mean relative bias minus P3's is at least -0.03, and the upper end of the 95% interval of P4's MAE minus P3's is at most 10 kcal.
+
+If P4 is adopted, X is P4. Otherwise X is P3 and the app keeps P3.
+
+### The model decision
+
+Claude Opus 5.5 qualifies when all of these hold:
+
+- F and G have 300 records each, at most 15 of each are not valid, and at most 3 of each have an `elapsed_s` above 60 seconds, the app's limit for a call to Anthropic;
+- on L300, the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's with X is below 0, and its absolute mean relative bias is not above Claude Sonnet 5.5's;
+- on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 10 kcal and at most 0.03.
+
+Its price per meal is the mean cost per call of the replies of F and G at the prices below, with the input tokens of each call raised by 622. That is the image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).
+
+- If it qualifies at a price per meal of at most 0.020 USD, it may become the app's default.
+- If it qualifies at a higher price, the app may offer it beside Claude Sonnet 5.5, which stays the default.
+- If it does not qualify, the app is unchanged.
+
+Its use in the app is a later task with its own entry in `docs/DECISIONS.md`. Values are compared as computed, in 64-bit floats; the bounds are inclusive.
+
+### Early ends
+
+After D, if D's counts or the sample bullet of the prompt decision fail, E is not called and X is P3. After F, if F's counts or the L300 bullet of the model decision fail, G is not called and the app keeps Claude Sonnet 5.5. The runner checks these with the scorer's code before the next cell's first call. A cell that is not called is not a stop.
+
+### Cost
+
+Prices per million input and output tokens (https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-18T13:01:27Z): Claude Sonnet 5.5 2 and 10 USD, Claude Opus 5.5 4 and 20 USD. Before each invocation the page is read again, as amendment 6 says. The runner refuses to start if the model's prices differ or the reading is more than 24 hours old.
+
+The cost of a record is from its `usage` at its model's prices. A call that ended without an HTTP status counts as 1,000 input tokens and the request's `max_tokens` of output: 0.0080 USD for Claude Sonnet 5.5 and 0.0440 USD for Claude Opus 5.5.
+
+### Expected cost
+
+From the records of P3: 613 input tokens per call, and 130.4 output tokens on average on the sample and 180.9 on L300. P4 adds about 67 input tokens. Claude Opus 5.5's thinking tokens are not known before its trial. At 300 per call the 1,222 calls cost 9.00 USD (trials 0.15, D 0.80, E 0.95, F 3.70, G 3.40); at 0 they cost 5.33 USD and at 1,000 they cost 17.55 USD. If every call were made twice with 1,000 input tokens, with Claude Sonnet 5.5 at P3's longest reply (508 tokens) and Claude Opus 5.5 at 2,000, the calls would cost 62.42 USD. Rule 16 stops the run at 19.50 USD.
+
+### Order, trials and resumption
+
+Stage 1 trial: P4 with Claude Sonnet 5.5 on amendment 6's 10 trial dishes, then the first dish a second time. That is 11 calls, one at a time, recorded in `eval/trial/amendment-7/claude-sonnet-5-5/p4/` and not scored. Then D and E.
+
+Stage 2 trial: X with Claude Opus 5.5 on the same 11, in `eval/trial/amendment-7/claude-opus-5-5/<X>/`. Then F and G.
+
+Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The trial report is amendment 6's, with each reply's thinking tokens.
+
+Records are written to `eval/raw/amendment-7/<model>/<set>/<prompt>/<dish>.json`. A cell is finished before the next starts. Resumption is as the protocol says.
+
+### Stop rules
+
+16. Cost: rule 14 applied to the records of this amendment, trials and runs of both models, with a cap of 19.50 USD. Before each call its worst case is reserved at its model's prices: the larger of 1,000 and the most input tokens a record of the amendment has had, and the request's `max_tokens` of output.
+
+Rule 15 applies to every call of this amendment, and rule 3 holds per cell. Rules 1, 2 and 4 to 14 and the early end of amendment 2 do not apply. A stop or a pause writes the marker; its report holds counts per status, tokens and cost.
+
+### What is reported
+
+For each new cell: counts per status, tokens (with thinking tokens for Claude Opus 5.5), cost, and seconds per call (mean, median, 90th percentile and the count above 60). For each decision: the six metrics and the differences with their intervals, each bullet, the outcome, and Claude Opus 5.5's price per meal. All of this is written by `score` to the section "Amendment 7" of `docs/evaluation-results.md` and to `eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and `decision_a7.tsv`.
+
+### Run files
+
+`eval/trial/run-amendment-7.json` and `eval/raw/run-amendment-7.json` are written before the first call. They hold amendment 6's entries with both requests and both prices, the cap, and the SHA-256 of P3, P4, the sample and L300 files and the texts of amendments 3, 6 and 7. A restart whose run file differs in any of these but the date and the price reading refuses to start.
+
+### What this amendment does not change
+
+The protocol and amendments 1 to 6 for their cells, with their records and outcomes. Before the first call of each invocation, the runner recomputes the counts, tokens and cost of the published cells and compares them with `eval/results/cells.tsv` and `cells_local.tsv`, with the SHA-256 and in the way amendment 5 states, and with `cells_large.tsv` in the same way, with its SHA-256 `06df7d4285cbe1d86643a151eac967976e555951aae6fb702f582950be041cdf`. A difference refuses the start.
+
+### Limits
+
+- The prompt decision uses the sample on which P3's over-estimate was seen and from which P4 was written.
+- Claude Opus 5.5 is measured at effort `low` only.
+- One reply per dish, at the API's default sampling.
+- The images are the dataset's 640 x 480 PNGs; the app sends JPEGs with a 1024 px long side.
+- L300 is chosen by the reference energy (amendment 6).
+- Nutrition5k may be in the training data of either model.
+- Two more comparisons are made at 95%, with no correction.
+- The limits of the protocol hold.
+
+### What is published
+
+P4, the records of the new cells and trials, the run files, the per-call rows and the result tables, whatever the result is.
+
+### Reproduction
+
+```
+uv run --project eval python -m plate_eval run-a7 --dry-run
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage prompt --trial --prices-read-utc <time> --prices 2,10
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage prompt --prices-read-utc <time> --prices 2,10
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage model --trial --prices-read-utc <time> --prices 4,20
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage model --prices-read-utc <time> --prices 4,20
+uv run --project eval python -m plate_eval score
+```

@@ -812,3 +812,15 @@ Decision: The converter and the item form take an item whose name or grams are b
 Rationale: The owner asked on 2026-12-18 that name and weight be optional when an item is typed by hand and that it go into a new meal by default. Files written before this change read and write back byte for byte. A build before this change refuses a file that holds an item without a name or grams: its start stops and leaves the file as it is, and its restore refuses the file.
 
 Alternatives: A placeholder name such as Item. Remembering the last target of the converter.
+
+## D059: Measure prompt P4 and Claude Opus 5.5 (amendment 7)
+
+Date: <date>
+
+Decision: Under amendment 7 of the protocol, Claude Sonnet 5.5 is measured with P4 on the sample and on L300. P4 is P3 with one line that keeps small portions small. Claude Opus 5.5 is then measured at effort low, with the prompt the first stage leaves to the app, on L300 and on the sample. P4 is adopted when it cuts the mean relative bias on the sample (the 95% interval of the difference from P3 excludes 0, its size is smaller, and its MAE is not above P3's) and keeps P3's gain on L300 (interval ends within 3 percentage points of bias and 10 kcal of MAE). Claude Opus 5.5 qualifies when its MAE on L300 is lower than Claude Sonnet 5.5's (95% interval of the difference below 0) with an absolute bias no larger, it stays within 10 kcal and 3 percentage points on the sample, and each cell has at most 15 calls not valid and at most 3 calls over 60 s. At a price per meal of at most 0.020 USD with the app's image it may become the default; above that price the app may offer it beside Claude Sonnet 5.5. Each stage starts with a trial of 11 calls, and in each stage the cell that can settle its decision runs first. The calls are capped at 19.50 USD (rule 16). The rules were set before any reply to P4, and before any reply of Claude Opus 5.5 to an image of the study. The outcome is added below as a dated update line.
+
+Rationale: With P3, Claude Sonnet 5.5's bias is -5.0% on L300 and +30.6% on the sample (D053). The owner finds his totals low and mostly eats large meals. A stronger model may judge portions better, at two to three and a half times the price per meal. The expected cost is 9.00 USD at 300 thinking tokens per call.
+
+The costs. P4 is judged on the sample from which it was written. Claude Opus 5.5 is measured at effort low only. A dearer default raises what each meal costs its user.
+
+Alternatives: A larger model at twice Claude Opus 5.5's prices. A code correction of small totals. Kimi K3.1 Pro with P3. Keeping the app as it is.
