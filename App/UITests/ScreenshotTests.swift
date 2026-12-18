@@ -342,9 +342,9 @@ final class ScreenshotTests: XCTestCase {
 
             app.buttons["add-item"].tap()
             XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
-            fill(app.textFields["item-name"], "Rice")
-            fill(app.textFields["item-grams"], "150")
-            fill(app.textFields["item-kcal"], "195")
+            fill(app.textFields["item-name"], "Rice", in: app)
+            fill(app.textFields["item-grams"], "150", in: app)
+            fill(app.textFields["item-kcal"], "195", in: app)
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
             app.buttons["item-save"].tap()
             XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 195 kcal"))
@@ -414,9 +414,9 @@ final class ScreenshotTests: XCTestCase {
             for _ in 0..<10 where !(add.exists && add.isHittable) { app.swipeUp() }
             add.tap()
             XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
-            fill(app.textFields["item-name"], "Tea")
-            fill(app.textFields["item-grams"], "250")
-            fill(app.textFields["item-kcal"], "2")
+            fill(app.textFields["item-name"], "Tea", in: app)
+            fill(app.textFields["item-grams"], "250", in: app)
+            fill(app.textFields["item-kcal"], "2", in: app)
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
             app.buttons["item-save"].tap()
             XCTAssertTrue(waitForText("The meal has too many items", in: app))
@@ -588,7 +588,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertFalse(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             snap("analysis-ready", look)
 
-            fill(field, "pork congee\n")
+            fill(field, "pork congee\n", in: app)
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
             // The keyboard may correct a word, so the item is held against what the field shows.
             let typed = field.value as? String ?? ""
@@ -622,7 +622,7 @@ final class ScreenshotTests: XCTestCase {
             let field = app.textFields["dish-name"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             // Digits, which the keyboard does not correct. 110 are typed.
-            fill(field, String(repeating: "1234567890", count: 11))
+            fill(field, String(repeating: "1234567890", count: 11), in: app)
             // The value is held once it settles: a read at once could come between a key and its cut.
             let kept = String(repeating: "1234567890", count: 10)
             let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", kept), object: field)
@@ -678,12 +678,12 @@ final class ScreenshotTests: XCTestCase {
             // the keyboard lands on the bar.
             app.buttons["keyboard-done"].tap()
 
-            fill(app.textFields["height"], "175")
+            fill(app.textFields["height"], "175", in: app)
             app.buttons["keyboard-done"].tap()
-            fill(app.textFields["weight"], "70")
+            fill(app.textFields["weight"], "70", in: app)
             // The bar above the keyboard covers the age row while the weight is typed.
             app.buttons["keyboard-done"].tap()
-            fill(app.textFields["age"], "30")
+            fill(app.textFields["age"], "30", in: app)
             app.buttons["keyboard-done"].tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
             app.buttons["sex"].tap()
@@ -755,9 +755,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(target.label.contains("New meal"))
 
             // Per serving, 1250 kJ are 1250 / 4.18 = 299.04 kcal.
-            fill(app.textFields["converter-name"], "Muesli bar")
-            fill(app.textFields["converter-grams"], "35")
-            fill(app.textFields["converter-kj"], "1250")
+            fill(app.textFields["converter-name"], "Muesli bar", in: app)
+            fill(app.textFields["converter-grams"], "35", in: app)
+            fill(app.textFields["converter-kj"], "1250", in: app)
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "299")
             snap("converter-serving", look)
             // With the keyboard up, the edge of the bar runs below the target menu, not across it.
@@ -766,7 +766,7 @@ final class ScreenshotTests: XCTestCase {
 
             // Per 100 g, 1520 kJ for 35 g eaten are 127.27 kcal and 532 kJ.
             app.buttons["Per 100 g"].tap()
-            fill(app.textFields["converter-kj"], "1520")
+            fill(app.textFields["converter-kj"], "1520", in: app)
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "363.6")
             XCTAssertEqual(app.staticTexts["converter-result"].label, "= 127 kcal")
             // The target menu is under the bar now, so the button names the meal.
@@ -786,9 +786,9 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             app.buttons["每 100 g"].tap()
-            fill(app.textFields["converter-name"], "Muesli bar")
-            fill(app.textFields["converter-grams"], "35")
-            fill(app.textFields["converter-kj"], "1520")
+            fill(app.textFields["converter-name"], "Muesli bar", in: app)
+            fill(app.textFields["converter-grams"], "35", in: app)
+            fill(app.textFields["converter-kj"], "1520", in: app)
             // The checks come before the screenshot, as in English: together they take longer than the half
             // second the digits roll after the last key.
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "363.6")
@@ -817,9 +817,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(latest.waitForExistence(timeout: 5))
             latest.tap()
             XCTAssertTrue(target.label.contains("12:05"))
-            fill(app.textFields["converter-name"], "Muesli bar")
-            fill(app.textFields["converter-grams"], "35")
-            fill(app.textFields["converter-kj"], "1250")
+            fill(app.textFields["converter-name"], "Muesli bar", in: app)
+            fill(app.textFields["converter-grams"], "35", in: app)
+            fill(app.textFields["converter-kj"], "1250", in: app)
 
             _ = XCTWaiter().wait(
                 for: [XCTestExpectation(description: "midnight")], timeout: max(midnight.timeIntervalSinceNow, 0) + 1)
@@ -841,7 +841,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
-            fill(app.textFields["converter-kj"], "1250")
+            fill(app.textFields["converter-kj"], "1250", in: app)
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "299")
             // Per serving the energy alone makes an item: the name and the grams are optional (D058).
             XCTAssertTrue(app.buttons["converter-add"].isEnabled)
@@ -994,8 +994,7 @@ final class ScreenshotTests: XCTestCase {
     private func typeOver(_ field: XCUIElement, with text: String, in app: XCUIApplication) {
         scrollToTheEnd(in: app)
         bringBelowTheHeader(field, in: app)
-        field.tap()
-        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
+        tapAgainIfNotFocused(field, in: app)
         let bar = app.buttons["keyboard-done"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         XCTAssertLessThanOrEqual(field.frame.maxY, bar.frame.minY, "\(field.identifier) is under the keyboard's bar")
@@ -1005,7 +1004,7 @@ final class ScreenshotTests: XCTestCase {
             .matching(NSPredicate(format: "label == %@ AND elementType IN %@", "Select All", types)).firstMatch
         XCTAssertTrue(selectAll.waitForExistence(timeout: 5), "\(field.identifier): no edit menu")
         selectAll.tap()
-        field.typeText(text)
+        typeAgainIfNotTaken(text, into: field)
         XCTAssertEqual(field.value as? String, text, "\(field.identifier) after typing over its text")
     }
 
@@ -1013,13 +1012,12 @@ final class ScreenshotTests: XCTestCase {
     /// the caret would go. The field must be in sight above the bar of the save key, which rides on the keys; the
     /// list may still be scrolling it there.
     private func typeGrams(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
-        field.tap()
-        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
+        tapAgainIfNotFocused(field, in: app)
         let bar = app.buttons["meal-revert"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         XCTAssertTrue(
             waitUntil { field.frame.maxY <= bar.frame.minY }, "\(field.identifier) \(field.frame), bar \(bar.frame)")
-        field.typeText(text)
+        typeAgainIfNotTaken(text, into: field)
         XCTAssertEqual(field.value as? String, text, "\(field.identifier) after typing")
     }
 
@@ -1153,8 +1151,39 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    private func fill(_ field: XCUIElement, _ text: String) {
+    /// Taps the field and, when it has no keyboard focus within 5 s, taps it once more. In run 47761526208 the tap
+    /// on the converter's grams was synthesized and the typing after it found no keyboard focus. The activity names
+    /// it, as for a tap not taken.
+    private func tapAgainIfNotFocused(_ field: XCUIElement, in app: XCUIApplication) {
         field.tap()
+        guard !waitForKeyboardFocus(field, in: app) else { return }
+        let activity = "The tap on \(field.identifier) gave it no keyboard focus, tapping it once more"
+        XCTContext.runActivity(named: activity) { _ in
+            field.tap()
+        }
+        XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
+    }
+
+    /// Types the text into the focused field and, when the field does not show it within 5 s, deletes what it shows
+    /// and types the whole text once more. In run 50292318664 "300" typed into a row's grams read "30", a key lost
+    /// on the way. The deletes work behind the caret, which the typing leaves at the end of the text; the caller
+    /// still checks the field shows the text.
+    private func typeAgainIfNotTaken(_ text: String, into field: XCUIElement) {
+        field.typeText(text)
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
+        guard XCTWaiter().wait(for: [shown], timeout: 5) != .completed else { return }
+        let typed = field.value as? String ?? ""
+        let activity = "\(field.identifier) shows \"\(typed)\" after \"\(text)\" is typed, typing it once more"
+        XCTContext.runActivity(named: activity) { _ in
+            if !typed.isEmpty {
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+            }
+            field.typeText(text)
+        }
+    }
+
+    private func fill(_ field: XCUIElement, _ text: String, in app: XCUIApplication) {
+        tapAgainIfNotFocused(field, in: app)
         field.typeText(text)
     }
 
