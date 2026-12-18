@@ -971,12 +971,14 @@ final class ScreenshotTests: XCTestCase {
     /// Replaces the whole text of a profile field through the edit menu's Select All, so nothing depends on where
     /// a tap puts the caret. In the right-aligned field a tap left of the text puts the caret before it, and in
     /// iOS build 49859634877 a tap right of it left the caret there and opened the menu instead; four builds
-    /// failed on the caret. Settings are first scrolled to their end, which leaves the profile above the
-    /// keyboard's bar: in build 49844467144 a tap on the age row landed on the bar's Done. A second tap on the
-    /// focused field opens the edit menu, as the recording of build 49859634877 shows; Select All takes the
-    /// whole text whatever the caret, and the text typed replaces it.
+    /// failed on the caret. Settings are first scrolled to their end, which lifts the profile above the keyboard's
+    /// bar (in build 49844467144 a tap on the age row landed on the bar's Done), and then back until the field is
+    /// clear of the header, since the rows after the profile decide how far the end lifts it: in run 50237605519 the
+    /// weight lay under the header. A second tap on the focused field opens the edit menu, as the recording of
+    /// build 49859634877 shows; Select All takes the whole text whatever the caret, and the text typed replaces it.
     private func typeOver(_ field: XCUIElement, with text: String, in app: XCUIApplication) {
         scrollToTheEnd(in: app)
+        bringBelowTheHeader(field, in: app)
         field.tap()
         XCTAssertTrue(waitForKeyboardFocus(field, in: app), "\(field.identifier) has no keyboard focus")
         let bar = app.buttons["keyboard-done"]
@@ -1013,6 +1015,23 @@ final class ScreenshotTests: XCTestCase {
         let height = app.windows.firstMatch.frame.height
         margin.withOffset(CGVector(dx: 0, dy: height * 0.85))
             .press(forDuration: 0.1, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: height * 0.2)))
+    }
+
+    /// Drags settings down about a row at a time until the field lies below the sheet's header, which pads 12 pt
+    /// under its title and Done. The drag ends held still, so the list stops where the finger does.
+    private func bringBelowTheHeader(_ field: XCUIElement, in app: XCUIApplication) {
+        let title = app.staticTexts["settings-title"]
+        let done = app.buttons["settings-done"]
+        func headerBottom() -> CGFloat { max(title.frame.maxY, done.frame.maxY) + 12 }
+        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: 0))
+        let start = margin.withOffset(CGVector(dx: 0, dy: app.windows.firstMatch.frame.height * 0.5))
+        for _ in 0..<10 where field.frame.minY < headerBottom() {
+            start.press(
+                forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+        }
+        XCTAssertGreaterThanOrEqual(
+            field.frame.minY, headerBottom(), "\(field.identifier) \(field.frame) is under the header after 10 drags")
     }
 
     /// Waits until the text field holds the keyboard's focus, which typing needs. The query asks what typing
