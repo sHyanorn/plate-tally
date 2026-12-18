@@ -17,15 +17,19 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["add-profile"].exists)
             snap("day-empty", look)
 
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["history-row"].exists)
             snap("history-empty", look)
-            app.navigationBars.buttons.firstMatch.tap()
+            tapAgainIfNotTaken(app.navigationBars.buttons.firstMatch) {
+                app.staticTexts["history-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
 
-            app.buttons["choose-photo"].tap()
             let alert = app.alerts["No API key"]
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { alert.waitForExistence(timeout: $0) }
             XCTAssertTrue(alert.waitForExistence(timeout: 5))
             XCTAssertTrue(alert.buttons["Open settings"].exists)
             let threeParts = NSPredicate(format: "label CONTAINS 'expected'")
@@ -114,7 +118,9 @@ final class ScreenshotTests: XCTestCase {
     func testTheHistoryOpensPastDays() {
         eachAppearance(["-ui-key", "-ui-profile", "-ui-seed"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             let rows = app.buttons.matching(identifier: "history-row")
             XCTAssertEqual(rows.count, 3)
@@ -127,7 +133,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
             snap("history", look)
 
-            rows.element(boundBy: 1).tap()
+            tapAgainIfNotTaken(rows.element(boundBy: 1)) {
+                app.staticTexts["history-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
             XCTAssertNotEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
@@ -137,16 +145,24 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
             snap("history-day", look)
 
-            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch) {
+                app.staticTexts["meal-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 480 kcal")
-            app.navigationBars.buttons.firstMatch.tap()
+            tapAgainIfNotTaken(app.navigationBars.buttons.firstMatch) {
+                app.staticTexts["meal-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
             XCTAssertEqual(figure("intake", in: app), "≈ 480 kcal")
 
-            app.navigationBars.buttons.firstMatch.tap()
+            tapAgainIfNotTaken(app.navigationBars.buttons.firstMatch) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
-            app.buttons.matching(identifier: "history-row").element(boundBy: 0).tap()
+            tapAgainIfNotTaken(app.buttons.matching(identifier: "history-row").element(boundBy: 0)) {
+                app.buttons["choose-photo"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.buttons["choose-photo"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
@@ -154,7 +170,9 @@ final class ScreenshotTests: XCTestCase {
         // At an accessibility text size the date of another year still shows whole (D049).
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         eachAppearance(["-ui-seed"] + largest, looks: ["light"]) { app, look in
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             let rows = app.buttons.matching(identifier: "history-row")
             XCTAssertEqual(rows.count, 3)
@@ -192,8 +210,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(waitUntil { photo.frame.width < 120 }, "closed photo \(photo.frame)")
 
             // R10: 150 g to 300 g scales 195 kcal to 390 kcal.
-            app.buttons["item-0"].tap()
             let grams = app.textFields["item-grams"]
+            tapAgainIfNotTaken(app.buttons["item-0"]) { grams.waitForExistence(timeout: $0) }
             XCTAssertTrue(grams.waitForExistence(timeout: 5))
             snap("item-edit", look)
             replaceText(of: grams, with: "300")
@@ -205,7 +223,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["kcal-equivalent"].label, "= 390 kcal")
             snap("item-edit-kj", look)
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
-            app.buttons["item-save"].tap()
+            tapAgainIfNotTaken(app.buttons["item-save"]) { app.buttons["item-save"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.buttons["item-save"].waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 555 kcal"))
 
@@ -214,10 +232,12 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 555 kcal"))
 
             // A saved meal opens with its items and is deleted after a confirmation.
-            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch) {
+                app.staticTexts["meal-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             snap("meal-stored", look)
-            app.buttons["delete-meal"].tap()
+            tapAgainIfNotTaken(app.buttons["delete-meal"]) { app.buttons["Delete"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
             // The question names the meal: its day and time, its first item and count, and its energy (D050).
             let line = text(containing: "· Rice, 2 items total · ≈ 555 kcal", in: app)
@@ -272,8 +292,8 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
-            app.buttons["item-0"].tap()
             let energy = app.textFields["item-kcal"]
+            tapAgainIfNotTaken(app.buttons["item-0"]) { energy.waitForExistence(timeout: $0) }
             XCTAssertTrue(energy.waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts["item-estimate"].exists)
 
@@ -291,7 +311,7 @@ final class ScreenshotTests: XCTestCase {
             analyzePhoto(in: app)
             let alert = app.alerts["Could not save"]
             XCTAssertTrue(alert.waitForExistence(timeout: 10))
-            alert.buttons["OK"].tap()
+            tapAgainIfNotTaken(alert.buttons["OK"]) { alert.waitForNonExistence(timeout: $0) }
             // The draft is still there, so the alert came over the flow and did not close it.
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
@@ -310,7 +330,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
             XCTAssertTrue(app.buttons["Try again"].exists)
             snap("analysis-failed", look)
-            app.buttons["Close"].tap()
+            tapAgainIfNotTaken(app.buttons["Close"]) {
+                app.staticTexts["Analysis failed"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
         }
     }
@@ -340,13 +362,13 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertFalse(app.buttons["meal-save"].isEnabled)
             snap("meal-draft-empty", look)
 
-            app.buttons["add-item"].tap()
+            tapAgainIfNotTaken(app.buttons["add-item"]) { app.textFields["item-name"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
             fill(app.textFields["item-name"], "Rice", in: app)
             fill(app.textFields["item-grams"], "150", in: app)
             fill(app.textFields["item-kcal"], "195", in: app)
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
-            app.buttons["item-save"].tap()
+            tapAgainIfNotTaken(app.buttons["item-save"]) { app.buttons["item-save"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 195 kcal"))
             XCTAssertTrue(app.buttons["meal-save"].isEnabled)
         }
@@ -359,21 +381,29 @@ final class ScreenshotTests: XCTestCase {
             // Lunch has three items, so one of them can go.
             let rows = app.descendants(matching: .any).matching(identifier: "meal-row")
             XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
-            rows.element(boundBy: 1).tap()
+            tapAgainIfNotTaken(rows.element(boundBy: 1)) { app.buttons["item-0"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
             revealSwipeActions(of: app.buttons["item-0"])
             XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
             app.buttons["item-0"].swipeRight()
             XCTAssertTrue(app.buttons["Delete"].waitForNonExistence(timeout: 5))
-            app.navigationBars.buttons.firstMatch.tap()
+            tapAgainIfNotTaken(app.navigationBars.buttons.firstMatch) {
+                app.staticTexts["meal-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
 
             // The meal of 2026-11-21 has one item.
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
-            app.buttons.matching(identifier: "history-row").element(boundBy: 1).tap()
+            tapAgainIfNotTaken(app.buttons.matching(identifier: "history-row").element(boundBy: 1)) {
+                app.staticTexts["history-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 480 kcal"))
-            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch) {
+                app.buttons["item-0"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
             revealSwipeActions(of: app.buttons["item-0"])
             XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2))
@@ -392,7 +422,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(title.waitForNonExistence(timeout: 10))
             XCTAssertTrue(waitForFigure("intake", in: app, "0 kcal"))
 
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             let rows = app.buttons.matching(identifier: "history-row")
             XCTAssertEqual(rows.count, 1)
@@ -407,18 +439,20 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-full-meal"], looks: ["light"]) { app, _ in
             let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.tap()
+            tapAgainIfNotTaken(row) { app.staticTexts["meal-title"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             let add = app.buttons["add-item"]
             // The button is below 20 rows of items.
             for _ in 0..<10 where !(add.exists && add.isHittable) { app.swipeUp() }
-            add.tap()
+            tapAgainIfNotTaken(add) { app.textFields["item-name"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.textFields["item-name"].waitForExistence(timeout: 5))
             fill(app.textFields["item-name"], "Tea", in: app)
             fill(app.textFields["item-grams"], "250", in: app)
             fill(app.textFields["item-kcal"], "2", in: app)
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
-            app.buttons["item-save"].tap()
+            tapAgainIfNotTaken(app.buttons["item-save"]) {
+                waitForText("The meal has too many items", in: app, timeout: $0)
+            }
             XCTAssertTrue(waitForText("The meal has too many items", in: app))
             XCTAssertTrue(app.staticTexts["item-title"].exists)
             XCTAssertEqual(app.textFields["item-grams"].value as? String, "250")
@@ -431,19 +465,21 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-seed", "-ui-meals-unwritable"], looks: ["light"]) { app, _ in
             let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.tap()
+            tapAgainIfNotTaken(row) { app.buttons["item-0"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.buttons["item-0"].waitForExistence(timeout: 5))
-            app.buttons["item-0"].tap()
             let grams = app.textFields["item-grams"]
+            tapAgainIfNotTaken(app.buttons["item-0"]) { grams.waitForExistence(timeout: $0) }
             XCTAssertTrue(grams.waitForExistence(timeout: 5))
             replaceText(of: grams, with: "300")
             XCTAssertTrue(waitUntilHittable(app.buttons["item-save"]))
-            app.buttons["item-save"].tap()
+            tapAgainIfNotTaken(app.buttons["item-save"]) {
+                waitForText("The file cannot be written", in: app, timeout: $0)
+            }
             XCTAssertTrue(waitForText("The file cannot be written", in: app))
             XCTAssertTrue(app.staticTexts["item-title"].exists)
             XCTAssertEqual(grams.value as? String, "300")
 
-            app.buttons["Close"].tap()
+            tapAgainIfNotTaken(app.buttons["Close"]) { app.staticTexts["item-title"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["item-title"].waitForNonExistence(timeout: 5))
             // Breakfast is still 160 + 105 kcal.
             XCTAssertEqual(figure("meal-total", in: app), "≈ 265 kcal")
@@ -491,7 +527,7 @@ final class ScreenshotTests: XCTestCase {
             // Lunch: rice 150 g and 195 kcal, chicken 165 kcal, broccoli 31 kcal.
             let lunch = app.descendants(matching: .any).matching(identifier: "meal-row").element(boundBy: 1)
             XCTAssertTrue(lunch.waitForExistence(timeout: 10))
-            lunch.tap()
+            tapAgainIfNotTaken(lunch) { app.staticTexts["meal-title"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 391 kcal")
             let grams = app.textFields["item-grams-0"]
@@ -500,15 +536,15 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.buttons["meal-save"].label, "Save changes")
             snap("meal-stored-editing", look)
 
-            app.buttons["meal-cancel"].tap()
             let discard = app.buttons["Discard"]
+            tapAgainIfNotTaken(app.buttons["meal-cancel"]) { discard.waitForExistence(timeout: $0) }
             XCTAssertTrue(discard.waitForExistence(timeout: 5))
             XCTAssertTrue(waitForText("Discard changes?", in: app))
-            discard.tap()
+            tapAgainIfNotTaken(discard) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 656 kcal"))
 
-            lunch.tap()
+            tapAgainIfNotTaken(lunch) { app.staticTexts["meal-title"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 391 kcal")
             typeGrams("300", into: grams, in: app)
@@ -516,7 +552,7 @@ final class ScreenshotTests: XCTestCase {
             tapAgainIfNotTaken(save) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 851 kcal"))
 
-            lunch.tap()
+            tapAgainIfNotTaken(lunch) { app.staticTexts["meal-title"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 586 kcal")
             XCTAssertEqual(grams.value as? String, "300")
@@ -530,8 +566,8 @@ final class ScreenshotTests: XCTestCase {
             // Breakfast: oatmeal 240 g and 160 kcal, a banana 105 kcal.
             let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.tap()
             let grams = app.textFields["item-grams-0"]
+            tapAgainIfNotTaken(row) { grams.waitForExistence(timeout: $0) }
             XCTAssertTrue(grams.waitForExistence(timeout: 5))
             typeGrams("480", into: grams, in: app)
             XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 425 kcal"))
@@ -544,7 +580,7 @@ final class ScreenshotTests: XCTestCase {
             let alert = app.alerts["Could not save"]
             tapAgainIfNotTaken(app.buttons["meal-save"]) { alert.waitForExistence(timeout: $0) }
             XCTAssertTrue(waitForText("The file cannot be written", in: app))
-            alert.buttons["OK"].tap()
+            tapAgainIfNotTaken(alert.buttons["OK"]) { alert.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
             XCTAssertEqual(grams.value as? String, "480")
             XCTAssertEqual(figure("meal-total", in: app), "≈ 425 kcal")
@@ -557,7 +593,7 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-full-meal"], looks: ["light"]) { app, _ in
             let row = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.tap()
+            tapAgainIfNotTaken(row) { app.staticTexts["meal-title"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             let last = app.textFields["item-grams-19"]
             for _ in 0..<10 where !(last.exists && last.isHittable) { app.swipeUp() }
@@ -579,8 +615,8 @@ final class ScreenshotTests: XCTestCase {
     /// reply is the one of the photo alone (R29).
     func testADishNameGoesWithThePhoto() {
         eachAppearance(["-ui-key"]) { app, look in
-            app.buttons["choose-photo"].tap()
             let field = app.textFields["dish-name"]
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { field.waitForExistence(timeout: $0) }
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             XCTAssertTrue(hasText("Dish name (optional)", in: app))
             XCTAssertEqual(app.buttons["analyze"].label, "Analyze")
@@ -603,7 +639,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(hasText("$0.0035", in: app))
         }
         eachAppearance(["-ui-key", "-ui-language", "zh"], looks: ["light"]) { app, look in
-            app.buttons["choose-photo"].tap()
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { app.buttons["analyze"].waitForExistence(timeout: $0) }
             XCTAssertTrue(app.buttons["analyze"].waitForExistence(timeout: 10))
             XCTAssertEqual(app.buttons["analyze"].label, "开始分析")
             XCTAssertTrue(hasText("菜名（可选）", in: app))
@@ -618,8 +654,8 @@ final class ScreenshotTests: XCTestCase {
     /// The field for the dish name stops at 100 characters: of 110 typed, it keeps the first 100 (R29, D040).
     func testTheDishNameStopsAtTheLimit() {
         eachAppearance(["-ui-key"], looks: ["light"]) { app, _ in
-            app.buttons["choose-photo"].tap()
             let field = app.textFields["dish-name"]
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { field.waitForExistence(timeout: $0) }
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             // Digits, which the keyboard does not correct. 110 are typed.
             fill(field, String(repeating: "1234567890", count: 11), in: app)
@@ -654,8 +690,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(title.waitForNonExistence(timeout: 10))
             XCTAssertTrue(waitUntilHittable(app.buttons["choose-photo"]))
 
-            app.buttons["choose-photo"].tap()
             let alert = app.alerts["Daily limit reached"]
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { alert.waitForExistence(timeout: $0) }
             XCTAssertTrue(alert.waitForExistence(timeout: 5))
             XCTAssertTrue(alert.staticTexts["1 of 1"].exists)
             snap("refusal-limit", look)
@@ -664,7 +700,9 @@ final class ScreenshotTests: XCTestCase {
 
     func testSettingsTakeAKeyAndAProfileAndTheDayShowsTheExpenditure() {
         eachAppearance { app, look in
-            app.buttons["settings"].tap()
+            tapAgainIfNotTaken(app.buttons["settings"]) {
+                app.staticTexts["settings-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["settings-title"].waitForExistence(timeout: 5))
             snap("settings-empty", look)
             XCTAssertTrue(hasText("Light", in: app))
@@ -684,13 +722,17 @@ final class ScreenshotTests: XCTestCase {
             // The bar above the keyboard covers the age row while the weight is typed.
             app.buttons["keyboard-done"].tap()
             fill(app.textFields["age"], "30", in: app)
-            app.buttons["keyboard-done"].tap()
+            tapAgainIfNotTaken(app.buttons["keyboard-done"]) {
+                app.keyboards.firstMatch.waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
             app.buttons["sex"].tap()
             app.buttons["Male"].tap()
             snap("settings-filled", look)
 
-            app.buttons["settings-done"].tap()
+            tapAgainIfNotTaken(app.buttons["settings-done"]) {
+                app.staticTexts["settings-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
         }
@@ -704,19 +746,21 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key", "-ui-profile"], looks: ["light"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("expenditure", in: app), "≈ 2,556 kcal")
-            app.buttons["settings"].tap()
             let title = app.staticTexts["settings-title"]
             let age = app.textFields["age"]
+            tapAgainIfNotTaken(app.buttons["settings"]) { age.waitForExistence(timeout: $0) }
             XCTAssertTrue(age.waitForExistence(timeout: 5))
             typeOver(age, with: "0", in: app)
             XCTAssertFalse(hasText("The age was not saved", in: app))
-            app.buttons["keyboard-done"].tap()
+            tapAgainIfNotTaken(app.buttons["keyboard-done"]) {
+                waitForText("The age was not saved", in: app, timeout: $0)
+            }
             XCTAssertTrue(waitForText("The age was not saved", in: app))
             snap("settings-age-refused", look)
-            app.buttons["settings-done"].tap()
+            tapAgainIfNotTaken(app.buttons["settings-done"]) { title.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,556 kcal"))
-            app.buttons["settings"].tap()
+            tapAgainIfNotTaken(app.buttons["settings"]) { age.waitForExistence(timeout: $0) }
             XCTAssertTrue(age.waitForExistence(timeout: 5))
             XCTAssertEqual(age.value as? String, "30")
 
@@ -734,10 +778,10 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,711 kcal"))
 
-            app.buttons["settings"].tap()
+            tapAgainIfNotTaken(app.buttons["settings"]) { title.waitForExistence(timeout: $0) }
             XCTAssertTrue(title.waitForExistence(timeout: 5))
             typeOver(app.textFields["weight"], with: "70", in: app)
-            app.buttons["settings-done"].tap()
+            tapAgainIfNotTaken(app.buttons["settings-done"]) { title.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("expenditure", in: app, "≈ 2,556 kcal"))
         }
@@ -748,7 +792,9 @@ final class ScreenshotTests: XCTestCase {
     func testTheConverterTurnsLabelEnergyIntoAnItem() {
         eachAppearance(["-ui-seed"]) { app, look in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            app.buttons["log-by-hand"].tap()
+            tapAgainIfNotTaken(app.buttons["log-by-hand"]) {
+                app.staticTexts["converter-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             // The seed has meals today, yet the form starts on a new meal (D058).
             let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
@@ -783,7 +829,9 @@ final class ScreenshotTests: XCTestCase {
         // A day without meals offers a new meal only, and the item starts it.
         eachAppearance(["-ui-language", "zh"], looks: ["light"]) { app, look in
             XCTAssertTrue(app.buttons["log-by-hand"].waitForExistence(timeout: 10))
-            app.buttons["log-by-hand"].tap()
+            tapAgainIfNotTaken(app.buttons["log-by-hand"]) {
+                app.staticTexts["converter-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             app.buttons["每 100 g"].tap()
             fill(app.textFields["converter-name"], "Muesli bar", in: app)
@@ -809,7 +857,9 @@ final class ScreenshotTests: XCTestCase {
             // The clock of the app starts 30 s before midnight when the app starts, which is before this line.
             let midnight = Date().addingTimeInterval(30)
             XCTAssertTrue(app.buttons["log-by-hand"].waitForExistence(timeout: 10))
-            app.buttons["log-by-hand"].tap()
+            tapAgainIfNotTaken(app.buttons["log-by-hand"]) {
+                app.staticTexts["converter-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
             target.tap()
@@ -839,7 +889,9 @@ final class ScreenshotTests: XCTestCase {
     func testAFocusOnTheConvertedEnergyTypesNothing() {
         eachAppearance(looks: ["light"]) { app, _ in
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
-            app.buttons["log-by-hand"].tap()
+            tapAgainIfNotTaken(app.buttons["log-by-hand"]) {
+                app.staticTexts["converter-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             fill(app.textFields["converter-kj"], "1250", in: app)
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "299")
@@ -863,13 +915,17 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(figure("intake", in: app), "≈ 656 kcal")
             snap("day-meals", look + "-zh")
 
-            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch) {
+                app.buttons["add-item"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.buttons["add-item"].waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.buttons["add-item"].label, "Add item")
             snap("meal-stored", look + "-zh")
         }
         eachAppearance(["-ui-seed", "-ui-language", "zh"], looks: ["light"]) { app, look in
-            app.buttons["history"].tap()
+            tapAgainIfNotTaken(app.buttons["history"]) {
+                app.staticTexts["history-title"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.staticTexts["history-title"].label, "History")
             let rows = app.buttons.matching(identifier: "history-row")
@@ -877,7 +933,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(rows.element(boundBy: 2).label.contains("2025"))
             snap("history", look + "-zh")
 
-            rows.element(boundBy: 1).tap()
+            tapAgainIfNotTaken(rows.element(boundBy: 1)) {
+                app.staticTexts["history-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["history-title"].waitForNonExistence(timeout: 5))
             let meal = app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch
             XCTAssertTrue(meal.label.contains("1 项"), meal.label)
@@ -888,15 +946,19 @@ final class ScreenshotTests: XCTestCase {
     /// The locale of the environment reaches the system alert and the confirmation dialog too.
     func testAnAlertAndADialogInChinese() {
         eachAppearance(["-ui-language", "zh"]) { app, look in
-            app.buttons["choose-photo"].tap()
+            tapAgainIfNotTaken(app.buttons["choose-photo"]) { app.alerts.firstMatch.waitForExistence(timeout: $0) }
             XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.alerts.firstMatch.label, "No API key")
             snap("refusal-no-key", look + "-zh")
         }
         eachAppearance(["-ui-key", "-ui-seed", "-ui-language", "zh"]) { app, look in
-            app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any).matching(identifier: "meal-row").firstMatch) {
+                app.buttons["delete-meal"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.buttons["delete-meal"].waitForExistence(timeout: 5))
-            app.buttons["delete-meal"].tap()
+            tapAgainIfNotTaken(app.buttons["delete-meal"]) {
+                text(containing: "· Oatmeal 等 2 项 · ≈ 265 kcal", in: app).waitForExistence(timeout: $0)
+            }
             // Breakfast: oatmeal and a banana, 160 + 105 kcal.
             XCTAssertTrue(text(containing: "· Oatmeal 等 2 项 · ≈ 265 kcal", in: app).waitForExistence(timeout: 5))
             snap("meal-delete-confirm", look + "-zh")
@@ -906,12 +968,16 @@ final class ScreenshotTests: XCTestCase {
     /// Settings in Chinese, then the language set to English: the screen changes at once.
     func testSwitchingTheLanguageAtOnce() {
         eachAppearance(["-ui-language", "zh"]) { app, look in
-            app.buttons["settings"].tap()
+            tapAgainIfNotTaken(app.buttons["settings"]) {
+                app.secureTextFields["api-key"].waitForExistence(timeout: $0)
+            }
             XCTAssertTrue(app.secureTextFields["api-key"].waitForExistence(timeout: 5))
             XCTAssertNotEqual(app.staticTexts["settings-title"].label, "Settings")
             snap("settings", look + "-zh")
 
-            app.descendants(matching: .any)["English"].firstMatch.tap()
+            tapAgainIfNotTaken(app.descendants(matching: .any)["English"].firstMatch) {
+                app.staticTexts["Settings"].waitForExistence(timeout: $0)
+            }
             // The screen is kept before the checks, so a failure leaves its picture.
             _ = app.staticTexts["Settings"].waitForExistence(timeout: 5)
             snap("settings-switched", look)
@@ -919,7 +985,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["settings-title"].label, "Settings")
 
             // The day draws its own title, and it follows the switch too.
-            app.buttons["settings-done"].tap()
+            tapAgainIfNotTaken(app.buttons["settings-done"]) {
+                app.staticTexts["settings-title"].waitForNonExistence(timeout: $0)
+            }
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 5))
             XCTAssertEqual(app.staticTexts["day-title"].label, "Today")
         }
@@ -934,9 +1002,11 @@ final class ScreenshotTests: XCTestCase {
         ]
         for language in languages {
             eachAppearance(["-ui-key"] + language.options, looks: ["light"]) { app, look in
-                app.buttons["settings"].tap()
+                tapAgainIfNotTaken(app.buttons["settings"]) { app.buttons["remove-key"].waitForExistence(timeout: $0) }
                 XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
-                app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch.tap()
+                tapAgainIfNotTaken(app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch) {
+                    app.buttons["remove-key"].waitForNonExistence(timeout: $0)
+                }
                 // The screen is kept before the checks, so a failure leaves its picture.
                 _ = app.buttons["remove-key"].waitForNonExistence(timeout: 5)
                 snap("settings-kimi", look + language.suffix)
@@ -944,11 +1014,15 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertFalse(app.buttons["remove-key"].exists)
 
                 // Back on Sonnet, its own key counts again.
-                app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch.tap()
+                tapAgainIfNotTaken(app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch) {
+                    app.buttons["remove-key"].waitForExistence(timeout: $0)
+                }
                 XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
                 XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.anthropic)
 
-                app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch.tap()
+                tapAgainIfNotTaken(app.descendants(matching: .any)["Kimi K3.1 Pro"].firstMatch) {
+                    app.buttons["remove-key"].waitForNonExistence(timeout: $0)
+                }
                 XCTAssertTrue(app.buttons["remove-key"].waitForNonExistence(timeout: 5))
                 app.secureTextFields["api-key"].tap()
                 app.secureTextFields["api-key"].typeText("test-kimi-key-value")
@@ -1132,22 +1206,26 @@ final class ScreenshotTests: XCTestCase {
     /// Picks the stand-in photo and starts the analysis without a dish name: the photo waits for the tap (R29).
     /// A tap that is taken replaces Analyze with the progress at once.
     private func analyzePhoto(in app: XCUIApplication) {
-        app.buttons["choose-photo"].tap()
         let analyze = app.buttons["analyze"]
+        tapAgainIfNotTaken(app.buttons["choose-photo"]) { analyze.waitForExistence(timeout: $0) }
         XCTAssertTrue(analyze.waitForExistence(timeout: 10))
         tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
     }
 
-    /// Taps the button and, when `taken` does not see the result of the tap within 5 s, taps it once more. Three
-    /// times in CI a tap left its screen as it was until the check after it failed, while the app answered every
-    /// query (iOS build #64 on Save key; #66 on Analyze, where the app also reported the touch; 49844467144 on the
-    /// converter's add, which showed its press for 0.1 s with a valid form and no problem). A second tap is what a
-    /// person does on a screen that did not answer. The activity names it, so the log shows each time it happens.
-    private func tapAgainIfNotTaken(_ button: XCUIElement, taken: (TimeInterval) -> Bool) {
-        button.tap()
+    /// Taps the element and, when `taken` does not see the result of the tap within 5 s, taps it once more. Taps in
+    /// CI have left their screen as it was until the check after them failed, while the app answered every query
+    /// (iOS build #64 on Save key; #66 on Analyze, where the app also reported the touch; 49844467144 on the
+    /// converter's add, which showed its press for 0.1 s with a valid form and no problem; 50322837619 on Photos).
+    /// So every tap whose result the test waits for, an element that comes or goes, goes through here. Taps stay
+    /// bare when nothing checks their result, or when a second tap after a slow first one would undo or repeat it:
+    /// the photo that opens and closes, the target menu, the deletes, and the converter's add before midnight,
+    /// whose refusal makes the next tap add the item. A second tap is what a person does on a screen that did not
+    /// answer. The activity names it, so the log shows each time it happens.
+    private func tapAgainIfNotTaken(_ element: XCUIElement, taken: (TimeInterval) -> Bool) {
+        element.tap()
         guard !taken(5) else { return }
-        XCTContext.runActivity(named: "The tap on \(button.identifier) was not taken, tapping it once more") { _ in
-            button.tap()
+        XCTContext.runActivity(named: "The tap on \(element.identifier) was not taken, tapping it once more") { _ in
+            element.tap()
         }
     }
 
