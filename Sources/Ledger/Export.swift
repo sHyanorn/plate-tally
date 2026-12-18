@@ -27,3 +27,30 @@ public enum ExportFile: CaseIterable, Sendable {
         }
     }
 }
+
+/// The meals of an exported file, which settings restore (R31, D057), and the days they span, which the confirmation
+/// names before they replace the log.
+public struct ExportedMeals: Equatable, Sendable {
+    public let ledger: Ledger
+    public let days: ClosedRange<LocalDay>
+
+    /// Reads the file with the loader that reads meals.json at the start, so a file the start would refuse is refused
+    /// here with the same message. A file without meals is refused too: it spans no days, and restoring it would
+    /// only empty the log.
+    public init(contentsOf url: URL) throws(Problem) {
+        let ledger: Ledger
+        do throws(StoreError) {
+            ledger = try FileStore<Ledger>(url: url).load()
+        } catch {
+            throw Problem(error)
+        }
+        let days = ledger.meals.map(\.at.day)
+        guard let first = days.min(), let last = days.max() else {
+            throw Problem(
+                FormatError(
+                    what: "the file holds no meals", expected: "at least one meal", saw: "0 meals in \(url.path)"))
+        }
+        self.ledger = ledger
+        self.days = first...last
+    }
+}

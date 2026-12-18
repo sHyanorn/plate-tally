@@ -118,6 +118,13 @@ public final class AppModel {
         ledger = next
     }
 
+    /// Replaces every meal with those of an export (R31, D057). meals.json is replaced by a whole new file, so a
+    /// write that fails leaves the old file and the old meals.
+    public func restore(_ exported: ExportedMeals) throws(Problem) {
+        try write(exported.ledger, to: ledgerFile)
+        ledger = exported.ledger
+    }
+
     /// The last meal of the day by time, which the converter offers as its target.
     public func latestMeal(on day: LocalDay) -> Meal? { meals(on: day).last }
 

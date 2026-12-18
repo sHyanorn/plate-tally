@@ -464,3 +464,48 @@ private let testVector = {
         #expect(try Data(contentsOf: rig.ledgerURL) == before)
     }
 }
+
+@MainActor @Suite struct RestoreTests {
+    /// The export of one phone, picked on another, replaces every meal there and is what the next start reads.
+    @Test func anExportReplacesEveryMealAndIsThereAfterARestart() throws {
+        let old = try Rig().model()
+        try old.add(meal("2026-11-20T08:00", id: 1))
+        try old.add(meal("2026-11-22T19:30", id: 2, items: [FoodItem(name: "noodles", grams: 300, kcal: 420)]))
+        let rig = try Rig()
+        let model = try rig.model()
+        try model.add(meal(id: 3))
+        let file = rig.folder.appendingPathComponent("plate-tally-meals-2026-12-18.json")
+        try ExportFile.meals.data(of: old.ledger).write(to: file)
+        try model.restore(ExportedMeals(contentsOf: file))
+        #expect(model.ledger == old.ledger)
+        #expect(try rig.model().ledger == old.ledger)
+    }
+
+    @Test func aFileThatIsRefusedLeavesTheMealsAndTheirFile() throws {
+        let rig = try Rig()
+        let model = try rig.model()
+        let kept = try meal()
+        try model.add(kept)
+        let before = try Data(contentsOf: rig.ledgerURL)
+        let file = rig.folder.appendingPathComponent("newer.json")
+        try Data(#"{"meals":[],"version":2}"#.utf8).write(to: file)
+        let error = #expect(throws: Problem.self) { try model.restore(ExportedMeals(contentsOf: file)) }
+        #expect(error?.what == "the file has another version")
+        #expect(model.ledger.meals == [kept])
+        #expect(try Data(contentsOf: rig.ledgerURL) == before)
+    }
+
+    /// meals.json is replaced only by a whole new file (FileStore.save), so a write that fails leaves the old file and
+    /// the screens keep the old meals.
+    @Test func aRestoreThatCannotBeWrittenIsNotShown() throws {
+        let source = try Rig()
+        try source.model().add(meal())
+        let rig = try Rig()
+        let model = try rig.model(ledger: rig.blocked())
+        let error = #expect(throws: Problem.self) {
+            try model.restore(ExportedMeals(contentsOf: source.ledgerURL))
+        }
+        #expect(error?.what == "the file cannot be written")
+        #expect(model.ledger.meals.isEmpty)
+    }
+}

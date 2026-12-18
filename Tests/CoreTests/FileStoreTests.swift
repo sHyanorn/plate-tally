@@ -52,6 +52,18 @@ private func place(_ name: String = "notes.json") -> URL {
         #expect(String(decoding: try Data(contentsOf: store.url), as: UTF8.self) == #"{"text":"b","version":1}"#)
     }
 
+    /// The bytes go to a new file that then takes the name, so the old file is never written into and a write that
+    /// fails leaves it whole. A second name for the old file still reads the old value after the save.
+    @Test func aSaveNeverWritesIntoTheOldFile() throws {
+        let store = FileStore<Note>(url: place())
+        try store.save(Note("old"))
+        let old = store.url.deletingLastPathComponent().appendingPathComponent("old.json")
+        try FileManager.default.linkItem(at: store.url, to: old)
+        try store.save(Note("new"))
+        #expect(try FileStore<Note>(url: old).load() == Note("old"))
+        #expect(try store.load() == Note("new"))
+    }
+
     @Test func aFileThatCannotBeReadIsAnErrorWithItsPathAndStaysAsItIs() throws {
         let store = FileStore<Note>(url: place())
         try store.save(Note("kept"))

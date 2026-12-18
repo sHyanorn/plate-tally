@@ -8,19 +8,24 @@ import SwiftUI
 import Tally
 import UniformTypeIdentifiers
 
-/// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), the cost totals (R18)
-/// and the export (R30). Every change is saved at once except a profile field, which is saved when its typing ends or
-/// settings close. Then a blank field unsets its value; text that the profile cannot take keeps the stored value and
-/// is named under the card (D045).
+/// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), the cost totals (R18),
+/// the export (R30) and the restore (R31). Every change is saved at once except a profile field, which is saved when
+/// its typing ends or settings close. Then a blank field unsets its value; text that the profile cannot take keeps the
+/// stored value and is named under the card (D045).
 /// The key card is that of the chosen model, so a key typed there is saved for that model's provider only.
 struct SettingsView: View {
     let model: AppModel
     let keys: Keys
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @State private var keyText = ""
     @State private var confirmingRemove = false
     @State private var problem: Problem?
+    @State private var choosingFile = false
+    /// The meals of the picked file until the restore is confirmed or cancelled.
+    @State private var restoring: ExportedMeals?
+    @State private var restoreProblem: Problem?
     @State private var heightText: String
     @State private var weightText: String
     @State private var ageText: String
@@ -136,6 +141,8 @@ struct SettingsView: View {
                 group("History") {
                     SettingsCard {
                         exportRow
+                        SettingsDivider()
+                        restoreRow
                     }
                 }
             }
@@ -175,6 +182,21 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         }
         .problemAlert("Could not save", $problem)
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json]) { read($0) }
+        .confirmationDialog(
+            "Replace all meals?",
+            isPresented: Binding(main: { restoring != nil }, set: { if !$0 { restoring = nil } }),
+            titleVisibility: .visible, presenting: restoring
+        ) { exported in
+            Button("Replace", role: .destructive) { restore(exported) }
+            Button("Cancel", role: .cancel) {}
+        } message: { exported in
+            let count = exported.ledger.meals.count
+            let first = dayName(exported.days.lowerBound, today: model.today, model: model, locale: locale, short: true)
+            let last = dayName(exported.days.upperBound, today: model.today, model: model, locale: locale, short: true)
+            Text("The file holds \(count) meals from \(first) to \(last). They replace all meals on this phone.")
+        }
+        .problemAlert("Could not restore", $restoreProblem)
         .designSheet()
     }
 
@@ -257,6 +279,26 @@ struct SettingsView: View {
         .accessibilityIdentifier("export")
     }
 
+    /// Opens the file picker for an exported meals file (D057). The row is laid out as the export row is.
+    private var restoreRow: some View {
+        Button {
+            choosingFile = true
+        } label: {
+            HStack(spacing: 6) {
+                Text("Restore from file")
+                Spacer(minLength: 8)
+                Image(systemName: "square.and.arrow.down")
+                    .font(.system(.footnote, design: .rounded, weight: .bold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Palette.ink)
+            .frame(maxWidth: .infinity)
+            .settingsRow()
+            .contentShape(.rect)
+        }
+        .accessibilityIdentifier("restore")
+    }
+
     /// The factor of the chosen level tells what the level means; the segments hold only the names.
     private var activityFactor: String {
         "×" + model.settings.activity.factor.formatted(.number.precision(.fractionLength(2)))
@@ -337,6 +379,36 @@ struct SettingsView: View {
             try model.update(next)
         } catch {
             problem = error
+        }
+    }
+
+    /// Reads the picked file, which lies outside the app and can be read only while access to it is open.
+    private func read(_ picked: Result<URL, any Error>) {
+        let url: URL
+        switch picked {
+        case .success(let found):
+            url = found
+        case .failure(let error):
+            restoreProblem = Problem(
+                FormatError(
+                    what: "the file cannot be opened", expected: "a file from the picker",
+                    saw: error.localizedDescription))
+            return
+        }
+        let opened = url.startAccessingSecurityScopedResource()
+        defer { if opened { url.stopAccessingSecurityScopedResource() } }
+        do throws(Problem) {
+            restoring = try ExportedMeals(contentsOf: url)
+        } catch {
+            restoreProblem = error
+        }
+    }
+
+    private func restore(_ exported: ExportedMeals) {
+        do throws(Problem) {
+            try model.restore(exported)
+        } catch {
+            restoreProblem = error
         }
     }
 

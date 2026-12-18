@@ -71,3 +71,52 @@ private func text(_ file: ExportFile, of ledger: Ledger) throws -> String {
         #expect(try text(.meals, of: Ledger()) == #"{"meals":[],"version":1}"#)
     }
 }
+
+/// The bytes as a file under the name the export gives, in a fresh folder. The system cleans the temporary
+/// directory, so the tests remove nothing.
+private func picked(_ data: Data) throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "plate-tally-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let url = folder.appending(path: "plate-tally-meals-2026-12-18.json")
+    try data.write(to: url)
+    return url
+}
+
+@Suite struct ExportedMealsTests {
+    /// A restore gets the ledger that was exported, and the confirmation names its number of meals and its first and
+    /// last day, whatever the order of the meals in the file.
+    @Test func theMealsFileReadsBackAsTheLedgerWithItsFirstAndLastDay() throws {
+        let saved = try ledger(
+            try meal([rice], id: 1, at: "2026-11-24T08:00"), try meal([peas], id: 2, at: "2025-12-31T23:59"),
+            try meal([melon], id: 3, at: "2026-12-17T21:15"), try meal([rice, peas], id: 4, at: "2026-11-24T12:00"))
+        let exported = try ExportedMeals(contentsOf: picked(ExportFile.meals.data(of: saved)))
+        #expect(exported.ledger == saved)
+        #expect(exported.ledger.meals.count == 4)
+        #expect(exported.days == (try LocalDay("2025-12-31"))...(try LocalDay("2026-12-17")))
+    }
+
+    /// The file is read by the loader that reads meals.json at the start, so what the start refuses is refused here
+    /// with the same message and the file's path. A file without meals is refused too: it has no days to name.
+    @Test func aFileThatIsNotAnExportOfMealsIsRefusedWithWhatIsWrong() throws {
+        let saved = try ledger(try meal([rice], id: 1))
+        let export = try ExportFile.meals.data(of: saved)
+        let refused: [(data: Data, what: String)] = [
+            (Data(#"{"calls":[],"version":1}"#.utf8), "the file cannot be read"),
+            (try ExportFile.dayTotals.data(of: saved), "the file is not a stored file"),
+            (Data(), "the file is not a stored file"),
+            (export.prefix(export.count / 2), "the file is not a stored file"),
+            (Data(#"{"meals":[],"version":2}"#.utf8), "the file has another version"),
+            (try ExportFile.meals.data(of: Ledger()), "the file holds no meals"),
+        ]
+        for file in refused {
+            let url = try picked(file.data)
+            let error = #expect(throws: Problem.self) { try ExportedMeals(contentsOf: url) }
+            #expect(error?.what == file.what)
+            #expect(error?.saw.hasSuffix(" in \(url.path)") == true)
+        }
+        let empty = try picked(ExportFile.meals.data(of: Ledger()))
+        let error = #expect(throws: Problem.self) { try ExportedMeals(contentsOf: empty) }
+        #expect(
+            error?.description == "the file holds no meals: expected at least one meal, saw 0 meals in \(empty.path)")
+    }
+}
