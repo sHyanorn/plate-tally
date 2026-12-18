@@ -5,16 +5,41 @@ import Testing
 @testable import Estimation
 
 @Suite struct PromptTests {
-    /// Amendment 6 measured the prompt in eval/prompts/p3.txt and D054 adopted it, so the app must send
-    /// those bytes. The evaluation strips the file's surrounding whitespace. Strings are not compared:
-    /// Swift calls two canonically equivalent spellings equal, and the API sees bytes.
-    @Test func equalsTheMeasuredFileByteForByte() throws {
-        let file = repoRoot().appendingPathComponent("eval/prompts/p3.txt")
+    /// The bytes of eval/prompts/<name>.txt as the evaluation sent them: it strips the file's surrounding
+    /// whitespace. Strings are not compared: Swift calls two canonically equivalent spellings equal, and the API
+    /// sees bytes.
+    private func measured(_ name: String) throws -> [UInt8] {
+        let file = repoRoot().appendingPathComponent("eval/prompts/\(name).txt")
         var bytes = ArraySlice(try Data(contentsOf: file))
         let space: Set<UInt8> = [0x20, 0x09, 0x0A, 0x0D]
         while let first = bytes.first, space.contains(first) { bytes.removeFirst() }
         while let last = bytes.last, space.contains(last) { bytes.removeLast() }
-        #expect(Array(Prompt.p3.utf8) == Array(bytes))
+        return Array(bytes)
+    }
+
+    /// The evaluation and amendment 5 measured the prompt in eval/prompts/p2.txt, and amendment 6 the one in
+    /// eval/prompts/p3.txt, which D054 adopted, so the app must send those bytes.
+    @Test func equalsTheMeasuredFileByteForByte() throws {
+        #expect(try measured("p2") == Array(Prompt.p2.utf8))
+        #expect(try measured("p3") == Array(Prompt.p3.utf8))
+    }
+
+    /// Amendment 6 measured P3 with Claude Sonnet 5.5 only, and amendment 5 measured Kimi K3.1 Pro with P2, so
+    /// each is sent the prompt it was measured with (D054).
+    @Test func eachModelIsSentThePromptItWasMeasuredWith() throws {
+        let image = try JPEGImage(encoded: cleanJPEG())
+        for model in HostedModel.allCases {
+            let name =
+                switch model {
+                case .claudeSonnet: "p3"
+                case .kimi: "p2"
+                }
+            let body = Estimation.request(image: image, model: model).body
+            let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let content = try #require((json["messages"] as? [[String: Any]])?.first?["content"] as? [[String: Any]])
+            let text = try #require(content[1]["text"] as? String)
+            #expect(try measured(name) == Array(text.utf8), "\(model.rawValue) is sent \(name)")
+        }
     }
 }
 
@@ -104,15 +129,14 @@ import Testing
     }
 }
 
-/// The request of amendment 5 (D031, D032): the same message and prompt as Sonnet's, to Moonshot AI's mainland
-/// endpoint, without thinking, with effort low and max_tokens 4,000. Amendment 5 measured it with P2; the prompt
-/// is P3 since D054, which amendment 6 measured with Sonnet only.
+/// The request of amendment 5 (D031, D032): the same message as Sonnet's with P2, the prompt amendment 5 measured
+/// (D054), to Moonshot AI's mainland endpoint, without thinking, with effort low and max_tokens 4,000.
 @Suite struct KimiRequestTests {
     @Test func theBodyIsTheMeasuredBytes() throws {
         let image = try JPEGImage(encoded: cleanJPEG())
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
-        let prompt = String(decoding: try encoder.encode(Prompt.p3), as: UTF8.self)
+        let prompt = String(decoding: try encoder.encode(Prompt.p2), as: UTF8.self)
         let expected =
             #"{"max_tokens":4000,"messages":[{"content":[{"source":{"data":""#
             + image.bytes.base64EncodedString()
@@ -304,7 +328,7 @@ import Testing
             let source = try #require(blocks[0]["source"] as? [String: String])
             let data = try #require(source["data"])
             #expect(Data(base64Encoded: data) == image.bytes)
-            #expect(blocks[1] as? [String: String] == ["type": "text", "text": Prompt.p3])
+            #expect(blocks[1] as? [String: String] == ["type": "text", "text": model.prompt])
             #expect(blocks[2] as? [String: String] == ["type": "text", "text": block("pork congee")])
         }
     }
@@ -343,7 +367,7 @@ import Testing
                 #expect(keys == referenceKeys)
                 let blocks = try content(request)
                 #expect(blocks.count == 3)
-                #expect(blocks[1] as? [String: String] == ["type": "text", "text": Prompt.p3])
+                #expect(blocks[1] as? [String: String] == ["type": "text", "text": model.prompt])
                 #expect(blocks[2] as? [String: String] == ["type": "text", "text": block(hint.text)])
                 let own = try encoded(block(hint.text))
                 let expected = referenceBody.replacingOccurrences(of: referenceBlock, with: own)

@@ -764,3 +764,5 @@ Rationale: On L300, P3's mean relative bias is -5.0% against P2's -13.2% (+8.2 p
 The costs. Amendment 6 measured P3 with Claude Sonnet 5.5 only; Kimi K3.1 Pro was measured with P2 (amendment 5), and its accuracy with P3 is not measured.
 
 Alternatives: Keeping P2. P2+dc and P3+dc, which failed the guard: their MAE on L300 is above P2's, and P3+dc's MAE on the sample is more than 15 kcal above P2's.
+
+Update 2026-12-18: "Kimi K3.1 Pro gets the same prompt as Claude Sonnet 5.5 (D032), so it is sent P3 too." no longer holds: Kimi K3.1 Pro is sent P2 again. With P3 its estimates came from a request that no run measured; with P2 it already over-estimates by 40.8 kcal on average (D032), and P3 raised Claude Sonnet 5.5's mean relative bias on the sample from +15.7% to +30.6% (D053). Each model is sent the prompt it was measured with, P3 to Claude Sonnet 5.5 and P2 to Kimi K3.1 Pro, until Kimi K3.1 Pro is measured with P3. `Sources/Estimation/Prompt.swift` holds both texts, the Kimi request is the request of amendment 5 again, byte for byte, and a test compares the prompt in each model's request with its file.

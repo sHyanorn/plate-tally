@@ -59,6 +59,15 @@ public enum HostedModel: String, Sendable, Codable, CaseIterable {
         case .kimi: 120
         }
     }
+
+    /// The prompt the model was measured with: P3 for Sonnet (amendment 6), P2 for Kimi (amendment 5), which has
+    /// not been measured with P3 (D054).
+    var prompt: String {
+        switch self {
+        case .claudeSonnet: Prompt.p3
+        case .kimi: Prompt.p2
+        }
+    }
 }
 
 public enum Estimation {
@@ -71,7 +80,7 @@ public enum Estimation {
     /// No system prompt, no tool, no fallback. Without a description the body is the measured one, byte for
     /// byte.
     public static func request(image: JPEGImage, model: HostedModel, hint: DishHint? = nil) -> HTTPRequest {
-        var content: [Block] = [.image(base64: image.bytes.base64EncodedString()), .text(Prompt.p3)]
+        var content: [Block] = [.image(base64: image.bytes.base64EncodedString()), .text(model.prompt)]
         if let hint { content.append(.text(Prompt.description(hint))) }
         let turn = Turn(role: "user", content: content)
         let body =

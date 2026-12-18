@@ -1,6 +1,16 @@
 enum Prompt {
+    /// The text of eval/prompts/p2.txt, the prompt the evaluation measured (D009) and amendment 5 measured with
+    /// Kimi K3.1 Pro. A test compares the two, so an edit here or there fails until both agree.
+    static let p2 = """
+        This is an overhead photo of one plate of food from a cafeteria.
+        List every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).
+        Reply with only one JSON object in exactly this shape, and nothing else:
+        {"items": [{"name": "<food name>", "grams": <number>, "kcal": <number>}]}
+        Use an empty list if no food is visible.
+        """
+
     /// The text of eval/prompts/p3.txt, the prompt amendment 6 measured with Claude Sonnet 5.5 and D054 put in
-    /// place of P2 (D009). A test compares the two, so an edit here or there fails until both agree.
+    /// place of P2 for that model. A test compares the two, so an edit here or there fails until both agree.
     static let p3 = """
         This is an overhead photo of one plate of food.
         List every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).
