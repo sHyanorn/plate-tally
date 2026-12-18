@@ -309,10 +309,14 @@ A7_COST_CAP_USD = 19.50
 A7_LARGE_TABLE_SHA256 = "06df7d4285cbe1d86643a151eac967976e555951aae6fb702f582950be041cdf"
 A7_BIAS_MARGIN = 0.03  # 3 percentage points of mean relative bias
 A7_MAE_MARGIN_KCAL = 10.0
+# The model decision's margins on the sample, each failing a model equal to Claude Sonnet 5.5
+# (or, for the floor, an unbiased one) at most about one time in ten.
+A7_SAMPLE_MAE_MARGIN_KCAL = 15.0
+A7_SAMPLE_BIAS_MARGIN = 0.12
 A7_SLOW_S = 60.0  # the app's limit for a call to the API
 A7_MAX_SLOW = 3  # replies of a cell of Claude Opus 5.5 whose attempt took above A7_SLOW_S
 # On the sample, the lower end of the interval of Claude Opus 5.5's own mean relative bias.
-A7_OWN_BIAS_FLOOR = 0.12
+A7_OWN_BIAS_FLOOR = 0.15
 # In RAW_DIR, each holding the UTC date on which its stage ended short of its records.
 A7_ENDED_FILES = {"prompt": "amendment-7-prompt-ended.txt", "model": "amendment-7-model-ended.txt"}
 # The image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).

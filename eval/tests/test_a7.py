@@ -100,14 +100,17 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert (config.A7_MAX_SLOW, config.A7_SLOW_S) == (3, 60.0)
     assert "at most 3 of each are replies whose attempt took more than 60 seconds" in text
     assert config.A7_BIAS_MARGIN == 0.03 and "minus P3's is at least -0.03" in text
-    assert config.A7_MAE_MARGIN_KCAL == 10 and "are at most 10 kcal and at most 0.03" in text
+    assert config.A7_MAE_MARGIN_KCAL == 10 and config.A7_SAMPLE_MAE_MARGIN_KCAL == 15
+    assert config.A7_SAMPLE_BIAS_MARGIN == 0.12 and "are at most 15 kcal and at most 0.12" in text
+    assert "or for the floor an unbiased model, fails at most about one time in ten" in text
+    assert "0.642 for relative errors and 0.658 for absolute errors" in text
     assert "MAE minus P3's is at most 10 kcal" in text
     assert config.A7_APP_IMAGE_TOKENS == 622 and "raised by 622" in text
     assert config.A7_DEFAULT_PRICE_USD == 0.020 and "a price per meal of at most 0.020 USD" in text
     assert "`eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and " in text
     assert "`decision_a7.tsv`" in text and 'the section "Amendment 7"' in text
     assert config.OPUS_MODEL in config.EMPTY_THINK_MODELS  # amendment 6's handling: every cell
-    assert config.A7_OWN_BIAS_FLOOR == 0.12 and "own mean relative bias is at least -0.12" in text
+    assert config.A7_OWN_BIAS_FLOOR == 0.15 and "own mean relative bias is at least -0.15" in text
     assert "so 0.03 is 3 percentage points" in text
     assert config.A7_ENDED_FILES == {
         "prompt": "amendment-7-prompt-ended.txt",
@@ -228,10 +231,13 @@ def test_the_model_decisions_bullet_on_l300(
 @pytest.mark.parametrize(
     ("mae_high", "bias_high", "own_low", "holds"),
     [
-        (10.0, 0.03, -0.12, True),
-        (up(10.0), 0.03, -0.12, False),
-        (10.0, up(0.03), -0.12, False),
-        (10.0, 0.03, down(-0.12), False),  # its own bias may not reach far below 0
+        (15.0, 0.12, -0.15, True),
+        (15.0, 0.0, 0.0, True),
+        (0.0, 0.12, 0.0, True),
+        (0.0, 0.0, -0.15, True),
+        (up(15.0), 0.12, -0.15, False),
+        (15.0, up(0.12), -0.15, False),
+        (15.0, 0.12, down(-0.15), False),  # its own bias may not reach far below 0
         (-50.0, -0.2, 0.0, True),
         (-50.0, -0.2, -0.3, False),  # far under the reference, though below Sonnet's bias
         (NAN, 0.0, 0.0, False),

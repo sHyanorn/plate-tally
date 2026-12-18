@@ -1787,11 +1787,11 @@ def model_large_bullet(mae_high: float, opus_bias: float, sonnet_bias: float) ->
 
 def model_sample_bullet(mae_high: float, bias_high: float, own_bias_low: float) -> bool:
     """On the sample: the upper ends of its MAE and of its mean relative bias minus Claude Sonnet
-    5.5's are at most 10 kcal and at most 0.03, and the lower end of its own mean relative bias
-    is at least -0.12."""
+    5.5's are at most 15 kcal and at most 0.12, and the lower end of its own mean relative bias
+    is at least -0.15."""
     return (
-        mae_high <= config.A7_MAE_MARGIN_KCAL
-        and bias_high <= config.A7_BIAS_MARGIN
+        mae_high <= config.A7_SAMPLE_MAE_MARGIN_KCAL
+        and bias_high <= config.A7_SAMPLE_BIAS_MARGIN
         and own_bias_low >= -config.A7_OWN_BIAS_FLOOR
     )
 
@@ -2080,8 +2080,9 @@ def a7_score(
             "model",
             "sample bullet",
             None,
-            f"G minus {sonnet_sample}: high of the MAE at most {config.A7_MAE_MARGIN_KCAL:g} "
-            f"kcal, high of the mean relative bias at most {config.A7_BIAS_MARGIN:g}; low of "
+            f"G minus {sonnet_sample}: high of the MAE at most "
+            f"{config.A7_SAMPLE_MAE_MARGIN_KCAL:g} kcal, high of the mean relative bias at most "
+            f"{config.A7_SAMPLE_BIAS_MARGIN:g}; low of "
             f"G's own mean relative bias at least {-config.A7_OWN_BIAS_FLOOR:g}",
             sample,
         ],
