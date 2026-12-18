@@ -151,6 +151,7 @@ EMPTY_THINK_MODELS = frozenset(
         "qwen3.5-4b-q4_k_m-a3",
         "qwen3.5-4b-q4_k_m-phone",
         "kimi-k3.1-pro",  # amendment 5
+        "claude-opus-5-5",  # amendment 7
     }
 )
 LOCAL_PROMPT = "p2"
@@ -285,6 +286,34 @@ LARGE_REFUSAL_STATUSES = frozenset({400, 401, 402, 403, 429})
 GUARD_MAE_MARGIN_KCAL = 15.0  # a variant's MAE on the sample at most this above p2's
 SIMPLER_WITHIN = 0.03  # 3 percentage points of absolute mean relative bias
 AMENDMENT_HEADINGS["amendment-6"] = "## Amendment 6:"
+
+# Amendment 7: prompt P4 on Claude Sonnet 5.5 (stage "prompt"), then Claude Opus 5.5 with the
+# prompt the first stage leaves to the app, X (stage "model"). L300, its images and the price
+# check are amendment 6's.
+OPUS_MODEL = "claude-opus-5-5"
+# Claude Opus 5.5 refuses thinking disabled, so it thinks adaptively; effort low is its lowest
+# effort. Its thinking tokens count in output_tokens and against max_tokens.
+OPUS_MAX_TOKENS = 2000
+OPUS_OUTPUT_CONFIG = {"effort": "low"}
+PRICES[OPUS_MODEL] = (4.00, 20.00)
+A7_PRICES_READ = "2026-12-18T13:01:27Z"  # the pricing page, for both models
+A7_ROOT = "amendment-7"  # in RAW_DIR: <model>/<set>/<prompt>/<dish>.json; in TRIAL_DIR: no set
+A7_RUN_FILE = "run-amendment-7.json"  # in RAW_DIR, and in TRIAL_DIR for the trials
+# Rule 16: the records of the amendment, trials and runs of both models, may cost at most this.
+# Before a call, its worst case is reserved at its model's prices: LARGE_INPUT_BOUND input
+# tokens, or the most a record of the amendment has had, and the request's max_tokens.
+A7_COST_CAP_USD = 19.50
+# cells_large.tsv as amendment 6 published it: a table written again with changed code would
+# agree with the changed code.
+A7_LARGE_TABLE_SHA256 = "06df7d4285cbe1d86643a151eac967976e555951aae6fb702f582950be041cdf"
+A7_BIAS_MARGIN = 0.03  # 3 percentage points of mean relative bias
+A7_MAE_MARGIN_KCAL = 10.0
+A7_SLOW_S = 60.0  # the app's limit for a call to the API
+A7_MAX_SLOW = 3  # calls of a cell of Claude Opus 5.5 above A7_SLOW_S
+# The image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).
+A7_APP_IMAGE_TOKENS = 622
+A7_DEFAULT_PRICE_USD = 0.020  # per meal: at most this, Claude Opus 5.5 may become the default
+AMENDMENT_HEADINGS["amendment-7"] = "## Amendment 7:"
 
 
 def image_tokens(width: int, height: int) -> int:

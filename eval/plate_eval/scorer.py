@@ -3,13 +3,14 @@
 import json
 import warnings
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
-from plate_eval import config, data, decompress, kimi, large, local, runner, sampler, smoke
+from plate_eval import a7, config, data, decompress, kimi, large, local, runner, sampler, smoke
 from plate_eval.parse import classify, usage_tokens
 
 METRICS = (
@@ -1390,27 +1391,60 @@ def choose(candidates: list[Candidate], p2_bias: float) -> str:
     )
 
 
-def read_large_records(cell: tuple[str, str], ids: list[str]) -> dict[tuple[str, str, str], dict]:
-    """The records of one cell of amendment 6, keyed as summarise_cell reads them. Refuses a
-    record of another dish, model or prompt."""
-    prompt = runner.read_prompt(cell[1])
+def read_records_at(
+    model: str, prompt_id: str, ids: list[str], path_of: Callable[[str], Path]
+) -> dict[tuple[str, str, str], dict]:
+    """The records of one cell, keyed as summarise_cell reads them. Refuses a record of another
+    dish, model or prompt."""
+    prompt = runner.read_prompt(prompt_id)
     records = {}
     for dish_id in ids:
-        path = large.cell_path(config.RAW_DIR, cell, dish_id)
+        path = path_of(dish_id)
         if not path.exists():
             continue
         record = json.loads(path.read_text())
         expected = {
             "dish_id": dish_id,
-            "model": config.LARGE_MODEL,
+            "model": model,
             "prompt_id": prompt.id,
             "prompt_sha256": prompt.sha256,
         }
         for key, value in expected.items():
             if record.get(key) != value:
                 raise ValueError(f"{path}: expected {key} {value!r}, got {record.get(key)!r}")
-        records[config.LARGE_MODEL, prompt.id, dish_id] = record
+        records[model, prompt.id, dish_id] = record
     return records
+
+
+def read_large_records(cell: tuple[str, str], ids: list[str]) -> dict[tuple[str, str, str], dict]:
+    """The records of one cell of amendment 6."""
+    return read_records_at(
+        config.LARGE_MODEL, cell[1], ids, lambda d: large.cell_path(config.RAW_DIR, cell, d)
+    )
+
+
+def large_cell_counts(
+    sets: dict[str, tuple[list[str], np.ndarray]], records: dict[tuple[str, str, str], dict]
+) -> tuple[dict, dict, dict, dict]:
+    """Per-call rows, cell data, counts and records of p2 on the sample, whose records are the
+    protocol's, and of the three cells of amendment 6, with their cost as rule 14 counts it."""
+    model = config.LARGE_MODEL
+    by_cell = {("original", "p2"): records}
+    by_cell |= {c: read_large_records(c, sets[c[0]][0]) for c in config.LARGE_CELLS}
+    rows, cell_data, counts = {}, {}, {}
+    for cell in (("original", "p2"), *config.LARGE_CELLS):
+        set_ids, set_ref = sets[cell[0]]
+        rows[cell], cell_data[cell], counts[cell] = summarise_cell(
+            model, cell[1], set_ids, set_ref, by_cell[cell]
+        )
+        if cell in config.LARGE_CELLS:  # Cost: a call without an HTTP status at its worst case
+            cost_of = {d: large.cost(r) for (_, _, d), r in by_cell[cell].items()}
+            for row in rows[cell]:
+                row[-1] = cost_of[row[2]]
+            total = sum(cost_of.values())
+            counts[cell]["cost_usd"] = total
+            counts[cell]["mean_cost_per_call"] = total / len(cost_of) if cost_of else "n/a"
+    return rows, cell_data, counts, by_cell
 
 
 def read_ended() -> str | None:
@@ -1585,22 +1619,7 @@ def score_large(
         "original": (ids, ref),
         "large": (large_ids, np.array([reference[i] for i in large_ids])),
     }
-    model = config.LARGE_MODEL
-    by_cell = {("original", "p2"): records}
-    by_cell |= {c: read_large_records(c, sets[c[0]][0]) for c in config.LARGE_CELLS}
-    rows, cell_data, counts = {}, {}, {}
-    for cell in (("original", "p2"), *config.LARGE_CELLS):
-        set_ids, set_ref = sets[cell[0]]
-        rows[cell], cell_data[cell], counts[cell] = summarise_cell(
-            model, cell[1], set_ids, set_ref, by_cell[cell]
-        )
-        if cell in config.LARGE_CELLS:  # Cost: a call without an HTTP status at its worst case
-            cost_of = {d: large.cost(r) for (_, _, d), r in by_cell[cell].items()}
-            for row in rows[cell]:
-                row[-1] = cost_of[row[2]]
-            total = sum(cost_of.values())
-            counts[cell]["cost_usd"] = total
-            counts[cell]["mean_cost_per_call"] = total / len(cost_of) if cost_of else "n/a"
+    rows, cell_data, counts, by_cell = large_cell_counts(sets, records)
     original = {p: cell_data["original", p] for p in config.LARGE_PROMPTS}
     large_cells = {p: cell_data["large", p] for p in config.LARGE_PROMPTS}
     large_draws = draw_indices(len(large_ids), config.LARGE_BOOTSTRAP_SEED, len(draws))
@@ -1735,6 +1754,471 @@ def score_large(
     )
 
 
+# Amendment 7: prompt P4 with Claude Sonnet 5.5, then Claude Opus 5.5 with X.
+A7_CALL_COLUMNS = (
+    "cell set model prompt dish_id status reason ref_kcal pred_kcal input_tokens output_tokens "
+    "thinking_tokens elapsed_s cost_usd"
+).split()
+A7_DIFFERENCE_COLUMNS = "comparison set metric difference low high verdict undefined".split()
+A7_PART_COLUMNS = "decision part value bound holds".split()
+
+
+def prompt_sample_bullet(
+    low: float, high: float, p4_bias: float, p3_bias: float, p4_mae: float, p3_mae: float
+) -> bool:
+    """Amendment 7, the prompt decision on the sample: the interval (low, high) of P4's mean
+    relative bias minus P3's excludes 0, P4's absolute mean relative bias is smaller than P3's,
+    and P4's MAE is not above P3's. Compared as computed; a NaN fails every comparison."""
+    return (low > 0 or high < 0) and abs(p4_bias) < abs(p3_bias) and p4_mae <= p3_mae
+
+
+def prompt_large_bullet(bias_low: float, mae_high: float) -> bool:
+    """On L300: the lower end of P4's mean relative bias minus P3's is at least -0.03, and the
+    upper end of P4's MAE minus P3's is at most 10 kcal."""
+    return bias_low >= -config.A7_BIAS_MARGIN and mae_high <= config.A7_MAE_MARGIN_KCAL
+
+
+def model_large_bullet(mae_high: float, opus_bias: float, sonnet_bias: float) -> bool:
+    """The model decision on L300: the upper end of Claude Opus 5.5's MAE minus Claude Sonnet
+    5.5's with X is below 0, and its absolute mean relative bias is not above Claude Sonnet
+    5.5's."""
+    return mae_high < 0 and abs(opus_bias) <= abs(sonnet_bias)
+
+
+def model_sample_bullet(mae_high: float, bias_high: float) -> bool:
+    """On the sample: the upper ends of its MAE and of its mean relative bias minus Claude Sonnet
+    5.5's are at most 10 kcal and at most 0.03."""
+    return mae_high <= config.A7_MAE_MARGIN_KCAL and bias_high <= config.A7_BIAS_MARGIN
+
+
+def a7_count_checks(counts: dict, latency: bool) -> dict[str, tuple[int, str, bool]]:
+    """A cell's counts as the decisions bound them: every record, at most 15 not valid (a dish
+    without a record is not valid), and with latency at most 3 calls above 60 seconds."""
+    not_ok = counts["n_sampled"] - counts["n_valid"]
+    checks = {
+        "records": (counts["n_recorded"], str(counts["n_sampled"]), not counts["partial"]),
+        "not valid": (not_ok, f"at most {config.BAR_MAX_NOT_OK}", not_ok <= config.BAR_MAX_NOT_OK),
+    }
+    if latency:
+        slow = counts["n_slow"]
+        bound = f"at most {config.A7_MAX_SLOW}"
+        checks[f"above {config.A7_SLOW_S:g} s"] = (slow, bound, slow <= config.A7_MAX_SLOW)
+    return checks
+
+
+def a7_counts_hold(counts: dict, latency: bool) -> bool:
+    return all(holds for _, _, holds in a7_count_checks(counts, latency).values())
+
+
+def app_use(qualifies: bool, price: float) -> str:
+    """The app's use of Claude Opus 5.5: its default at a price per meal of at most 0.020 USD,
+    offered beside Claude Sonnet 5.5 above it, unchanged when it does not qualify."""
+    if not qualifies:
+        return "unchanged"
+    return "default" if price <= config.A7_DEFAULT_PRICE_USD else "offered"
+
+
+def price_per_meal(records: list[dict]) -> float:
+    """The mean cost of the replies at their model's prices, with the input tokens of each
+    raised by the image tokens of the app's JPEG over the dataset's PNG. NaN without a reply."""
+    costs = []
+    for record in records:
+        if record["response"] is not None:
+            tokens_in, tokens_out = usage_tokens(record)
+            costs.append(
+                config.cost_usd(record["model"], tokens_in + config.A7_APP_IMAGE_TOKENS, tokens_out)
+            )
+    return sum(costs) / len(costs) if costs else float("nan")
+
+
+def thinking_tokens(record: dict) -> int | None:
+    """The thinking tokens that the usage of a reply reports, if it reports them."""
+    usage = (record["response"] or {}).get("usage") or {}
+    return (usage.get("output_tokens_details") or {}).get("thinking_tokens")
+
+
+@dataclass
+class A7Cell:
+    """A cell of the decisions of amendment 7: A and C of amendment 6 are reused."""
+
+    name: str
+    cell: tuple[str, str, str]  # model, set, prompt
+    reused: bool
+    rows: list[list]
+    counts: dict
+    records: dict[str, dict]  # by dish id
+    found: Metrics
+
+
+def a7_cell(
+    name: str,
+    cell: tuple[str, str, str],
+    reused: bool,
+    set_ids: list[str],
+    ref: np.ndarray,
+    draws: np.ndarray,
+) -> A7Cell:
+    """Counts, per-call rows and metrics of a cell; cost as rule 16 counts it."""
+    model, set_name, prompt = cell
+    if reused:
+        records = read_large_records((set_name, prompt), set_ids)
+    else:
+        records = read_records_at(model, prompt, set_ids, lambda d: a7.cell_path(cell, d))
+    rows, data_, counts = summarise_cell(model, prompt, set_ids, ref, records)
+    by_dish = {d: r for (_, _, d), r in records.items()}
+    cost_of = {d: large.cost(r) for d, r in by_dish.items()}
+    calls = []
+    for row in rows:
+        record = by_dish[row[2]]
+        thinking = thinking_tokens(record)
+        calls.append(
+            [name, set_name, *row[:9], "n/a" if thinking is None else thinking]
+            + [record["elapsed_s"], cost_of[row[2]]]
+        )
+    total = sum(cost_of.values())
+    thinking = [t for t in map(thinking_tokens, by_dish.values()) if t is not None]
+    seconds = [r["elapsed_s"] for r in by_dish.values()]
+    counts |= {
+        "cost_usd": total,
+        "mean_cost_per_call": total / len(cost_of) if cost_of else "n/a",
+        "thinking_tokens": sum(thinking) if thinking else "n/a",
+        **seconds_stats(seconds),
+        "n_slow": sum(s > config.A7_SLOW_S for s in seconds),
+    }
+    found = variant_values(data_.pred, data_.pred[draws], data_, draws)
+    return A7Cell(name, cell, reused, calls, counts, by_dish, found)
+
+
+def a7_differences(a: A7Cell, b: A7Cell) -> dict[str, dict]:
+    """a minus b on every metric, paired on the draws of their set."""
+    found = {}
+    for m in LARGE_METRICS:
+        paired = a.found[1][m] - b.found[1][m]
+        low, high = interval(paired)
+        found[m] = {
+            "comparison": f"{a.name} minus {b.name}",
+            "set": a.cell[1],
+            "metric": m,
+            "difference": a.found[0][m] - b.found[0][m],
+            "low": low,
+            "high": high,
+            "verdict": verdict(low, high),
+            "undefined": int(np.isnan(paired).sum()),
+        }
+    return found
+
+
+@dataclass
+class A7Score:
+    """The cells, differences and decisions of amendment 7. prompt is p4, p3 or pending; model
+    is default, offered, unchanged or pending, and None while X is not known. An early end
+    leaves the second cell of its stage uncalled."""
+
+    cells: dict[str, A7Cell]
+    diffs: list[dict]
+    parts: list[list]  # rows of decision_a7.tsv
+    prompt: str
+    prompt_early: bool
+    model: str | None = None
+    model_early: bool = False
+    price: float = float("nan")
+
+
+def prompt_outcome_text(score: A7Score) -> str:
+    if score.prompt == "pending":
+        return "pending, the run has not ended"
+    if score.prompt == "p4":
+        return "adopt p4; X is p4"
+    return f"p4 is not adopted{', E was not called' if score.prompt_early else ''}; X is p3"
+
+
+def model_outcome_text(score: A7Score) -> str:
+    model = config.OPUS_MODEL
+    if score.model == "pending":
+        return "pending, the run has not ended"
+    if score.model == "unchanged":
+        early = ", G was not called" if score.model_early else ""
+        return f"{model} does not qualify{early}; the app is unchanged"
+    if score.model == "default":
+        use = "it may become the app's default"
+    else:
+        use = f"the app may offer it beside {config.LARGE_MODEL}, which stays its default"
+    return f"{model} qualifies at {score.price:.4f} USD per meal; {use}"
+
+
+def a7_score(
+    ids: list[str], large_ids: list[str], reference: dict[str, float], resamples: int
+) -> A7Score:
+    """Amendment 7's cells and decisions on the paired draws of amendment 6, as the runner
+    applies them before a stage's second cell and as score reports them."""
+    draws = draw_indices(len(ids), config.BOOTSTRAP_SEED, resamples)
+    large_draws = draw_indices(len(large_ids), config.LARGE_BOOTSTRAP_SEED, resamples)
+    sets = {
+        "original": (ids, np.array([reference[i] for i in ids]), draws),
+        "large": (large_ids, np.array([reference[i] for i in large_ids]), large_draws),
+    }
+
+    def cell(name: str, model: str, set_name: str, prompt: str) -> A7Cell:
+        return a7_cell(name, (model, set_name, prompt), name in ("A", "C"), *sets[set_name])
+
+    sonnet, opus, bias = config.LARGE_MODEL, config.OPUS_MODEL, "mean_relative_bias"
+    cells = {
+        "A": cell("A", sonnet, "original", "p3"),
+        "D": cell("D", sonnet, "original", "p4"),
+        "C": cell("C", sonnet, "large", "p3"),
+        "E": cell("E", sonnet, "large", "p4"),
+    }
+    point = {n: c.found[0] for n, c in cells.items()}
+    d_minus_a = a7_differences(cells["D"], cells["A"])
+    e_minus_c = a7_differences(cells["E"], cells["C"])
+    diffs = [*d_minus_a.values(), *e_minus_c.values()]
+
+    def count_parts(decision: str, name: str, latency: bool) -> tuple[bool, list[list]]:
+        checks = a7_count_checks(cells[name].counts, latency)
+        rows = [
+            [decision, f"{name} {part}", value, bound, holds]
+            for part, (value, bound, holds) in checks.items()
+        ]
+        return all(holds for _, _, holds in checks.values()), rows
+
+    d_holds, d_rows = count_parts("prompt", "D", False)
+    e_holds, e_rows = count_parts("prompt", "E", False)
+    sample = prompt_sample_bullet(
+        d_minus_a[bias]["low"],
+        d_minus_a[bias]["high"],
+        point["D"][bias],
+        point["A"][bias],
+        point["D"]["mae"],
+        point["A"]["mae"],
+    )
+    on_large = prompt_large_bullet(e_minus_c[bias]["low"], e_minus_c["mae"]["high"])
+    d_done, e_done = (not cells[n].counts["partial"] for n in "DE")
+    early = d_done and not (d_holds and sample)  # E is not called
+    if not d_done or (not early and not e_done):
+        prompt = "pending"
+    else:
+        prompt = "p4" if not early and e_holds and on_large else "p3"
+    parts = [
+        *d_rows,
+        *e_rows,
+        [
+            "prompt",
+            "sample bullet",
+            None,
+            "D minus A's mean relative bias excludes 0, D's is smaller in size, "
+            "D's MAE is not above A's",
+            sample,
+        ],
+        [
+            "prompt",
+            "L300 bullet",
+            None,
+            f"E minus C: low of the mean relative bias at least {-config.A7_BIAS_MARGIN:g}, "
+            f"high of the MAE at most {config.A7_MAE_MARGIN_KCAL:g} kcal",
+            on_large,
+        ],
+        ["prompt", "outcome", prompt, None, None],
+    ]
+    score = A7Score(cells, diffs, parts, prompt, early)
+    if prompt == "pending":
+        return score
+
+    cells["F"] = cell("F", opus, "large", prompt)
+    cells["G"] = cell("G", opus, "original", prompt)
+    point = {n: c.found[0] for n, c in cells.items()}
+    sonnet_large, sonnet_sample = ("E", "D") if prompt == "p4" else ("C", "A")
+    f_minus = a7_differences(cells["F"], cells[sonnet_large])
+    g_minus = a7_differences(cells["G"], cells[sonnet_sample])
+    diffs += [*f_minus.values(), *g_minus.values()]
+    f_holds, f_rows = count_parts("model", "F", True)
+    g_holds, g_rows = count_parts("model", "G", True)
+    on_large = model_large_bullet(
+        f_minus["mae"]["high"], point["F"][bias], point[sonnet_large][bias]
+    )
+    sample = model_sample_bullet(g_minus["mae"]["high"], g_minus[bias]["high"])
+    price = price_per_meal([*cells["F"].records.values(), *cells["G"].records.values()])
+    f_done, g_done = (not cells[n].counts["partial"] for n in "FG")
+    early = f_done and not (f_holds and on_large)  # G is not called
+    if not f_done or (not early and not g_done):
+        model = "pending"
+    else:
+        model = app_use(not early and g_holds and sample, price)
+    parts += [
+        *f_rows,
+        *g_rows,
+        [
+            "model",
+            "L300 bullet",
+            None,
+            f"F minus {sonnet_large}: high of the MAE below 0; F's mean relative bias not "
+            f"above {sonnet_large}'s in size",
+            on_large,
+        ],
+        [
+            "model",
+            "sample bullet",
+            None,
+            f"G minus {sonnet_sample}: high of the MAE at most {config.A7_MAE_MARGIN_KCAL:g} "
+            f"kcal, high of the mean relative bias at most {config.A7_BIAS_MARGIN:g}",
+            sample,
+        ],
+        [
+            "model",
+            "price per meal (USD)",
+            price,
+            f"at most {config.A7_DEFAULT_PRICE_USD:.3f} for the default",
+            price <= config.A7_DEFAULT_PRICE_USD,
+        ],
+        ["model", "outcome", model, None, None],
+    ]
+    score.model, score.model_early, score.price = model, early, price
+    return score
+
+
+def a7_markdown(score: A7Score, costs: tuple[float, float], run_date: str, resamples: int) -> str:
+    """The section of amendment 7."""
+    sonnet, opus = config.LARGE_MODEL, config.OPUS_MODEL
+    trial_cost, run_cost = costs
+    out = [
+        "",
+        "## Amendment 7: prompt P4 and Claude Opus 5.5",
+        "",
+        f"The cells of [amendment 7](evaluation-amendments.md): `{sonnet}` with P4 on the sample "
+        f"(D) and on L300 (E), then `{opus}` with X on L300 (F) and on the sample (G). X is P4 "
+        "if the prompt decision adopts it and P3 otherwise. A and C are amendment 6's P3 cells "
+        f"of `{sonnet}`. The metrics are amendment 6's; intervals are 95% percentile intervals "
+        f"of {resamples:,} paired resamples.",
+        "",
+        "### Calls and cost",
+        "",
+        "| Cell | Model | Set | Prompt | Recorded | Valid | Invalid | Error | Refusal "
+        "| Substituted | Input tokens | Output tokens | Thinking tokens | Cost (USD) "
+        "| Seconds mean / median / p90 | Above 60 s |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+
+    def seconds(c: dict) -> str:
+        values = [c["seconds_mean"], c["seconds_median"], c["seconds_p90"]]
+        return " / ".join(v if isinstance(v, str) else f"{v:.1f}" for v in values)
+
+    for c in score.cells.values():
+        if c.reused:
+            continue
+        n = c.counts
+        model, set_name, prompt = c.cell
+        out.append(
+            f"| {c.name} | `{model}` | {SET_NAMES[set_name]} | {prompt} | {n['n_recorded']} "
+            f"| {n['n_valid']} | {n['n_invalid']} | {n['n_error']} | {n['n_refusal']} "
+            f"| {n['n_substituted']} | {n['input_tokens']} | {n['output_tokens']} "
+            f"| {n['thinking_tokens']} | {n['cost_usd']:.4f} | {seconds(n)} | {n['n_slow']} |"
+        )
+    out += [
+        "",
+        f"Rule 16 counted {trial_cost:.4f} USD for the trials and {run_cost:.4f} USD for the "
+        f"runs, {trial_cost + run_cost:.4f} USD of the cap of {config.A7_COST_CAP_USD:.2f} USD.",
+        "",
+        "### Metrics",
+        "",
+        "| Cell | Set | Model | Prompt | "
+        + " | ".join(LARGE_TITLES[m] for m in LARGE_METRICS)
+        + " |",
+        "|---|---|---|---|" + "---|" * len(LARGE_METRICS),
+    ]
+    for c in score.cells.values():
+        point, samples = c.found
+        cols = [with_interval(point[m], *interval(samples[m]), m) for m in LARGE_METRICS]
+        model, set_name, prompt = c.cell
+        out.append(
+            f"| {c.name} | {SET_NAMES[set_name]} | `{model}` | {prompt} | "
+            + " | ".join(cols)
+            + " |"
+        )
+    out += [
+        "",
+        "Differences, paired:",
+        "",
+        "| Comparison | Set | Metric | Difference | 95% interval | Verdict |",
+        "|---|---|---|---|---|---|",
+    ]
+    for d in score.diffs:
+        m = d["metric"]
+        out.append(
+            f"| {d['comparison']} | {SET_NAMES[d['set']]} | {LARGE_TITLES[m]} "
+            f"| {fmt(d['difference'], m)} | {fmt_interval(d['low'], d['high'], m)} "
+            f"| {d['verdict']} |"
+        )
+
+    def decision(name: str, text: str) -> list[str]:
+        rows = [
+            "",
+            f"### The {name} decision",
+            "",
+            "| Part | Value | Bound | Holds |",
+            "|---|---|---|---|",
+        ]
+        for _, part, value, bound, holds in (p for p in score.parts if p[0] == name):
+            if part == "outcome":
+                continue
+            shown = f"{value:.4f}" if isinstance(value, float) else "" if value is None else value
+            rows.append(f"| {part} | {shown} | {bound} | {'yes' if holds else 'no'} |")
+        return [*rows, "", f"Decision: {text}."]
+
+    out += decision("prompt", prompt_outcome_text(score))
+    if score.model is not None:
+        out += decision("model", model_outcome_text(score))
+    out += ["", f"Run date {run_date}.", ""]
+    return "\n".join(out)
+
+
+def score_a7(ids: list[str], reference: dict[str, float], resamples: int) -> str:
+    """Amendment 7, once run-a7 has written its run file: the cells, the differences and both
+    decisions. Writes per_call_a7.tsv, cells_a7.tsv, differences_a7.tsv and decision_a7.tsv,
+    and returns the section for the markdown."""
+    path = config.RAW_DIR / config.A7_RUN_FILE
+    if not path.exists():
+        return ""
+    info = json.loads(path.read_text())
+    changed = [n for n, d in a7.experiment_hashes().items() if info["sha256"].get(n) != d]
+    if changed:
+        raise ValueError(
+            f"expected the files hashed in {path} to be unchanged, "
+            f"{', '.join(changed)} changed since the run"
+        )
+    large_ids = sampler.read_ids(config.LARGE_SAMPLE_FILE)
+    no_reference = [i for i in [*ids, *large_ids] if i not in reference]
+    if no_reference:
+        raise ValueError(f"expected a reference energy for every dish, missing {no_reference}")
+    score = a7_score(ids, large_ids, reference, resamples)
+
+    call_rows = [A7_CALL_COLUMNS]
+    call_rows += [row for c in score.cells.values() if not c.reused for row in c.rows]
+    first = next(iter(score.cells.values()))
+    metric_columns = [f"{m}{s}" for m in LARGE_METRICS for s in ("", "_low", "_high")]
+    cell_rows = [["cell", "model", "set", "prompt", "reused", *first.counts, *metric_columns]]
+    for c in score.cells.values():
+        point, samples = c.found
+        values = [v for m in LARGE_METRICS for v in (point[m], *interval(samples[m]))]
+        cell_rows.append([c.name, *c.cell, c.reused, *c.counts.values(), *values])
+    diff_rows = [A7_DIFFERENCE_COLUMNS]
+    diff_rows += [[d[k] for k in A7_DIFFERENCE_COLUMNS] for d in score.diffs]
+    results = config.RESULTS_DIR
+    (results / "per_call_a7.tsv").write_text(tsv(call_rows))
+    (results / "cells_a7.tsv").write_text(tsv(cell_rows))
+    (results / "differences_a7.tsv").write_text(tsv(diff_rows))
+    (results / "decision_a7.tsv").write_text(tsv([A7_PART_COLUMNS, *score.parts]))
+
+    trial_root = config.TRIAL_DIR / config.A7_ROOT
+    records = a7.recorded()
+    trial_cost = sum(large.cost(r) for p, r in records.items() if p.is_relative_to(trial_root))
+    costs = (trial_cost, sum(map(large.cost, records.values())) - trial_cost)
+    new = [f"{c.name} {c.counts['n_recorded']}" for c in score.cells.values() if not c.reused]
+    line = f"prompt decision: {prompt_outcome_text(score)}"
+    if score.model is not None:
+        line += f"; model decision: {model_outcome_text(score)}"
+    print(f"amendment 7: records {', '.join(new)}; cost {costs[0] + costs[1]:.4f} USD; {line}")
+    return a7_markdown(score, costs, info["utc"][:10], resamples)
+
+
 def score() -> int:
     ids = sampler.read_ids(config.SAMPLE_FILE)
     reference = data.load_reference()
@@ -1791,5 +2275,6 @@ def score() -> int:
     score_phone(ids, ref, cells, point, samples, draws)
     markdown += score_kimi(ids, ref, cells, point, samples, draws)
     markdown += score_large(ids, ref, reference, records, draws)
+    markdown += score_a7(ids, reference, len(draws))
     config.RESULTS_MD.write_text(markdown)
     return 0

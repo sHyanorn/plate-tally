@@ -14,9 +14,10 @@ import time
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import ClassVar
 
 import anthropic
 
@@ -80,52 +81,57 @@ def records_of(todo: local.Todo) -> dict[str, dict]:
     return {key: json.loads(path.read_text()) for key, _, path in todo if path.exists()}
 
 
-def worst_case(input_tokens: int) -> float:
-    return config.cost_usd(MODEL, input_tokens, config.MAX_TOKENS)
+def worst_case(input_tokens: int, model: str = MODEL) -> float:
+    """A call of the model with these input tokens and its request's max_tokens of output."""
+    return config.cost_usd(model, input_tokens, runner.model_params(model)["max_tokens"])
 
 
 def cost(record: dict) -> float:
-    """Rule 14: a reply at its usage and the protocol's prices; a call that ended without an HTTP
-    status, which may have been billed, at the worst case of LARGE_INPUT_BOUND input tokens."""
+    """Rule 14 (and rule 16 of amendment 7): a reply at its usage and its model's prices; a call
+    that ended without an HTTP status, which may have been billed, at the worst case of
+    LARGE_INPUT_BOUND input tokens."""
     if kimi.unanswered(record):
-        return worst_case(config.LARGE_INPUT_BOUND)
-    return config.cost_usd(MODEL, *usage_tokens(record))
+        return worst_case(config.LARGE_INPUT_BOUND, record["model"])
+    return config.cost_usd(record["model"], *usage_tokens(record))
 
 
 @dataclass
 class LargeGuard(runner.Guard):
     """Rule 14 in place of rule 1, and rule 3. It is given no first dishes, so rule 2 is never
-    checked. Before each call the call's worst case is reserved, so the calls in flight are
-    counted too."""
+    checked. Before each call the call's worst case is reserved, at the prices of the model
+    called, so the calls in flight are counted too."""
 
     reserved: float = 0.0
     largest_input: int = 0
+    model: str = MODEL  # of the calls this invocation makes
+    cap: float = field(default_factory=lambda: config.LARGE_COST_CAP_USD)
+    amendment: ClassVar[str] = "amendment 6"
 
     def record_cost(self, model: str, record: dict) -> float:
         self.largest_input = max(self.largest_input, usage_tokens(record)[0])
         return cost(record)
 
     def check_cost(self) -> runner.Stop | None:
-        if self.cost > config.LARGE_COST_CAP_USD:
+        if self.cost > self.cap:
             detail = (
-                f"cost {self.cost:.4f} USD of the records of amendment 6 is above "
-                f"{config.LARGE_COST_CAP_USD:.2f} USD"
+                f"cost {self.cost:.4f} USD of the records of {self.amendment} is above "
+                f"{self.cap:.2f} USD"
             )
             return runner.Stop(config.EXIT_STOP, "cost", detail)
         return None
 
     def reserve(self) -> float | None:
-        """Rule 14 before a call: its worst case, or None when the run has stopped or the call
-        could bring the cost above the cap, which stops the run without the call."""
+        """Before a call: its worst case, or None when the run has stopped or the call could
+        bring the cost above the cap, which stops the run without the call."""
         with self.lock:
             if self.stop is not None:
                 return None
-            worst = worst_case(max(config.LARGE_INPUT_BOUND, self.largest_input))
-            if self.cost + self.reserved + worst > config.LARGE_COST_CAP_USD:
+            worst = worst_case(max(config.LARGE_INPUT_BOUND, self.largest_input), self.model)
+            if self.cost + self.reserved + worst > self.cap:
                 detail = (
-                    f"cost {self.cost:.4f} USD, {self.reserved:.4f} USD reserved for the calls "
-                    f"in flight and {worst:.4f} USD for the next call could be above "
-                    f"{config.LARGE_COST_CAP_USD:.2f} USD"
+                    f"cost {self.cost:.4f} USD of the records of {self.amendment}, "
+                    f"{self.reserved:.4f} USD reserved for the calls in flight and {worst:.4f} "
+                    f"USD for the next call could be above {self.cap:.2f} USD"
                 )
                 self.decide(runner.Stop(config.EXIT_STOP, "cost", detail))
                 return None
@@ -145,12 +151,14 @@ def run_cell(
     client: anthropic.Anthropic,
     secret: str,
     guard: LargeGuard,
-    cell: Cell,
+    name: str,
+    prompt_id: str,
     todo: local.Todo,
     workers: int,
     sleep: Callable[[float], None],
 ) -> None:
-    prompt = runner.read_prompt(cell[1])
+    """The calls of one cell, named as the guard's cells are, with the guard's model."""
+    prompt = runner.read_prompt(prompt_id)
 
     def work(call: tuple[str, str, Path]) -> None:
         key, dish_id, path = call
@@ -162,7 +170,7 @@ def run_cell(
                 return
             try:
                 image = data.image_bytes(dish_id, sleep)
-                record = runner.make_record(client, MODEL, prompt, dish_id, image, sleep)
+                record = runner.make_record(client, guard.model, prompt, dish_id, image, sleep)
                 refusal = kimi.platform_refusal(record, config.LARGE_REFUSAL_STATUSES)
                 if refusal is not None:  # rule 15: no record
                     guard.refuse(refusal)
@@ -173,7 +181,7 @@ def run_cell(
                         f"the key appears in the record of {key}; it was not written"
                     )
                 data.atomic_write(path, content.encode())
-                guard.add(label(cell), MODEL, key, record)
+                guard.add(name, guard.model, key, record)
             finally:
                 guard.release(worst)
         except BaseException:
@@ -206,9 +214,12 @@ def trial_check() -> runner.Stop | None:
     return None
 
 
-def checked_prices(read_utc: str, prices: str, now: datetime) -> str:
+def checked_prices(
+    read_utc: str, prices: str, now: datetime, model: str = MODEL, amendment: str = "amendment 6"
+) -> str:
     """The reading of the price page just before the start: the time, as given, and the input
-    and output prices it showed, which must be the amendment's. Raises Refused."""
+    and output prices it showed for the model called, which must be the amendment's. Raises
+    Refused."""
     try:
         read = datetime.fromisoformat(read_utc)
     except ValueError:
@@ -220,15 +231,15 @@ def checked_prices(read_utc: str, prices: str, now: datetime) -> str:
             f"expected the price page read within the last {PRICE_AGE_MAX} before the start, "
             f"read at {read_utc}, now {now.isoformat(timespec='seconds')}"
         )
-    expected = config.PRICES[MODEL]
+    expected = config.PRICES[model]
     try:
         seen = tuple(float(p) for p in prices.split(","))
     except ValueError:
         seen = ()
     if seen != expected:
         raise runner.Refused(
-            f"expected the prices of {MODEL} to be {expected[0]:g},{expected[1]:g} USD per "
-            f"million input and output tokens, as amendment 6 registers them, got {prices!r}; "
+            f"expected the prices of {model} to be {expected[0]:g},{expected[1]:g} USD per "
+            f"million input and output tokens, as {amendment} registers them, got {prices!r}; "
             "the owner decides"
         )
     return read_utc
@@ -355,36 +366,45 @@ def spread(name: str, values: list[float]) -> str:
     return f"{name} mean {sum(values) / len(values):.1f} max {max(values):g}"
 
 
+def cell_line(name: str, todo: local.Todo) -> str:
+    """Counts per status, cost, tokens and seconds of a cell's records; nothing from the
+    replies."""
+    records = records_of(todo)
+    statuses = Counter(classify(r).status for r in records.values())
+    parts = [
+        f"{name}: {len(records)}/{len(todo)} recorded",
+        ", ".join(f"{s} {statuses[s]}" for s in runner.STATUSES),
+        f"cost {sum(map(cost, records.values())):.4f} USD",
+    ]
+    answered = [r for r in records.values() if r["response"] is not None]
+    if answered:
+        parts.append(spread("input tokens", [usage_tokens(r)[0] for r in answered]))
+        parts.append(spread("output tokens", [usage_tokens(r)[1] for r in answered]))
+    if records:
+        parts.append(spread("seconds", [r["elapsed_s"] for r in records.values()]))
+    return "; ".join(parts)
+
+
+def repeated_equal(todo: local.Todo) -> str:
+    """Whether the two replies to the trial's repeated dish have equal content blocks; n/a
+    unless both calls have a reply."""
+    records = records_of(todo)
+    again = todo[-1][0]
+    replies = [records[again.removesuffix(config.TRIAL_REPEAT)]["response"]]
+    replies.append(records[again]["response"])
+    if None in replies:
+        return "n/a"
+    return "yes" if replies[0]["content"] == replies[1]["content"] else "no"
+
+
 def report(todos: dict[Cell, local.Todo], trial: bool) -> str:
     """Per cell: counts per status, tokens, cost and seconds; for the trial its projection and
     whether the two replies to the repeated dish are equal. Nothing from the replies."""
-    lines = []
-    for cell, todo in todos.items():
-        records = records_of(todo)
-        statuses = Counter(classify(r).status for r in records.values())
-        parts = [
-            f"{'trial ' if trial else ''}{label(cell)}: {len(records)}/{len(todo)} recorded",
-            ", ".join(f"{s} {statuses[s]}" for s in runner.STATUSES),
-            f"cost {sum(map(cost, records.values())):.4f} USD",
-        ]
-        answered = [r for r in records.values() if r["response"] is not None]
-        if answered:
-            parts.append(spread("input tokens", [usage_tokens(r)[0] for r in answered]))
-            parts.append(spread("output tokens", [usage_tokens(r)[1] for r in answered]))
-        if records:
-            parts.append(spread("seconds", [r["elapsed_s"] for r in records.values()]))
-        lines.append("; ".join(parts))
+    lines = [cell_line(f"{'trial ' if trial else ''}{label(c)}", t) for c, t in todos.items()]
     if trial:
         todo = next(iter(todos.values()))
-        records = records_of(todo)
-        if len(records) == len(todo):
-            again = todo[-1][0]
-            replies = [records[again.removesuffix(config.TRIAL_REPEAT)]["response"]]
-            replies.append(records[again]["response"])
-            same = "n/a"  # unless both calls have a reply
-            if None not in replies:
-                same = "yes" if replies[0]["content"] == replies[1]["content"] else "no"
-            lines.append(f"repeated dish replies equal: {same}")
+        if all(path.exists() for _, _, path in todo):
+            lines.append(f"repeated dish replies equal: {repeated_equal(todo)}")
             held = trial_check()
             lines.append(f"trial check: {'passed' if held is None else held.detail}")
     return "\n".join(lines)
@@ -414,7 +434,7 @@ def execute(
     for cell, todo in todos.items():
         if guard.stop is not None:
             break
-        run_cell(client, secret, guard, cell, todo, workers, sleep)
+        run_cell(client, secret, guard, label(cell), cell[1], todo, workers, sleep)
     if trial and guard.stop is None and all(path.exists() for _, _, path in trial_todo()):
         guard.decide(trial_check())
 
