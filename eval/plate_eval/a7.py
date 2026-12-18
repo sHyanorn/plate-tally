@@ -41,6 +41,7 @@ INPUT_TOKENS = 613 + 67
 OUTPUT_TOKENS = {"original": 130.4, "large": 180.9, "trial": 118.5}
 THINKING_GUESSES = (0, 300, 1000)  # Claude Opus 5.5's thinking tokens per call, before its trial
 LONGEST_SONNET_REPLY = 508
+DATE_PLACEHOLDER = "<date>"  # in amendment 7 and D059 until they are registered
 
 
 def label(cell: Cell) -> str:
@@ -149,6 +150,7 @@ def published_changes(original: list[str], large_ids: list[str]) -> list[str]:
 def experiment_hashes() -> dict[str, str]:
     """sha256 of what defines the cells of amendment 7, under the names used in its run files."""
     paths = {
+        "evaluation-protocol.md": config.PROTOCOL_FILE,
         **{f"{p}.txt": config.PROMPTS_DIR / f"{p}.txt" for p in ("p3", "p4")},
         "pool_ids.txt": config.POOL_FILE,
         "sample_ids.txt": config.SAMPLE_FILE,
@@ -163,6 +165,19 @@ def experiment_hashes() -> dict[str, str]:
         )
         for key in ("amendment-3", "amendment-6", "amendment-7")
     }
+
+
+def unfilled_dates() -> list[str]:
+    """The texts that still hold the placeholder of their date: the section of amendment 7,
+    whose sha256 the run files keep, and D059."""
+    decisions = config.DECISIONS_FILE.read_text()
+    start = decisions.index("## D059:")
+    end = decisions.find("\n## ", start)
+    texts = {
+        "amendment 7": data.amendment_text(config.AMENDMENT_HEADINGS["amendment-7"]).decode(),
+        "D059": decisions[start : None if end == -1 else end],
+    }
+    return [name for name, text in texts.items() if DATE_PLACEHOLDER in text]
 
 
 def run_info(trial: bool, prices_read_utc: str) -> dict:
@@ -200,6 +215,18 @@ def preflight(
     stage: str, trial: bool, ack_halt: bool, prices_read_utc: str, sleep: Callable[[float], None]
 ) -> Plan:
     """Every check before the first call. Raises Refused."""
+    unfilled = unfilled_dates()
+    if unfilled:
+        raise runner.Refused(
+            "expected the dates of amendment 7 and D059 to be filled in before any call, "
+            + ", ".join(f"{name} still holds {DATE_PLACEHOLDER}" for name in unfilled)
+        )
+    ended = config.RAW_DIR / config.A7_ENDED_FILES[stage]
+    if ended.exists():
+        raise runner.Refused(
+            f"{ended} exists: stage {stage} ended on {ended.read_text().strip()} and makes no "
+            "further call"
+        )
     halt = runner.halt_path()
     if halt.exists() and not ack_halt:
         raise runner.Refused(

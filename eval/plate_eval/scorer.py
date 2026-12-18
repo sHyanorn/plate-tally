@@ -4,7 +4,7 @@ import json
 import warnings
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -1447,10 +1447,10 @@ def large_cell_counts(
     return rows, cell_data, counts, by_cell
 
 
-def read_ended() -> str | None:
-    """The UTC date in eval/raw/amendment-6-ended.txt, the owner's decision to end the run short
-    of its records, or None without the file."""
-    path = config.RAW_DIR / config.LARGE_ENDED_FILE
+def read_ended(name: str) -> str | None:
+    """The UTC date in the ended file of eval/raw (amendment-6-ended.txt, or a stage's of
+    amendment 7), the owner's decision to end a run short of its records, or None without it."""
+    path = config.RAW_DIR / name
     if not path.exists():
         return None
     text = path.read_text().strip()
@@ -1650,7 +1650,7 @@ def score_large(
     def complete(*cells: tuple[str, str]) -> bool:
         return all(not counts[c]["partial"] for c in cells)
 
-    ended_on = read_ended()
+    ended_on = read_ended(config.LARGE_ENDED_FILE)
     ended = complete(*config.LARGE_CELLS) or ended_on is not None
     p2_mae = found["original", "p2"][0]["mae"]
     p2_mae_large = found["large", "p2"][0]["mae"]
@@ -1785,15 +1785,21 @@ def model_large_bullet(mae_high: float, opus_bias: float, sonnet_bias: float) ->
     return mae_high < 0 and abs(opus_bias) <= abs(sonnet_bias)
 
 
-def model_sample_bullet(mae_high: float, bias_high: float) -> bool:
+def model_sample_bullet(mae_high: float, bias_high: float, own_bias_low: float) -> bool:
     """On the sample: the upper ends of its MAE and of its mean relative bias minus Claude Sonnet
-    5.5's are at most 10 kcal and at most 0.03."""
-    return mae_high <= config.A7_MAE_MARGIN_KCAL and bias_high <= config.A7_BIAS_MARGIN
+    5.5's are at most 10 kcal and at most 0.03, and the lower end of its own mean relative bias
+    is at least -0.12."""
+    return (
+        mae_high <= config.A7_MAE_MARGIN_KCAL
+        and bias_high <= config.A7_BIAS_MARGIN
+        and own_bias_low >= -config.A7_OWN_BIAS_FLOOR
+    )
 
 
 def a7_count_checks(counts: dict, latency: bool) -> dict[str, tuple[int, str, bool]]:
     """A cell's counts as the decisions bound them: every record, at most 15 not valid (a dish
-    without a record is not valid), and with latency at most 3 calls above 60 seconds."""
+    without a record is not valid), and with latency at most 3 replies whose attempt took more
+    than 60 seconds."""
     not_ok = counts["n_sampled"] - counts["n_valid"]
     checks = {
         "records": (counts["n_recorded"], str(counts["n_sampled"]), not counts["partial"]),
@@ -1819,8 +1825,9 @@ def app_use(qualifies: bool, price: float) -> str:
 
 
 def price_per_meal(records: list[dict]) -> float:
-    """The mean cost of the replies at their model's prices, with the input tokens of each
-    raised by the image tokens of the app's JPEG over the dataset's PNG. NaN without a reply."""
+    """The mean cost of the calls with a reply, valid or not, from their usage at their model's
+    prices, with the input tokens of each raised by the image tokens of the app's JPEG over the
+    dataset's PNG. A call without usage is left out. NaN without a reply."""
     costs = []
     for record in records:
         if record["response"] is not None:
@@ -1829,6 +1836,14 @@ def price_per_meal(records: list[dict]) -> float:
                 config.cost_usd(record["model"], tokens_in + config.A7_APP_IMAGE_TOKENS, tokens_out)
             )
     return sum(costs) / len(costs) if costs else float("nan")
+
+
+def reply_seconds(record: dict) -> float | None:
+    """The seconds of the attempt that returned the reply, without the earlier attempts and the
+    waits between them; None without a reply or for a record without seconds per attempt."""
+    if record["response"] is None:
+        return None
+    return record["attempts"][-1].get("elapsed_s")
 
 
 def thinking_tokens(record: dict) -> int | None:
@@ -1878,12 +1893,14 @@ def a7_cell(
     total = sum(cost_of.values())
     thinking = [t for t in map(thinking_tokens, by_dish.values()) if t is not None]
     seconds = [r["elapsed_s"] for r in by_dish.values()]
+    replies = [s for s in map(reply_seconds, by_dish.values()) if s is not None]
     counts |= {
         "cost_usd": total,
         "mean_cost_per_call": total / len(cost_of) if cost_of else "n/a",
         "thinking_tokens": sum(thinking) if thinking else "n/a",
         **seconds_stats(seconds),
-        "n_slow": sum(s > config.A7_SLOW_S for s in seconds),
+        # Amendment 6's records have no seconds per attempt; the bound is on F and G only.
+        "n_slow": "n/a" if reused else sum(s > config.A7_SLOW_S for s in replies),
     }
     found = variant_values(data_.pred, data_.pred[draws], data_, draws)
     return A7Cell(name, cell, reused, calls, counts, by_dish, found)
@@ -1922,6 +1939,7 @@ class A7Score:
     model: str | None = None
     model_early: bool = False
     price: float = float("nan")
+    ended: dict[str, str | None] = field(default_factory=dict)  # UTC date by stage
 
 
 def prompt_outcome_text(score: A7Score) -> str:
@@ -1950,7 +1968,9 @@ def a7_score(
     ids: list[str], large_ids: list[str], reference: dict[str, float], resamples: int
 ) -> A7Score:
     """Amendment 7's cells and decisions on the paired draws of amendment 6, as the runner
-    applies them before a stage's second cell and as score reports them."""
+    applies them before a stage's second cell and as score reports them. A stage's decision is
+    pending until its cells have their records, an early end leaves its second cell uncalled, or
+    its ended file exists; then a cell short of its records fails its counts."""
     draws = draw_indices(len(ids), config.BOOTSTRAP_SEED, resamples)
     large_draws = draw_indices(len(large_ids), config.LARGE_BOOTSTRAP_SEED, resamples)
     sets = {
@@ -1992,7 +2012,8 @@ def a7_score(
         point["A"]["mae"],
     )
     on_large = prompt_large_bullet(e_minus_c[bias]["low"], e_minus_c["mae"]["high"])
-    d_done, e_done = (not cells[n].counts["partial"] for n in "DE")
+    ended = {stage: read_ended(name) for stage, name in config.A7_ENDED_FILES.items()}
+    d_done, e_done = (bool(ended["prompt"]) or not cells[n].counts["partial"] for n in "DE")
     early = d_done and not (d_holds and sample)  # E is not called
     if not d_done or (not early and not e_done):
         prompt = "pending"
@@ -2019,7 +2040,7 @@ def a7_score(
         ],
         ["prompt", "outcome", prompt, None, None],
     ]
-    score = A7Score(cells, diffs, parts, prompt, early)
+    score = A7Score(cells, diffs, parts, prompt, early, ended=ended)
     if prompt == "pending":
         return score
 
@@ -2035,9 +2056,10 @@ def a7_score(
     on_large = model_large_bullet(
         f_minus["mae"]["high"], point["F"][bias], point[sonnet_large][bias]
     )
-    sample = model_sample_bullet(g_minus["mae"]["high"], g_minus[bias]["high"])
+    own_bias_low = interval(cells["G"].found[1][bias])[0]
+    sample = model_sample_bullet(g_minus["mae"]["high"], g_minus[bias]["high"], own_bias_low)
     price = price_per_meal([*cells["F"].records.values(), *cells["G"].records.values()])
-    f_done, g_done = (not cells[n].counts["partial"] for n in "FG")
+    f_done, g_done = (bool(ended["model"]) or not cells[n].counts["partial"] for n in "FG")
     early = f_done and not (f_holds and on_large)  # G is not called
     if not f_done or (not early and not g_done):
         model = "pending"
@@ -2059,7 +2081,8 @@ def a7_score(
             "sample bullet",
             None,
             f"G minus {sonnet_sample}: high of the MAE at most {config.A7_MAE_MARGIN_KCAL:g} "
-            f"kcal, high of the mean relative bias at most {config.A7_BIAS_MARGIN:g}",
+            f"kcal, high of the mean relative bias at most {config.A7_BIAS_MARGIN:g}; low of "
+            f"G's own mean relative bias at least {-config.A7_OWN_BIAS_FLOOR:g}",
             sample,
         ],
         [
@@ -2163,6 +2186,10 @@ def a7_markdown(score: A7Score, costs: tuple[float, float], run_date: str, resam
             rows.append(f"| {part} | {shown} | {bound} | {'yes' if holds else 'no'} |")
         return [*rows, "", f"Decision: {text}."]
 
+    for number, stage in enumerate(config.A7_ENDED_FILES, 1):
+        if score.ended[stage] is not None:
+            name = config.A7_ENDED_FILES[stage]
+            out += ["", f"Stage {number} ended on {score.ended[stage]} (`eval/raw/{name}`)."]
     out += decision("prompt", prompt_outcome_text(score))
     if score.model is not None:
         out += decision("model", model_outcome_text(score))
@@ -2216,6 +2243,16 @@ def score_a7(ids: list[str], reference: dict[str, float], resamples: int) -> str
     if score.model is not None:
         line += f"; model decision: {model_outcome_text(score)}"
     print(f"amendment 7: records {', '.join(new)}; cost {costs[0] + costs[1]:.4f} USD; {line}")
+    no_usage = [
+        f"{c.name} {d}"
+        for c in score.cells.values()
+        if c.name in ("F", "G")
+        for d, r in c.records.items()
+        if r["response"] is None
+    ]
+    if no_usage:
+        calls = f"{len(no_usage)} call{'s' if len(no_usage) > 1 else ''}"
+        print(f"price per meal leaves out {calls} without usage: {', '.join(no_usage)}")
     return a7_markdown(score, costs, info["utc"][:10], resamples)
 
 

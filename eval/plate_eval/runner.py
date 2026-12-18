@@ -170,20 +170,24 @@ def make_record(
     clock = time.monotonic()
     attempts, response, error = [], None, None
     for attempt in range(len(config.RETRY_WAITS_S) + 1):
+        start = time.monotonic()  # each attempt's seconds, without the waits (amendment 7)
         try:
             response = client.messages.create(**request).model_dump(mode="json")
-            attempts.append({"status": 200, "retry_after": None})
+            took = round(time.monotonic() - start, 3)
+            attempts.append({"status": 200, "retry_after": None, "elapsed_s": took})
             break
         except anthropic.APIStatusError as e:
+            took = round(time.monotonic() - start, 3)
             hint = config.parse_retry_after(e.response.headers.get("retry-after"))
-            attempts.append({"status": e.status_code, "retry_after": hint})
+            attempts.append({"status": e.status_code, "retry_after": hint, "elapsed_s": took})
             if config.is_retryable(e.status_code) and attempt < len(config.RETRY_WAITS_S):
                 sleep(config.retry_wait_s(attempt, hint))
                 continue
             error = error_record(e)
             break
         except anthropic.APIError as e:  # connection error, timeout: never retried
-            attempts.append({"status": None, "retry_after": None})
+            took = round(time.monotonic() - start, 3)
+            attempts.append({"status": None, "retry_after": None, "elapsed_s": took})
             error = error_record(e)
             break
     record.update(
