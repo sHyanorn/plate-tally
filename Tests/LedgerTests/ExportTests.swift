@@ -95,7 +95,7 @@ private func picked(_ data: Data) throws -> URL {
         #expect(exported.days == (try LocalDay("2025-12-31"))...(try LocalDay("2026-12-17")))
     }
 
-    /// The file is read by the loader that reads meals.json at the start, so what the start refuses is refused here
+    /// The file is read by the decoder that reads meals.json at the start, so what the start refuses is refused here
     /// with the same message and the file's path. A file without meals is refused too: it has no days to name.
     @Test func aFileThatIsNotAnExportOfMealsIsRefusedWithWhatIsWrong() throws {
         let saved = try ledger(try meal([rice], id: 1))
@@ -118,5 +118,15 @@ private func picked(_ data: Data) throws -> URL {
         let error = #expect(throws: Problem.self) { try ExportedMeals(contentsOf: empty) }
         #expect(
             error?.description == "the file holds no meals: expected at least one meal, saw 0 meals in \(empty.path)")
+    }
+
+    /// A file that went away after the pick, or that the app may not open, says so. Read as a first start reads
+    /// meals.json, it would be an empty log and look like an export without meals.
+    @Test func aFileThatCannotBeReadIsRefusedAsUnreadable() throws {
+        let url = try picked(Data()).deletingLastPathComponent().appending(path: "gone.json")
+        let error = #expect(throws: Problem.self) { try ExportedMeals(contentsOf: url) }
+        #expect(error?.what == "the file cannot be read")
+        #expect(error?.expected == "a readable file")
+        #expect(error?.saw.hasPrefix("\(url.path): ") == true)
     }
 }

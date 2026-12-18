@@ -34,15 +34,25 @@ public struct ExportedMeals: Equatable, Sendable {
     public let ledger: Ledger
     public let days: ClosedRange<LocalDay>
 
-    /// Reads the file with the loader that reads meals.json at the start, so a file the start would refuse is refused
-    /// here with the same message. A file without meals is refused too: it spans no days, and restoring it would
+    /// Decodes the file as the start decodes meals.json, so a file the start would refuse is refused here with the
+    /// same message and the path, as FileStore gives it. A missing file is an error: FileStore would read it as the
+    /// empty log of a first start. A file without meals is refused too: it spans no days, and restoring it would
     /// only empty the log.
     public init(contentsOf url: URL) throws(Problem) {
-        let ledger: Ledger
-        do throws(StoreError) {
-            ledger = try FileStore<Ledger>(url: url).load()
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
         } catch {
-            throw Problem(error)
+            throw Problem(
+                FormatError(
+                    what: "the file cannot be read", expected: "a readable file",
+                    saw: "\(url.path): \(error.localizedDescription)"))
+        }
+        let ledger: Ledger
+        do throws(FormatError) {
+            ledger = try Ledger(decoding: data)
+        } catch {
+            throw Problem(FormatError(what: error.what, expected: error.expected, saw: "\(error.saw) in \(url.path)"))
         }
         let days = ledger.meals.map(\.at.day)
         guard let first = days.min(), let last = days.max() else {

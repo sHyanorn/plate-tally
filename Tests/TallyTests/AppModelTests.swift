@@ -481,31 +481,25 @@ private let testVector = {
         #expect(try rig.model().ledger == old.ledger)
     }
 
-    @Test func aFileThatIsRefusedLeavesTheMealsAndTheirFile() throws {
+    /// A restore whose write fails keeps the meals on the screens and in meals.json. The folder of meals.json is
+    /// moved away and a regular file takes its name, so the save cannot make the folder.
+    @Test func aRestoreThatCannotBeWrittenKeepsTheMeals() throws {
         let rig = try Rig()
         let model = try rig.model()
         let kept = try meal()
         try model.add(kept)
         let before = try Data(contentsOf: rig.ledgerURL)
-        let file = rig.folder.appendingPathComponent("newer.json")
-        try Data(#"{"meals":[],"version":2}"#.utf8).write(to: file)
-        let error = #expect(throws: Problem.self) { try model.restore(ExportedMeals(contentsOf: file)) }
-        #expect(error?.what == "the file has another version")
-        #expect(model.ledger.meals == [kept])
-        #expect(try Data(contentsOf: rig.ledgerURL) == before)
-    }
-
-    /// meals.json is replaced only by a whole new file (FileStore.save), so a write that fails leaves the old file and
-    /// the screens keep the old meals.
-    @Test func aRestoreThatCannotBeWrittenIsNotShown() throws {
-        let source = try Rig()
-        try source.model().add(meal())
-        let rig = try Rig()
-        let model = try rig.model(ledger: rig.blocked())
-        let error = #expect(throws: Problem.self) {
-            try model.restore(ExportedMeals(contentsOf: source.ledgerURL))
-        }
+        var other = Ledger()
+        try other.add(meal("2026-11-20T08:00", id: 2))
+        let file = rig.folder.appendingPathComponent("plate-tally-meals-2026-12-18.json")
+        try ExportFile.meals.data(of: other).write(to: file)
+        let exported = try ExportedMeals(contentsOf: file)
+        let moved = rig.folder.deletingLastPathComponent().appendingPathComponent("plate-tally-\(UUID().uuidString)")
+        try FileManager.default.moveItem(at: rig.folder, to: moved)
+        try Data().write(to: rig.folder)
+        let error = #expect(throws: Problem.self) { try model.restore(exported) }
         #expect(error?.what == "the file cannot be written")
-        #expect(model.ledger.meals.isEmpty)
+        #expect(model.ledger.meals == [kept])
+        #expect(try Data(contentsOf: moved.appendingPathComponent("meals.json")) == before)
     }
 }

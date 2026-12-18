@@ -74,7 +74,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 ### Export and restore
 
 - R30. Export in settings opens the share sheet with two files named with the day of the export (D056): the meals in the bytes of meals.json, which the app's loader reads back as the same meals, and a CSV with one row per day that has a meal, oldest first, with its date, its number of meals and its intake (R28). The intake is the shortest decimal that reads back as the app's sum. The export makes no call.
-- R31. Restore from file in settings opens the system file picker for JSON files (D057). The loader that reads meals.json at the start reads the file: a file it refuses, or one without meals, is refused with its message and nothing changes. Otherwise a confirmation names the number of meals in the file and its first and last day and says that they replace all meals on the phone. Replace writes them to meals.json whole, as every change is written. The restore makes no call.
+- R31. Restore from file in settings opens the system file picker for JSON files (D057). The file is decoded as meals.json is at the start: a file that cannot be read, one the start would refuse, or one without meals is refused with a message and nothing changes. Otherwise a confirmation names the number of meals in the file and its first and last day and says that they replace all meals on the phone. Replace writes them to meals.json whole, as every change is written. The restore makes no call.
 
 ## Flow
 
