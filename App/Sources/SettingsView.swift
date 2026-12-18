@@ -1,12 +1,15 @@
 import Core
+import CoreTransferable
 import Cost
 import Energy
 import Estimation
+import Ledger
 import SwiftUI
 import Tally
+import UniformTypeIdentifiers
 
-/// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), and the cost
-/// totals (R18). Every change is saved at once except a profile field, which is saved when its typing ends or
+/// The model and its key, the profile, the activity factor and the call limit (R13, R19, R20), the cost totals (R18)
+/// and the export (R30). Every change is saved at once except a profile field, which is saved when its typing ends or
 /// settings close. Then a blank field unsets its value; text that the profile cannot take keeps the stored value and
 /// is named under the card (D045).
 /// The key card is that of the chosen model, so a key typed there is saved for that model's provider only.
@@ -130,6 +133,11 @@ struct SettingsView: View {
                         LabeledContent("Version", value: Self.version).settingsRow()
                     }
                 }
+                group("History") {
+                    SettingsCard {
+                        exportRow
+                    }
+                }
             }
             .padding(.horizontal, Metrics.margin)
             .padding(.bottom, Metrics.margin)
@@ -227,6 +235,26 @@ struct SettingsView: View {
             .contentShape(.rect)
         }
         .accessibilityIdentifier("sex")
+    }
+
+    /// Opens the share sheet with the two files of the export (D056). The row is laid out as the sex row is.
+    private var exportRow: some View {
+        let day = model.today
+        let items = ExportFile.allCases.map { ExportItem(file: $0, ledger: model.ledger, day: day) }
+        return ShareLink(items: items, preview: { SharePreview($0.name) }) {
+            HStack(spacing: 6) {
+                Text("Export")
+                Spacer(minLength: 8)
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(.footnote, design: .rounded, weight: .bold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Palette.ink)
+            .frame(maxWidth: .infinity)
+            .settingsRow()
+            .contentShape(.rect)
+        }
+        .accessibilityIdentifier("export")
     }
 
     /// The factor of the chosen level tells what the level means; the segments hold only the names.
@@ -377,6 +405,30 @@ private func infoValue(_ key: String) -> String {
         fatalError("Info.plist key \(key): expected a string, saw \(String(describing: value))")
     }
     return text
+}
+
+/// One file of the export. The share sheet asks for it once a target is chosen, so the meals are encoded then and
+/// not each time settings are drawn.
+struct ExportItem: Transferable {
+    let file: ExportFile
+    let ledger: Ledger
+    let day: LocalDay
+
+    var name: String { file.name(on: day) }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .json) { try $0.written() }
+            .exportingCondition { $0.file == .meals }
+        FileRepresentation(exportedContentType: .commaSeparatedText) { try $0.written() }
+            .exportingCondition { $0.file == .dayTotals }
+    }
+
+    /// The file under its name in the temporary folder. The system copies it from there.
+    func written() throws -> SentTransferredFile {
+        let url = URL.temporaryDirectory.appending(path: name)
+        try file.data(of: ledger).write(to: url, options: .atomic)
+        return SentTransferredFile(url)
+    }
 }
 
 /// Rows of settings on one card.

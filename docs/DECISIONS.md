@@ -776,3 +776,13 @@ Decision: Each model is sent the prompt it was measured with, P3 to Claude Sonne
 Rationale: With P3 Kimi K3.1 Pro's estimates came from a request that no run measured. With P2 it already over-estimates by 40.8 kcal on average (D032), and P3 raised Claude Sonnet 5.5's mean relative bias on the sample from +15.7% to +30.6% (D053).
 
 Alternatives: Sending Kimi K3.1 Pro P3 unmeasured, as D054 did, or measuring it with P3 first, which needs paid calls.
+
+## D056: Settings export the meals and a CSV of the daily totals
+
+Date: 2026-12-18
+
+Decision: A last group of settings, under the caption History, holds one row, Export, which opens the share sheet with two files named with the day of the export. plate-tally-meals-YYYY-MM-DD.json holds the bytes of meals.json, which the app's loader reads back as the same ledger. plate-tally-days-YYYY-MM-DD.csv has one row per day that has a meal, oldest first, with its date, its number of meals and its intake as the history gives them (R28), the intake as the shortest decimal that reads back as the same Double; no column holds text. The expenditure is left out, because the app keeps none per day: it computes it from the current profile, so a past day would get today's figure. The files are written when a target of the share sheet asks for them. One interface string is added in both languages: Export (导出); History (历史记录) is reused as the caption.
+
+Rationale: The meals were only in Application Support/PlateTally/meals.json, so deleting the app deleted them, and nothing took them elsewhere. The owner chose an export in settings on 2026-12-18.
+
+Alternatives: An export to the system's health store. One zip of both files. A CSV with a row per item.

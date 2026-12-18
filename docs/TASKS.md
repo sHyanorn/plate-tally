@@ -77,7 +77,6 @@ Not commitments.
 - Chinese food composition data. Check the licence first.
 - A reference object in the photo for scale.
 - Compare the model's list with weighed meals.
-- Export of daily totals.
 - A food table from USDA FoodData Central (Foundation Foods and SR Legacy, public domain) with name matching that returns no weak match, as postponed in D011. Checked on 2026-11-23 in the downloads of 2026-10-29 and 2018-04: SR Legacy has kcal in nutrient id 1008 for all 7,793 foods. Foundation Foods has it in id 2048 (Atwater specific factors) for 313 of 498 foods, in id 2047 (Atwater general factors) for 399, and in id 1008 for 135, of which 31 have only that one; 68 have none. Take 2048, else 2047, else 1008.
 
 ## M5 On-device model
@@ -133,3 +132,7 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 - [x] M9.4 Run of cells B, C and A; records into eval/raw.
 - [x] M9.5 Score and publish; record the outcome in DECISIONS.
 - [x] M9.6 If a variant is adopted: its prompt or dc in the app, with its own decision.
+
+## M10 Export
+
+- [x] M10.1 Export in settings: meals.json and a CSV of the daily totals through the share sheet (R30, D056).

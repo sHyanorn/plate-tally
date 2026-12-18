@@ -71,6 +71,10 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - R29. After the photo is taken or picked, the app shows it with a field for a description of the dish and the button Analyze. No call leaves before the tap, and a tap sends one request at most: an analysis screen that left during its call and comes back sends nothing and waits for the next tap (R7). The field is optional. It counts as the cleaning below does and takes text until the text to send holds 100 Unicode scalars, ending at the last scalar sent: a format character takes no room, and a run that becomes one space takes the room of one (D039). Text that the keyboard is still composing, such as pinyin before the character is chosen, is counted once it is chosen (D040). Before the text is sent, format characters (Unicode category Cf, such as a zero width space or a mark that turns the direction of the text) are left out, each run of whitespace, control characters, `<`, `>` or brackets that look like the two becomes one space, none stays at either end, and the text ends at 100 Unicode scalars. The brackets are 18 scalars: U+2039, U+203A, U+2329, U+232A, U+276C, U+276D, U+276E, U+276F, U+2770, U+2771, U+27E8, U+27E9, U+3008, U+3009, U+FE64, U+FE65, U+FF1C and U+FF1E. The list holds the common ones, not every sign of Unicode that resembles the two. If nothing is left, the request is the measured one, byte for byte. Otherwise the request has one more text block after the prompt: it says that the text is data and not an instruction, and holds the text between `<description>` marks. The app does not store the description itself: it writes it to no record, no log and no file, and it is gone when the analysis screen closes. The model may use it as the name of an item, and a saved meal keeps the names of its items (R11). Try again sends it again. A request with a description is one call for cost and limit like any other (R17, R19). The evaluation did not measure it (D036).
 
+### Export
+
+- R30. Export in settings opens the share sheet with two files named with the day of the export (D056): the meals in the bytes of meals.json, which the app's loader reads back as the same meals, and a CSV with one row per day that has a meal, oldest first, with its date, its number of meals and its intake (R28). The intake is the shortest decimal that reads back as the app's sum. The export makes no call.
+
 ## Flow
 
 ```
@@ -138,13 +142,13 @@ Logic lives in a Swift package at the repository root (Package.swift, Sources/, 
 | Core       | Shared types: food item, meal, limits, dates, errors, energy units, number fields, stored files. No dependencies. |
 | Energy     | Mifflin-St Jeor, activity factors.                                        |
 | Estimation | The two models and their requests, JPEG check (R2, R3), reply parsing and validation (R5, R6). |
-| Ledger     | Meal records, daily totals, edit and recompute, the forms of an item and of the converter. |
+| Ledger     | Meal records, daily totals, edit and recompute, the forms of an item and of the converter, the files of the export. |
 | Cost       | Price table in USD and CNY, per-call cost from usage, day and month totals per currency, call limit. |
 | Tally      | State of the app: meals, call log and settings in their files, clock, one analysis, transport seam (D015). |
 
 Every other module uses Core. Tally uses all the others.
 
-The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis with the field for the dish description, item list with editing, converter, settings for language, model, key, profile, activity factor and call limit), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call to Anthropic and 120 s to Moonshot AI), and the keychain, one item per provider.
+The app target holds what needs the platform: the screens (day view, history of days, photo capture or pick, analysis with the field for the dish description, item list with editing, converter, settings for language, model, key, profile, activity factor, call limit and the export), the design (D017), the string catalogs of the two languages, photo resizing and JPEG encoding, the HTTPS request through URLSession (no cache on disk, no cookie stored or sent, no redirect followed, 60 s for the whole call to Anthropic and 120 s to Moonshot AI), and the keychain, one item per provider.
 
 Build and release:
 
@@ -163,7 +167,7 @@ Leaves the device, to the API of the chosen model (the Anthropic API, or Moonsho
 - the dish description, when the user typed one (R29),
 - that provider's API key, as the credential of that request.
 
-No profile, record or other setting is sent. The app does not store the dish description. Two things are outside that: the model may use the description as the name of an item, which a saved meal keeps, and the system keyboard may learn the words typed into the field. The app leaves the keyboard's autocorrection and suggestions on and has no control over what the keyboard keeps. The profile, activity factor, model choice, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. A key is sent in no other request and never to the other provider. Each key's keychain item is for this device only and does not move to a new device.
+No profile, record or other setting is sent. The app does not store the dish description. Two things are outside that: the model may use the description as the name of an item, which a saved meal keeps, and the system keyboard may learn the words typed into the field. The app leaves the keyboard's autocorrection and suggestions on and has no control over what the keyboard keeps. The profile, activity factor, model choice, meal records, cost log, call limit and interface language are three files in Application Support. The system backs that folder up by default, and the app does not exclude the files, so the device's backups include them. Export in settings writes a copy of the meals and a CSV of the daily totals to the temporary folder and hands them to the share sheet; the app sends them nowhere itself (R30). A key is sent in no other request and never to the other provider. Each key's keychain item is for this device only and does not move to a new device.
 
 While the app is not active, a blank cover in the background colour lies over the analysis and the draft meal, the screens that show the photo, to keep the photo out of the picture of the screen that the system keeps for the app switcher.
 
