@@ -8,7 +8,7 @@ from pathlib import Path
 
 import anthropic
 
-from plate_eval import config, kimi, large, local, phone, runner, sampler, scorer
+from plate_eval import a7, config, kimi, large, local, phone, runner, sampler, scorer
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -52,15 +52,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_large = commands.add_parser(
         "run-large", help="call Claude Sonnet 5.5 for amendment 6 (key in ANTHROPIC_API_KEY)"
     )
-    run_large.add_argument("--trial", action="store_true", help="the trial outside L300")
-    run_large.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
-    run_large.add_argument("--ack-halt", action="store_true", help="delete HALTED.txt and continue")
-    run_large.add_argument(
-        "--prices-read-utc", help="when the price page was read, e.g. 2026-12-18T01:02:03Z"
+    run_a7 = commands.add_parser(
+        "run-a7",
+        help="call Claude Sonnet 5.5, then Claude Opus 5.5, for amendment 7 "
+        "(key in ANTHROPIC_API_KEY)",
     )
-    run_large.add_argument(
-        "--prices", help="input,output USD per million tokens that the page showed, e.g. 2,10"
+    run_a7.add_argument(
+        "--stage",
+        choices=list(a7.STAGES),
+        help="prompt: P4 with Claude Sonnet 5.5; model: Claude Opus 5.5 with X",
     )
+    for hosted in (run_large, run_a7):
+        hosted.add_argument("--trial", action="store_true", help="the trial outside L300")
+        hosted.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
+        hosted.add_argument(
+            "--ack-halt", action="store_true", help="delete HALTED.txt and continue"
+        )
+        hosted.add_argument(
+            "--prices-read-utc", help="when the price page was read, e.g. 2026-12-18T01:02:03Z"
+        )
+        hosted.add_argument(
+            "--prices", help="input,output USD per million tokens that the page showed, e.g. 2,10"
+        )
     commands.add_parser("score", help="score the raw records")
     args = parser.parse_args(argv)
 
@@ -101,12 +114,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return kimi.run_kimi(
             client, key, trial=args.trial, ack_halt=args.ack_halt, stop_file=args.stop_if_exists
         )
-    if args.command == "run-large":
+    if args.command in ("run-large", "run-a7"):
+        amendment_7 = args.command == "run-a7"
         if args.dry_run:
-            print(large.dry_run_report())
+            print(a7.dry_run_report() if amendment_7 else large.dry_run_report())
             return 0
         if args.prices_read_utc is None or args.prices is None:
-            parser.error("run-large needs --prices-read-utc and --prices")
+            parser.error(f"{args.command} needs --prices-read-utc and --prices")
+        if amendment_7 and args.stage is None:
+            parser.error("run-a7 needs --stage")
         key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
         if not key:
             print("refusing to start: expected the key in ANTHROPIC_API_KEY, it is not set")
@@ -114,8 +130,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
             print("refusing to start: ANTHROPIC_CUSTOM_HEADERS is set, the SDK would send it")
             return config.EXIT_REFUSED
+        model, amendment = (
+            (a7.STAGES[args.stage], "amendment 7") if amendment_7 else (large.MODEL, "amendment 6")
+        )
         try:
-            read = large.checked_prices(args.prices_read_utc, args.prices, datetime.now(UTC))
+            read = large.checked_prices(
+                args.prices_read_utc, args.prices, datetime.now(UTC), model, amendment
+            )
         except runner.Refused as e:
             print(f"refusing to start: {e}")
             return config.EXIT_REFUSED
@@ -124,6 +145,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         client = anthropic.Anthropic(
             api_key=key, base_url=config.LARGE_BASE_URL, max_retries=0, timeout=config.TIMEOUT_S
         )
+        if amendment_7:
+            return a7.run_a7(
+                client,
+                key,
+                stage=args.stage,
+                prices_read_utc=read,
+                trial=args.trial,
+                ack_halt=args.ack_halt,
+            )
         return large.run_large(
             client, key, prices_read_utc=read, trial=args.trial, ack_halt=args.ack_halt
         )

@@ -147,7 +147,7 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 Question: whether prompt P4 cuts Claude Sonnet 5.5's over-estimate on the sample and keeps P3's gain on L300, and whether Claude Opus 5.5, sent the prompt that question leaves to the app, estimates L300 better without doing worse on the sample, at a price per meal the app can make its default (amendment 7, D059).
 
 - [x] M12.1 Amendment 7 and D059, with P4, registered before any call.
-- [ ] M12.2 Evaluation code: run-a7 with both requests, rule 16, the trial checks and the early ends, and the scoring of both decisions.
+- [x] M12.2 Evaluation code: run-a7 with both requests, rule 16, the trial checks and the early ends, and the scoring of both decisions.
 - [ ] M12.3 Stage 1: trial of 11 calls of P4, then cells D and E; records into eval/trial and eval/raw.
 - [ ] M12.4 Stage 2: trial of 11 calls of Claude Opus 5.5, then cells F and G.
 - [ ] M12.5 Score and publish; record the outcomes in DECISIONS.
