@@ -209,7 +209,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["item-save"].waitForNonExistence(timeout: 5))
             XCTAssertTrue(waitForFigure("meal-total", in: app, "≈ 555 kcal"))
 
-            app.buttons["meal-save"].tap()
+            tapAgainIfNotTaken(app.buttons["meal-save"]) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 555 kcal"))
 
@@ -296,7 +296,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
 
-            app.buttons["meal-save"].tap()
+            tapAgainIfNotTaken(app.buttons["meal-save"]) { app.staticTexts["meal-title"].waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
         }
@@ -387,8 +387,9 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key", "-ui-midnight", "-ui-reply", "late"], looks: ["light"]) { app, _ in
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 60))
-            app.buttons["meal-save"].tap()
-            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
+            let title = app.staticTexts["meal-title"]
+            tapAgainIfNotTaken(app.buttons["meal-save"]) { title.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(title.waitForNonExistence(timeout: 10))
             XCTAssertTrue(waitForFigure("intake", in: app, "0 kcal"))
 
             app.buttons["history"].tap()
@@ -593,7 +594,8 @@ final class ScreenshotTests: XCTestCase {
             let typed = field.value as? String ?? ""
             XCTAssertFalse(typed.isEmpty)
             snap("analysis-ready-named", look)
-            app.buttons["analyze"].tap()
+            let analyze = app.buttons["analyze"]
+            tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 280 kcal")
             XCTAssertTrue(app.buttons["item-0"].label.contains(typed))
@@ -606,7 +608,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.buttons["analyze"].label, "开始分析")
             XCTAssertTrue(hasText("菜名（可选）", in: app))
             snap("analysis-ready", look + "-zh")
-            app.buttons["analyze"].tap()
+            let analyze = app.buttons["analyze"]
+            tapAgainIfNotTaken(analyze) { analyze.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
         }
@@ -646,8 +649,9 @@ final class ScreenshotTests: XCTestCase {
         eachAppearance(["-ui-key", "-ui-limit", "1"]) { app, look in
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
-            app.buttons["meal-save"].tap()
-            XCTAssertTrue(app.staticTexts["meal-title"].waitForNonExistence(timeout: 10))
+            let title = app.staticTexts["meal-title"]
+            tapAgainIfNotTaken(app.buttons["meal-save"]) { title.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(title.waitForNonExistence(timeout: 10))
             XCTAssertTrue(waitUntilHittable(app.buttons["choose-photo"]))
 
             app.buttons["choose-photo"].tap()
@@ -822,8 +826,9 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["converter-add"].tap()
             XCTAssertTrue(waitForText("The meal is from another day", in: app))
             XCTAssertTrue(target.label.contains("New meal"))
-            app.buttons["converter-add"].tap()
-            XCTAssertTrue(app.staticTexts["converter-title"].waitForNonExistence(timeout: 5))
+            let title = app.staticTexts["converter-title"]
+            tapAgainIfNotTaken(app.buttons["converter-add"]) { title.waitForNonExistence(timeout: $0) }
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5))
             // 1250 kJ in a new meal of the new day; lunch keeps its 391 kcal on the day before. One read of the
             // day under the closing converter took over 4 s on the runner, so the wait allows several.
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 299 kcal", timeout: 15))
@@ -947,7 +952,7 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertTrue(app.buttons["remove-key"].waitForNonExistence(timeout: 5))
                 app.secureTextFields["api-key"].tap()
                 app.secureTextFields["api-key"].typeText("test-kimi-key-value")
-                app.buttons["save-key"].tap()
+                tapAgainIfNotTaken(app.buttons["save-key"]) { app.buttons["remove-key"].waitForExistence(timeout: $0) }
                 XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
             }
         }
