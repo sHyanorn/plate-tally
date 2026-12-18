@@ -137,3 +137,7 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 
 - [x] M10.1 Export in settings: meals.json and a CSV of the daily totals through the share sheet (R30, D056).
 - [x] M10.2 Restore from file in settings: an exported meals file replaces the meals after a confirmation (R31, D057).
+
+## M11 Manual entry
+
+- [x] M11.1 Items typed by hand may leave out the name, and per serving the grams; the converter starts on a new meal (R10, R27, D058).

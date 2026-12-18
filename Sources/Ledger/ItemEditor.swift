@@ -1,7 +1,8 @@
 import Core
 
 /// The form behind one item (R10): the three texts as the user typed them. It says which item they make
-/// and why they do not, so a screen has no rule of its own.
+/// and why they do not, so a screen has no rule of its own. The energy is needed; a blank name or blank grams
+/// leave them out (D058).
 public struct ItemEditor: Equatable, Sendable {
     public var name: String
     public var gramsText: String
@@ -20,7 +21,7 @@ public struct ItemEditor: Equatable, Sendable {
 
     public init(editing item: FoodItem) {
         name = item.name
-        gramsText = plainNumber(item.grams)
+        gramsText = item.grams.map(plainNumber) ?? ""
         original = item
     }
 
@@ -50,13 +51,13 @@ public struct ItemEditor: Equatable, Sendable {
         Result { () throws(Problem) in try build() }
     }
 
-    /// What to tell the user now. Nil when the item is valid, and nil while a field is still blank,
+    /// What to tell the user now. Nil when the item is valid, and nil while the energy is still blank,
     /// because a form that was just opened needs no complaint.
     public var problem: Problem? {
         guard case .failure(let problem) = item() else { return nil }
         // An energy field that was never typed in is blank for a new item and follows the grams otherwise.
         let energyBlank = typedEnergy.map { isBlank($0.text) } ?? (original == nil)
-        return isBlank(name) || isBlank(gramsText) || energyBlank ? nil : problem
+        return energyBlank ? nil : problem
     }
 
     /// The meal with this item put in place of the one at the index, or added when the index is nil.
@@ -82,26 +83,39 @@ public struct ItemEditor: Equatable, Sendable {
     }
 
     private func build() throws(Problem) -> FoodItem {
-        let length = Limits.nameLength(of: name)
-        guard Limits.nameLength.contains(length) else { throw Problem(LedgerError.name(length: length)) }
-        let grams = try number(gramsText, field: "Grams")
+        let name = try itemName(name)
+        let grams = try isBlank(gramsText) ? nil : number(gramsText, field: "Grams")
         if let typedEnergy {
             let kcal: Double
             do throws(NumberError) { kcal = try typedEnergy.kcal(field: "Energy") } catch { throw Problem(error) }
             guard Limits.kcal.contains(kcal) else { throw Problem(LedgerError.kcal(kcal)) }
-            guard Limits.grams.contains(grams) else { throw Problem(LedgerError.grams(grams)) }
+            try requireGrams(grams)
             return FoodItem(name: name, grams: grams, kcal: kcal)
         }
         // A new item has nothing to follow, so its energy must be typed.
         guard let original else { throw Problem(NumberError(field: "Energy", text: "")) }
-        do throws(LedgerError) {
-            var followed = try original.settingGrams(to: grams)
-            followed.name = name
-            return followed
-        } catch {
-            throw Problem(error)
+        var followed = original
+        if let grams {
+            do throws(LedgerError) { followed = try original.settingGrams(to: grams) } catch { throw Problem(error) }
+        } else {
+            followed.grams = nil
         }
+        followed.name = name
+        return followed
     }
+}
+
+/// The name of a form as the item stores it: "" when blank, else as typed within the bounds of R5 (D058).
+func itemName(_ text: String) throws(Problem) -> String {
+    let length = Limits.nameLength(of: text)
+    if length == 0 { return "" }
+    guard Limits.nameLength.contains(length) else { throw Problem(LedgerError.name(length: length)) }
+    return text
+}
+
+/// Grams of a form within the bounds of R5, or none.
+func requireGrams(_ grams: Double?) throws(Problem) {
+    if let grams, !Limits.grams.contains(grams) { throw Problem(LedgerError.grams(grams)) }
 }
 
 /// A number from a field of a form, its refusal as a problem the form shows.

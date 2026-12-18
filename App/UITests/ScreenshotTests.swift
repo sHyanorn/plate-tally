@@ -746,6 +746,9 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["day-title"].waitForExistence(timeout: 10))
             app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
+            // The seed has meals today, yet the form starts on a new meal (D058).
+            let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
+            XCTAssertTrue(target.label.contains("New meal"))
 
             // Per serving, 1250 kJ are 1250 / 4.18 = 299.04 kcal.
             fill(app.textFields["converter-name"], "Muesli bar")
@@ -763,15 +766,15 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "363.6")
             XCTAssertEqual(app.staticTexts["converter-result"].label, "= 127 kcal")
             // The target menu is under the bar now, so the button names the meal.
-            XCTAssertTrue(app.buttons["converter-add"].label.hasPrefix("Add to Latest meal 12:05"))
+            XCTAssertTrue(app.buttons["converter-add"].label.hasPrefix("Add to New meal"))
             snap("converter-100g", look)
 
-            // The latest meal of the seed is lunch at 12:05: 656 + 127.27 kcal. Today lies under the converter, so
-            // its title is there at once; only the converter's closing shows that the tap was taken.
+            // The item starts a third meal of the day: 656 + 127.27 kcal. Today lies under the converter, so its
+            // title is there at once; only the converter's closing shows that the tap was taken.
             let title = app.staticTexts["converter-title"]
             tapAgainIfNotTaken(app.buttons["converter-add"]) { title.waitForNonExistence(timeout: $0) }
             XCTAssertTrue(waitForFigure("intake", in: app, "≈ 783 kcal"))
-            XCTAssertEqual(app.buttons.matching(identifier: "meal-row").count, 2)
+            XCTAssertEqual(app.buttons.matching(identifier: "meal-row").count, 3)
         }
         // A day without meals offers a new meal only, and the item starts it.
         eachAppearance(["-ui-language", "zh"], looks: ["light"]) { app, look in
@@ -794,8 +797,9 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// The converter opened before midnight offers the latest meal of that day. A tap after midnight is refused
-    /// with the reason, the target becomes a new meal of the new day, and the next tap adds the item there (R27).
+    /// The converter opened before midnight offers the latest meal of that day, one pick away. A tap after midnight
+    /// is refused with the reason, the target becomes a new meal of the new day, and the next tap adds the item
+    /// there (R27).
     func testTheConverterRefusesAMealOfTheDayBefore() {
         eachAppearance(["-ui-seed", "-ui-midnight"], looks: ["light"]) { app, _ in
             // The clock of the app starts 30 s before midnight when the app starts, which is before this line.
@@ -803,11 +807,15 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.buttons["log-by-hand"].waitForExistence(timeout: 10))
             app.buttons["log-by-hand"].tap()
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
+            let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
+            target.tap()
+            let latest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Latest meal'")).firstMatch
+            XCTAssertTrue(latest.waitForExistence(timeout: 5))
+            latest.tap()
+            XCTAssertTrue(target.label.contains("12:05"))
             fill(app.textFields["converter-name"], "Muesli bar")
             fill(app.textFields["converter-grams"], "35")
             fill(app.textFields["converter-kj"], "1250")
-            let target = app.descendants(matching: .any).matching(identifier: "converter-target").firstMatch
-            XCTAssertTrue(target.label.contains("12:05"))
 
             _ = XCTWaiter().wait(
                 for: [XCTestExpectation(description: "midnight")], timeout: max(midnight.timeIntervalSinceNow, 0) + 1)
@@ -830,6 +838,8 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["converter-title"].waitForExistence(timeout: 5))
             fill(app.textFields["converter-kj"], "1250")
             XCTAssertEqual(app.textFields["converter-kcal"].value as? String, "299")
+            // Per serving the energy alone makes an item: the name and the grams are optional (D058).
+            XCTAssertTrue(app.buttons["converter-add"].isEnabled)
 
             app.textFields["converter-kcal"].tap()
             app.textFields["converter-name"].tap()

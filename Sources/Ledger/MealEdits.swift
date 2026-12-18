@@ -19,10 +19,11 @@ extension Meal {
         return copy
     }
 
-    /// The bounds of R5 for one item. An added item and an item read from a file both meet them.
+    /// The bounds of R5 for one item. An added item and an item read from a file both meet them. An item typed by
+    /// hand may have no name, stored as "", and no grams (D058).
     static func requireInBounds(_ item: FoodItem) throws(LedgerError) {
-        try requireName(item.name)
-        guard Limits.grams.contains(item.grams) else { throw .grams(item.grams) }
+        if !item.name.isEmpty { try requireName(item.name) }
+        if let grams = item.grams, !Limits.grams.contains(grams) { throw .grams(grams) }
         guard Limits.kcal.contains(item.kcal) else { throw .kcal(item.kcal) }
     }
 
@@ -58,17 +59,19 @@ func keepingTheBound(_ kcal: Double) -> Double {
 }
 
 extension FoodItem {
-    /// Grams equal to the current ones change nothing, because the scaling can move the kcal by one ulp.
+    /// Grams equal to the current ones change nothing, because the scaling can move the kcal by one ulp. An item
+    /// without grams has no energy per gram to scale, so its kcal stay (D058).
     func settingGrams(to grams: Double) throws(LedgerError) -> FoodItem {
         guard Limits.grams.contains(grams) else { throw .grams(grams) }
         if grams == self.grams { return self }
-        // Multiply first, then divide: when the product is exact, one rounding is all the result
-        // has, and whole numbers stay whole (195 kcal at 150 g set to 300 g is 390).
-        let scaled = kcal * grams / self.grams
-        let kept = keepingTheBound(scaled)
-        guard Limits.kcal.contains(kept) else { throw .scaledKcal(name: name, grams: grams, kcal: scaled) }
         var changed = self
         changed.grams = grams
+        guard let old = self.grams else { return changed }
+        // Multiply first, then divide: when the product is exact, one rounding is all the result
+        // has, and whole numbers stay whole (195 kcal at 150 g set to 300 g is 390).
+        let scaled = kcal * grams / old
+        let kept = keepingTheBound(scaled)
+        guard Limits.kcal.contains(kept) else { throw .scaledKcal(name: name, grams: grams, kcal: scaled) }
         changed.kcal = kept
         return changed
     }

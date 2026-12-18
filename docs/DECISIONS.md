@@ -272,6 +272,8 @@ Alternatives: 4.184 kJ per kcal. Storing kJ beside kcal. Rounding the stored kca
 
 Update 2026-11-24: "An item above 5,000 kcal (R5) is refused with the existing error in kcal." no longer holds for a result above the bound by at most 1e-9, which is 5,000 kcal, as in the scaling of an item (D019).
 
+Update 2026-12-18: "Per serving it takes the energy of a serving and its grams" and "The item joins the latest meal of today unless the user picks a new meal" no longer hold: per serving the grams are optional, and the item starts a new meal unless the user picks the latest meal of today (D058).
+
 ## D019: Billing by usage, the call in flight, scalars, the transport and the screens
 
 Date: 2026-11-24
@@ -618,6 +620,8 @@ The costs. A converter used across midnight takes one more tap.
 
 Alternatives: Add the item to the latest meal of the new day at once. Follow the clock in the menu while the converter is open, which changes the target under the user's finger.
 
+Update 2026-12-18: The converter opens on a new meal, and after a refusal its target moves to a new meal (D058).
+
 ## D044: A failed analysis at the limit offers no new call
 
 Date: 2026-12-16
@@ -729,6 +733,8 @@ The costs. A row is taller by the line of its grams. While grams are typed the b
 
 Alternatives: Keep the item form for grams and only rename its key. Turn off the time, the list and the item form of a stored meal while grams are held, as the review drew it. Write each valid key of a stored meal at once. Revert every held change of a stored meal at once. Stay on a stored meal after Save changes.
 
+Update 2026-12-18: A row of an item without grams has no grams field, and a row of an item without a name has no name line; the grams field of such a row reads as Grams (D058).
+
 ## D052: A signed run revokes the development certificates it made
 
 Date: 2026-12-16
@@ -796,3 +802,13 @@ Decision: The History group of settings gets a second row under Export, Restore 
 Rationale: The export of D056 could not be read back, so after a reinstall or on a new phone it restored nothing. The owner chose on 2026-12-18 a restore in settings that replaces the meals after a confirmation. A file without meals spans no days to name, and restoring it would only empty the log.
 
 Alternatives: Adding the file's meals to those on the phone. Opening an export from the share sheet or the Files app.
+
+## D058: Items typed by hand may leave out the name and the grams, and the converter starts on a new meal
+
+Date: 2026-12-18
+
+Decision: The converter and the item form take an item whose name or grams are blank: the name is stored as "" and the grams are left out of meals.json, while a typed name or typed grams keep the bounds of R5. Per 100 g the grams eaten stay required, because the kcal are the energy per 100 g times them; per serving the label gives the kcal. An item without a name shows no name in its row, its meal card or the question of a delete, which names the first item with a name or else the number of items; an item without grams has no grams field in its row, and grams typed in its form leave its kcal as they are, because it has no energy per gram to scale. The converter opens on New meal every time, with the latest meal of today one pick away in its menu. No interface string is added: a grams field without a name is read as Grams (重量（g）), and the English error for a bad name now expects "no name, or a name of 1 to 100 characters".
+
+Rationale: The owner asked on 2026-12-18 that name and weight be optional when an item is typed by hand and that it go into a new meal by default. Files written before this change read and write back byte for byte. A build before this change refuses a file that holds an item without a name or grams: its start stops and leaves the file as it is, and its restore refuses the file.
+
+Alternatives: A placeholder name such as Item. Remembering the last target of the converter.

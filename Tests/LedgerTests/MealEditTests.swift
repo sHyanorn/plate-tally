@@ -33,6 +33,12 @@ func meal(_ items: [FoodItem], id: Int = 1, at: String = "2026-11-23T12:30") thr
         #expect(try FoodItem(name: "x", grams: 25, kcal: 7).settingGrams(to: 100).kcal == 28)
     }
 
+    /// Without grams there is no energy per gram to scale, so the kcal stay (D058).
+    @Test func gramsGivenToAnItemWithoutGramsKeepItsKcal() throws {
+        let bar = FoodItem(name: "", grams: nil, kcal: 300)
+        #expect(try bar.settingGrams(to: 50) == FoodItem(name: "", grams: 50, kcal: 300))
+    }
+
     @Test func aKcalTypedFirstIsTheBaseOfTheNextScaling() throws {
         #expect(try FoodItem(name: "rice", grams: 100, kcal: 200).settingGrams(to: 150).kcal == 300)
     }
@@ -120,8 +126,8 @@ func meal(_ items: [FoodItem], id: Int = 1, at: String = "2026-11-23T12:30") thr
     }
 
     @Test(arguments: [
-        FoodItem(name: "", grams: 100, kcal: 100), FoodItem(name: "  ", grams: 100, kcal: 100),
-        FoodItem(name: "x", grams: 0.999, kcal: 100), FoodItem(name: "x", grams: 2000.001, kcal: 100),
+        FoodItem(name: "  ", grams: 100, kcal: 100), FoodItem(name: "x", grams: 0.999, kcal: 100),
+        FoodItem(name: "x", grams: 2000.001, kcal: 100),
         FoodItem(name: "x", grams: 100, kcal: -0.001), FoodItem(name: "x", grams: 100, kcal: 5000.001),
         FoodItem(name: "x", grams: .nan, kcal: 100), FoodItem(name: "x", grams: 100, kcal: .nan),
     ])
@@ -131,6 +137,7 @@ func meal(_ items: [FoodItem], id: Int = 1, at: String = "2026-11-23T12:30") thr
 
     @Test(arguments: [
         FoodItem(name: "x", grams: 1, kcal: 0), FoodItem(name: "x", grams: 2000, kcal: 5000),
+        FoodItem(name: "", grams: nil, kcal: 100),
     ])
     func anAddedItemAtTheBoundsIsAccepted(item: FoodItem) throws {
         #expect(try meal([]).adding(item).items == [item])

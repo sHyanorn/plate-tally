@@ -258,7 +258,8 @@ func dayName(_ day: LocalDay, today: LocalDay, model: AppModel, locale: Locale, 
 /// The meal a delete removes, so that two meals of a day are told apart: its day as the history names it and its
 /// time as its card gives it, its first item and its number of items, and its energy, "Today 12:05 PM · Rice,
 /// 3 items total · ≈ 391 kcal" (D050). A meal of one item gives its name alone, and a meal without items, from a
-/// file older than D035, its time and energy.
+/// file older than D035, its time and energy. The first item with a name stands for the meal; without one, the meal
+/// gives its number of items as its card does (D058).
 @MainActor
 func mealSummary(_ meal: Meal, model: AppModel, locale: Locale) -> Text {
     let time = model.instant(of: meal.at)
@@ -267,7 +268,10 @@ func mealSummary(_ meal: Meal, model: AppModel, locale: Locale) -> Text {
         dayName(meal.at.day, today: model.today, model: model, locale: locale, short: true)
         + Text(verbatim: " \(time)")
     let energy = kcalText(meal.totalKcal)
-    guard let first = meal.items.first else { return when + Text(verbatim: " · \(energy)") }
+    guard let first = meal.items.first(where: { !$0.name.isEmpty }) else {
+        if meal.items.count < 2 { return when + Text(verbatim: " · \(energy)") }
+        return Text("\(when) · \(meal.items.count) items") + Text(verbatim: " · \(energy)")
+    }
     if meal.items.count == 1 { return when + Text(verbatim: " · \(first.name) · \(energy)") }
     return Text("\(when) · \(first.name), \(meal.items.count) items total · \(energy)")
 }
@@ -415,7 +419,9 @@ private struct MealCard: View {
 
     var body: some View {
         let header = Text("\(time) · \(meal.items.count) items").textRole(.name)
-        let names = Text(meal.items.map(\.name).joined(separator: ", "))
+        // An item without a name adds none (D058).
+        let named = meal.items.map(\.name).filter { !$0.isEmpty }
+        let names = Text(named.joined(separator: ", "))
             .textRole(.body)
             .foregroundStyle(Palette.ink2)
         Group {
@@ -427,7 +433,7 @@ private struct MealCard: View {
                         Text(verbatim: "kcal").textRole(.caption).foregroundStyle(Palette.ink2)
                             .accessibilityHidden(true)
                     }
-                    names
+                    if !named.isEmpty { names }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -435,7 +441,7 @@ private struct MealCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         // The time and the count take their room first; the names wrap below them.
                         header.fixedSize()
-                        names.lineLimit(2)
+                        if !named.isEmpty { names.lineLimit(2) }
                     }
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 4) {

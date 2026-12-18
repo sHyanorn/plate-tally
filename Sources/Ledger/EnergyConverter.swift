@@ -2,7 +2,8 @@ import Core
 
 /// The form of the energy converter: the energy on a label, per serving or per 100 g, in kJ or kcal, made
 /// into one item. The two energy fields follow each other, so the user types into either. The rules are
-/// those of ItemEditor: the bounds of R5, the same errors, and no complaint while a field is blank.
+/// those of ItemEditor: the bounds of R5, the same errors, and no complaint while a needed field is blank. The
+/// name is optional, and so are the grams per serving; per 100 g the grams eaten give the kcal (D058).
 public struct EnergyConverter: Equatable, Sendable {
     public enum Basis: Sendable, CaseIterable {
         case serving
@@ -58,18 +59,21 @@ public struct EnergyConverter: Equatable, Sendable {
         Result { () throws(Problem) in try build() }
     }
 
-    /// What to tell the user now: nil when the item is valid or a field is still blank.
+    /// What to tell the user now: nil when the item is valid or a needed field is still blank.
     public var problem: Problem? {
         guard case .failure(let problem) = item() else { return nil }
         let energyBlank = typed[basis].map { isBlank($0.text) } ?? true
-        return isBlank(name) || isBlank(gramsText) || energyBlank ? nil : problem
+        return energyBlank || (basis == .per100g && isBlank(gramsText)) ? nil : problem
     }
 
     private func build() throws(Problem) -> FoodItem {
-        let length = Limits.nameLength(of: name)
-        guard Limits.nameLength.contains(length) else { throw Problem(LedgerError.name(length: length)) }
-        let grams = try number(gramsText, field: basis == .serving ? "Grams" : "Grams eaten")
-        guard Limits.grams.contains(grams) else { throw Problem(LedgerError.grams(grams)) }
+        let name = try itemName(name)
+        let grams: Double?
+        switch basis {
+        case .serving: grams = try isBlank(gramsText) ? nil : number(gramsText, field: "Grams")
+        case .per100g: grams = try number(gramsText, field: "Grams eaten")
+        }
+        try requireGrams(grams)
         let entry = typed[basis] ?? TypedEnergy(unit: .kcal, text: "")
         let typedKcal: Double
         do throws(NumberError) {
@@ -78,7 +82,9 @@ public struct EnergyConverter: Equatable, Sendable {
             throw Problem(error)
         }
         // Multiply first, then divide, as the scaling of an item does, and keep its tolerance at the bound.
-        let kcal = keepingTheBound(basis == .serving ? typedKcal : typedKcal * grams / 100)
+        var kcal = typedKcal
+        if basis == .per100g, let grams { kcal = typedKcal * grams / 100 }
+        kcal = keepingTheBound(kcal)
         guard Limits.kcal.contains(kcal) else { throw Problem(LedgerError.kcal(kcal)) }
         return FoodItem(name: name, grams: grams, kcal: kcal)
     }

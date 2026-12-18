@@ -31,7 +31,7 @@ public enum LedgerError: PlateError, Equatable {
         switch self {
         case .itemIndex(_, let count): "an index of at least 0 and below \(count)"
         case .name:
-            "a name of \(Limits.nameLength.lowerBound) to \(Limits.nameLength.upperBound) characters "
+            "no name, or a name of \(Limits.nameLength.lowerBound) to \(Limits.nameLength.upperBound) characters "
                 + "after surrounding whitespace is removed"
         case .grams: Self.numberRule(Limits.grams)
         case .kcal, .scaledKcal: Self.numberRule(Limits.kcal)

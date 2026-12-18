@@ -107,11 +107,28 @@ private func editing(_ item: FoodItem = rice, grams: String? = nil, kcal: String
         #expect(editing(name: String(repeating: "a", count: 100)).problem == nil)
     }
 
-    @Test func aBlankFieldIsNoComplaintYetButTheItemIsNotThere() {
-        for editor in [editing(name: "  "), editing(grams: ""), editing(kcal: " ")] {
-            #expect(editor.problem == nil)
-            guard case .failure = editor.item() else { Issue.record("a blank field made an item"); continue }
-        }
+    @Test func aBlankEnergyIsNoComplaintYetButTheItemIsNotThere() {
+        let editor = editing(kcal: " ")
+        #expect(editor.problem == nil)
+        guard case .failure = editor.item() else { Issue.record("a blank energy made an item"); return }
+    }
+
+    /// A blank name is no name and blank grams are no grams; the energy stays as it was (D058).
+    @Test func aBlankNameOrBlankGramsAreLeftOut() {
+        #expect(editing(name: "  ").item() == .success(FoodItem(name: "", grams: 150, kcal: 195)))
+        #expect(editing(grams: " ").item() == .success(FoodItem(name: "rice", grams: nil, kcal: 195)))
+    }
+
+    @Test func anItemWithoutNameOrGramsOpensBlankAndTakesGramsWithoutScaling() {
+        let bar = FoodItem(name: "", grams: nil, kcal: 300)
+        let editor = editing(bar)
+        #expect(editor.name == "" && editor.gramsText == "" && editor.energyText == "300")
+        #expect(editor.item() == .success(bar))
+        #expect(editing(bar, grams: "50").item() == .success(FoodItem(name: "", grams: 50, kcal: 300)))
+    }
+
+    @Test func badGramsAreNamedWhileTheNameIsBlank() {
+        #expect(editing(grams: "0", name: "").problem?.what == "the grams are out of range")
     }
 }
 
@@ -120,8 +137,8 @@ private func editing(_ item: FoodItem = rice, grams: String? = nil, kcal: String
         #expect(editing(name: "  rice \n").item() == .success(FoodItem(name: "  rice \n", grams: 150, kcal: 195)))
     }
 
-    @Test(arguments: [("", 0), ("   \n", 0), (String(repeating: "x", count: 101), 101), (" " + String(repeating: "x", count: 101), 101)])
-    func refusesANameOutsideOneToHundredCharacters(name: String, length: Int) {
+    @Test(arguments: [(String(repeating: "x", count: 101), 101), (" " + String(repeating: "x", count: 101), 101)])
+    func refusesANameAboveOneHundredCharacters(name: String, length: Int) {
         guard case .failure(let problem) = editing(name: name).item() else { Issue.record("a bad name made an item"); return }
         #expect(problem == Problem(LedgerError.name(length: length)))
     }
@@ -155,7 +172,7 @@ private func editing(_ item: FoodItem = rice, grams: String? = nil, kcal: String
         guard case .failure = editor.item() else { Issue.record("an empty form made an item"); return }
     }
 
-    @Test func aNewItemNeedsNameGramsAndEnergy() {
+    @Test func aNewItemNeedsItsEnergyAndTakesNameAndGramsWhenTyped() {
         var editor = ItemEditor()
         editor.name = "salad"
         editor.gramsText = "80"
@@ -163,6 +180,12 @@ private func editing(_ item: FoodItem = rice, grams: String? = nil, kcal: String
         #expect(editor.problem == nil)
         editor.typeEnergy("30")
         #expect(editor.item() == .success(FoodItem(name: "salad", grams: 80, kcal: 30)))
+    }
+
+    @Test func aNewItemOfItsEnergyAloneHasNoNameAndNoGrams() {
+        var editor = ItemEditor()
+        editor.typeEnergy("30")
+        #expect(editor.item() == .success(FoodItem(name: "", grams: nil, kcal: 30)))
     }
 
     @Test func aNewItemWithBadNumbersGetsTheSameRefusals() {

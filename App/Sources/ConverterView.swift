@@ -4,7 +4,8 @@ import SwiftUI
 import Tally
 
 /// The energy converter (R27): the energy of a label in kJ or kcal, per serving or per 100 g, made into one
-/// item of the latest meal of today or of a new meal. The arithmetic and the rules are EnergyConverter's.
+/// item of a new meal, or of the latest meal of today when the user picks it (D058). The arithmetic and the rules
+/// are EnergyConverter's.
 /// A conversion is exact, so its results carry "="; the item it makes is an estimate in every list (R9).
 struct ConverterView: View {
     let model: AppModel
@@ -18,15 +19,10 @@ struct ConverterView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var form = EnergyConverter()
-    /// The meal the item joins, or nil for a new meal.
+    /// The meal the item joins, or nil for a new meal, which the form starts with (D058).
     @State private var targetID: UUID?
     @State private var problem: Problem?
     @FocusState private var focus: Field?
-
-    init(model: AppModel) {
-        self.model = model
-        _targetID = State(initialValue: model.latestMeal(on: model.today)?.id)
-    }
 
     var body: some View {
         ScrollView {
@@ -153,15 +149,15 @@ struct ConverterView: View {
         Binding(main: { form.text(in: unit) }, set: { form.type($0, in: unit) })
     }
 
-    /// The meal the item joins: the latest of today, shown with its time, or a new one. Without a meal today
+    /// The meal the item joins: a new one, or the latest of today, shown with its time. Without a meal today
     /// the menu has the new meal only. A row of its own, so the time, the part that varies, shows whole.
     private var targetMenu: some View {
         Menu {
             Picker(selection: $targetID) {
+                Text("New meal").tag(UUID?.none)
                 if let latest = model.latestMeal(on: model.today) {
                     Text("Latest meal \(time(of: latest))").tag(Optional(latest.id))
                 }
-                Text("New meal").tag(UUID?.none)
             } label: {
                 EmptyView()
             }
@@ -206,9 +202,9 @@ struct ConverterView: View {
             dismiss()
         } catch {
             problem = error
-            // A meal offered before midnight is of another day after it, and the model refuses it (D043). The
-            // target becomes that of the new day, which the user sees before the next tap.
-            targetID = model.latestMeal(on: model.today)?.id
+            // A meal picked before midnight is of another day after it, and the model refuses it (D043). The
+            // target becomes a new meal, which the user sees before the next tap.
+            targetID = nil
         }
     }
 }

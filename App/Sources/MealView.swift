@@ -275,30 +275,38 @@ struct MealForm: View {
     private var showsBar: Bool { hasChanges || gramsEdit != nil }
 
     /// One item: its name, then its grams as a field of their own and its energy. A tap anywhere but the grams
-    /// opens the item's form.
+    /// opens the item's form. An item typed without a name or grams shows neither; its grams are given in the form,
+    /// where the kcal do not follow them (D058).
     private func itemRow(_ index: Int) -> some View {
         let item = meal.items[index]
         let typing = gramsEdit?.index == index
-        let shown = typing ? gramsEdit?.text ?? "" : plainNumber(item.grams)
+        let spoken =
+            item.name.isEmpty
+            ? LocalizedStringResource("Grams", locale: locale)
+            : LocalizedStringResource("Edit weight for \(item.name)", locale: locale)
         return VStack(alignment: .leading, spacing: 4) {
             // The name and the energy are read with the row's button, and a tap on them reaches it.
-            Text(item.name).textRole(.name).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+            if !item.name.isEmpty {
+                Text(item.name).textRole(.name).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+            }
             HStack(spacing: 12) {
-                GramsField(
-                    text: shown, editing: typing,
-                    spoken: String(localized: LocalizedStringResource("Edit weight for \(item.name)", locale: locale)),
-                    id: "item-grams-\(index)",
-                    onBegin: { gramsEdit = GramsEdit(of: meal, at: index) },
-                    onType: { text in
-                        guard var edit = gramsEdit else { return }
-                        let next = edit.type(text, in: meal)
-                        gramsEdit = edit
-                        hold(next)
-                    },
-                    onEnd: { gramsEdit = nil })
-                .background(Palette.surface2, in: .capsule)
-                .overlay {
-                    if typing { Capsule().strokeBorder(Palette.ink, lineWidth: 2).allowsHitTesting(false) }
+                if let grams = item.grams {
+                    GramsField(
+                        text: typing ? gramsEdit?.text ?? "" : plainNumber(grams), editing: typing,
+                        spoken: String(localized: spoken),
+                        id: "item-grams-\(index)",
+                        onBegin: { gramsEdit = GramsEdit(of: meal, at: index) },
+                        onType: { text in
+                            guard var edit = gramsEdit else { return }
+                            let next = edit.type(text, in: meal)
+                            gramsEdit = edit
+                            hold(next)
+                        },
+                        onEnd: { gramsEdit = nil })
+                    .background(Palette.surface2, in: .capsule)
+                    .overlay {
+                        if typing { Capsule().strokeBorder(Palette.ink, lineWidth: 2).allowsHitTesting(false) }
+                    }
                 }
                 Spacer(minLength: 8)
                 Text(kcalText(item.kcal)).textRole(.rowNumber).allowsHitTesting(false).accessibilityHidden(true)
@@ -318,7 +326,8 @@ struct MealForm: View {
                 Color.clear.contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: "\(item.name), \(kcalText(item.kcal))"))
+            .accessibilityLabel(
+                Text(verbatim: item.name.isEmpty ? kcalText(item.kcal) : "\(item.name), \(kcalText(item.kcal))"))
             .accessibilityIdentifier("item-\(index)")
         }
         .overlay(alignment: .bottom) {

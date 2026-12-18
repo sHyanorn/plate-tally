@@ -16,6 +16,10 @@ private let riceMealJSON =
     #"{"at":"2026-11-23T12:30","id":"00000000-0000-0000-0000-000000000001","items":[{"grams":150,"kcal":195,"name":"rice"}]}"#
 private let oneMeal = #"{"meals":[\#(riceMealJSON)],"version":1}"#
 
+/// meals.json as the app wrote it at de3b759, before an item could lack its name or grams (D058).
+private let fileOfDe3b759 =
+    #"{"meals":[{"at":"2026-12-17T12:05","id":"00000000-0000-0000-0000-000000000001","items":[{"grams":150,"kcal":195,"name":"rice"},{"grams":33.333333333333336,"kcal":0.30000000000000004,"name":"caf\#u{E9} \#u{1F600} / \"x\""}]},{"at":"2026-12-18T08:30","id":"00000000-0000-0000-0000-000000000002","items":[{"grams":35,"kcal":299.04306220095697,"name":"Muesli bar"}]}],"version":1}"#
+
 @Suite struct LedgerOperationTests {
     @Test func aNewLedgerIsEmpty() {
         #expect(Ledger().meals == [])
@@ -207,6 +211,26 @@ private let oneMeal = #"{"meals":[\#(riceMealJSON)],"version":1}"#
         #expect(!text.contains("total") && !text.contains("100g") && !text.contains("per100"))
     }
 
+    @Test func aFileOfAnEarlierBuildReadsAndWritesBackUnchanged() throws {
+        let saved = try Ledger(decoding: Data(fileOfDe3b759.utf8))
+        let cafe = FoodItem(name: "caf\u{E9} \u{1F600} / \"x\"", grams: 33.333333333333336, kcal: 0.1 + 0.2)
+        let bar = FoodItem(name: "Muesli bar", grams: 35, kcal: 1250 / 4.18)
+        #expect(
+            saved.meals == [
+                try meal([rice, cafe], id: 1, at: "2026-12-17T12:05"), try meal([bar], id: 2, at: "2026-12-18T08:30"),
+            ])
+        #expect(String(decoding: try saved.encoded(), as: UTF8.self) == fileOfDe3b759)
+    }
+
+    /// An item without grams has no grams key, and one without a name has an empty name (D058).
+    @Test func anItemWithoutNameOrGramsIsStoredWithoutTheGramsKey() throws {
+        let bare = FoodItem(name: "", grams: nil, kcal: 300)
+        let saved = try ledger(try meal([bare, rice], id: 1))
+        let text = String(decoding: try saved.encoded(), as: UTF8.self)
+        #expect(text.contains(#""items":[{"kcal":300,"name":""},{"grams":150,"kcal":195,"name":"rice"}]"#))
+        #expect(try Ledger(decoding: saved.encoded()) == saved)
+    }
+
     @Test func aFileOfAnotherVersionIsRefusedWithBothVersions() {
         let error = #expect(throws: FormatError.self) {
             try Ledger(decoding: Data(#"{"meals":[],"version":2}"#.utf8))
@@ -266,12 +290,9 @@ private let oneMeal = #"{"meals":[\#(riceMealJSON)],"version":1}"#
         ("100", "-5", "x", "the kcal are out of range", "a number from 0 to 5000", "-5"),
         ("100", "5000.5", "x", "the kcal are out of range", "a number from 0 to 5000", "5000.5"),
         (
-            "100", "100", "", "the name is not valid",
-            "a name of 1 to 100 characters after surrounding whitespace is removed", "a name of 0 characters"
-        ),
-        (
             "100", "100", "   ", "the name is not valid",
-            "a name of 1 to 100 characters after surrounding whitespace is removed", "a name of 0 characters"
+            "no name, or a name of 1 to 100 characters after surrounding whitespace is removed",
+            "a name of 0 characters"
         ),
     ])
     func anItemOutsideTheBoundsOfR5IsRefusedWithItsPlace(

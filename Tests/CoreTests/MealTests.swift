@@ -26,6 +26,7 @@ import Testing
     @Test func energyPer100gIsDerivedFromTheItem() {
         #expect(FoodItem(name: "rice", grams: 150, kcal: 195).kcalPer100g == 130)
         #expect(FoodItem(name: "oil", grams: 10, kcal: 88).kcalPer100g == 880)
+        #expect(FoodItem(name: "", grams: nil, kcal: 300).kcalPer100g == nil)
     }
 
     @Test func recordRoundTripsThroughJSON() throws {

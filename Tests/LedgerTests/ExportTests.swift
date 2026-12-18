@@ -25,7 +25,8 @@ private func text(_ file: ExportFile, of ledger: Ledger) throws -> String {
     @Test func theMealsFileReadsBackAsTheLedgerThroughTheAppsLoader() throws {
         let hard = FoodItem(name: "caf\u{E9}, \"x\" \u{1F600}", grams: 33.333333333333336, kcal: 0.1 + 0.2)
         let saved = try ledger(
-            try meal([rice, hard], id: 1), try meal([peas], id: 2, at: "2026-11-24T08:00"),
+            try meal([rice, hard, FoodItem(name: "", grams: nil, kcal: 300)], id: 1),
+            try meal([peas], id: 2, at: "2026-11-24T08:00"),
             try meal([melon], id: 3, at: "2025-12-31T23:59"))
         let url = FileManager.default.temporaryDirectory.appending(path: "export-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }

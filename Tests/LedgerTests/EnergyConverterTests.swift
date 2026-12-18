@@ -126,14 +126,37 @@ private func converter(
     }
 
     @Test func aBlankFieldIsNoComplaintYetButTheItemIsNotThere() {
-        var blankName = converter(.serving, name: " ")
-        blankName.type("100", in: .kcal)
         var blankEnergy = converter(.serving)
         blankEnergy.type("", in: .kJ)
-        for form in [EnergyConverter(), blankName, blankEnergy, converter(.per100g)] {
+        var blankGramsEaten = converter(.per100g, grams: " ")
+        blankGramsEaten.type("1520", in: .kJ)
+        for form in [EnergyConverter(), blankEnergy, converter(.per100g), blankGramsEaten] {
             #expect(form.problem == nil)
             guard case .failure = form.item() else { Issue.record("a blank field made an item"); continue }
         }
+    }
+
+    /// Per serving the label gives the energy, so the name and the grams can stay blank (D058).
+    @Test func perServingTheEnergyAloneMakesAnItemWithoutNameOrGrams() {
+        var form = converter(.serving, name: " ", grams: "")
+        form.type("1250", in: .kJ)
+        #expect(form.problem == nil)
+        #expect(form.item() == .success(FoodItem(name: "", grams: nil, kcal: 1250 / 4.18)))
+    }
+
+    /// Per 100 g the grams eaten are what the energy is multiplied by; the name can still stay blank.
+    @Test func perHundredGramsTheGramsEatenAreStillNeeded() {
+        var form = converter(.per100g, name: "", grams: "")
+        form.type("1520", in: .kJ)
+        guard case .failure = form.item() else { Issue.record("no grams eaten, yet an item"); return }
+        form.gramsText = "35"
+        #expect(form.item() == .success(FoodItem(name: "", grams: 35, kcal: 1520 / 4.18 * 35 / 100)))
+    }
+
+    @Test func badGramsAreNamedWhileTheNameIsBlank() {
+        var form = converter(.serving, name: "", grams: "0")
+        form.type("100", in: .kcal)
+        #expect(form.problem?.what == "the grams are out of range")
     }
 
     @Test func aNameOfOneHundredAndOneCharactersIsRefused() {
