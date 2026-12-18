@@ -726,7 +726,9 @@ Claude Opus 5.5 qualifies when all of these hold:
 
 - F and G have 300 records each, at most 15 of each are not valid, and at most 3 of each are replies whose attempt took more than 60 seconds, the app's limit for a call to Anthropic;
 - on L300, the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's with X is below 0, and its absolute mean relative bias is not above Claude Sonnet 5.5's;
-- on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 10 kcal and at most 0.03, and the lower end of the 95% interval of its own mean relative bias is at least -0.12.
+- on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 15 kcal and at most 0.12, and the lower end of the 95% interval of its own mean relative bias is at least -0.15.
+
+Each of the three margins on the sample is the smallest round value that a model equal to Claude Sonnet 5.5 with X, or for the floor an unbiased model, fails at most about one time in ten. The rates are computed on the planned draws with the spread of cell A's errors and the correlation between the errors of Claude Haiku 5.5 and Claude Sonnet 5.5 with P2 on the sample, the protocol's cells: 0.642 for relative errors and 0.658 for absolute errors. The margin of 0.12 on the bias fails such a model 0.07 of the time (0.11 would fail it 0.12 of the time), the margin of 15 kcal on the MAE 0.10 of the time (10 kcal: 0.42), and the floor of -0.15 fails an unbiased model 0.05 of the time (-0.12: 0.17).
 
 Its price per meal is defined under Terms and bounds.
 
