@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-plate-tally is specified as an iOS app (native SwiftUI) for one person's daily use. It will estimate the energy of a meal from a photo with a hosted model and show the estimated daily energy expenditure. It will be installed through TestFlight and built on hosted macOS runners.
+plate-tally is an iOS app (native SwiftUI) for one person's daily use. It estimates the energy of a meal from a photo with a hosted model and shows the estimated daily energy expenditure. It is installed through TestFlight and built on hosted macOS runners.
 
 The repository holds the specification, the accuracy evaluation of the hosted models and of two open-weight models (Python, in eval/), the repository checks (scripts/), the SwiftUI app with its project spec, unit tests and UI tests (App/) and a Swift package (Package.swift, Sources/, Tests/). Licence: MIT.
 

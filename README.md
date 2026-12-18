@@ -1,19 +1,19 @@
 # plate-tally
 
-plate-tally is specified as an iOS app for one person's daily use. It will estimate the energy of a meal from a photo and show the estimated daily energy expenditure next to it. It will report numbers only: no weight goal, no deficit, no advice.
+plate-tally is an iOS app for one person's daily use. It estimates the energy of a meal from a photo and shows the estimated daily energy expenditure next to it. It reports numbers only: no weight goal, no deficit, no advice.
 
-## How it will work
+## How it works
 
-1. Photograph a meal. You can type what the dish is before the analysis starts (R29). The app will resize the photo to 1024 px on the long side and send it, with that text, to a hosted model: Claude Sonnet 5.5 (Anthropic), the default, or Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, chosen in settings (D032).
-2. The model will list the visible foods with gram weights.
-3. You correct the list: names, grams and kcal. The energy of the meal will be the sum of the items, added up on the device and marked as an estimate. A change of the grams will scale the kcal of that item in proportion. There will be no food table (D011). Energy can also be typed in kJ, and a converter will turn the kJ or kcal on a label, per serving or per 100 g, into an item at 4.18 kJ per kcal (D018).
-4. Expenditure will come from the Mifflin-St Jeor equation times one of five activity factors.
+1. Photograph a meal. You can type what the dish is before the analysis starts (R29). The app resizes the photo to 1024 px on the long side and sends it, with that text, to a hosted model: Claude Sonnet 5.5 (Anthropic), the default, or Kimi K3.1 Pro (Moonshot AI), on Moonshot AI's platform for mainland China, chosen in settings (D032). Each model gets the prompt it was measured with (D054).
+2. The model lists the visible foods with gram weights.
+3. You correct the list: names, grams and kcal. The energy of the meal is the sum of the items, added up on the device and marked as an estimate. A change of the grams scales the kcal of that item in proportion. There is no food table (D011). Energy can also be typed in kJ, and a converter turns the kJ or kcal on a label, per serving or per 100 g, into an item at 4.18 kJ per kcal (D018).
+4. Expenditure comes from the Mifflin-St Jeor equation times one of five activity factors.
 
-Model calls will be paid by you, per call, with your own API key for the chosen model. The app will show the cost of each call, in USD for Claude Sonnet 5.5 and in CNY for Kimi K3.1 Pro, and enforce one daily call limit over both (default 30). Each key will be stored only in the keychain and will be sent only to its own provider's API as the request credential. There will be no server and no account. Requirements are in [docs/SPEC.md](docs/SPEC.md).
+You pay for model calls, per call, with your own API key for the chosen model. The app shows the cost of each call, in USD for Claude Sonnet 5.5 and in CNY for Kimi K3.1 Pro, and enforces one daily call limit over both (default 30). Each key is stored only in the keychain and is sent only to its own provider's API as the request credential. There is no server and no account. Requirements are in [docs/SPEC.md](docs/SPEC.md).
 
 ## State
 
-M0, the accuracy evaluation, is complete. The protocol was registered before any call, and the run is scored in [docs/evaluation-results.md](docs/evaluation-results.md). The lowest mean absolute error is 92.3 kcal (95% interval 82.0 to 103.1), from Claude Sonnet 5.5 with the prompt that lists every food, with 1.7% of calls invalid. D009 chose that model and prompt and decided to go on. The plates are from California cafeterias under a fixed overhead camera, so the number does not carry over to phone photos or home cooking.
+M0, the accuracy evaluation, is complete. The protocol was registered before any call, and the run is scored in [docs/evaluation-results.md](docs/evaluation-results.md). The lowest mean absolute error is 92.3 kcal (95% interval 82.0 to 103.1), from Claude Sonnet 5.5 with the prompt that lists every food, P2, with 1.7% of calls invalid. D009 chose that model and prompt and decided to go on. Amendment 6 then measured a second prompt, P3, with Claude Sonnet 5.5 only; the app sends P3 to that model and P2 to Kimi K3.1 Pro (D053, D054). On 300 dishes of at least 450 kcal, P3's mean relative bias is -5.0% against P2's -13.2%, and its MAE 178.9 kcal against 195.2 kcal. On the 300 dishes of M0 its MAE is 101.3 kcal against 92.3 kcal, and its mean relative bias +30.6% against +15.7%, so it over-estimates small dishes more. The plates are from California cafeterias under a fixed overhead camera, so the numbers do not carry over to phone photos or home cooking.
 
 To answer whether the app can work without a model API, 4-bit files of two open-weight models were then run on a PC's CPU with the same prompt and dishes (D020, D021, D023). Each was judged by one accuracy criterion: at most 15 of the 300 calls not valid, and the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's at most 30 kcal. Qwen3.5-4B (Qwen team, Alibaba Cloud) meets the criterion under amendment 3 of the protocol: 299 of its 300 calls were valid, and its MAE of 109.1 kcal (95% interval 95.2 to 123.9) is 16.8 kcal above Claude Sonnet 5.5's (95% interval of the difference 6.0 to 28.4). So its estimates are accurate enough on these 300 dishes, on a PC; that does not mean it runs on a phone, and it never ran on one. Amendment 3 removes an empty thinking block at the start of a reply. It was added after the model's first run, whose 16 replies all failed on that block, had been seen (D022), so the model was tested twice, with no statistical adjustment for the second test. Gemma 4 E2B (Google DeepMind) does not meet the criterion: its MAE is 107.5 kcal above Claude Sonnet 5.5's (95% interval 82.2 to 134.8). An on-device model with Qwen3.5-4B was planned as M5 (D024); its measurement on a phone was stopped on 2026-12-07 before it ran, and the app runs no model on the device (D029). The measurement app and the on-device code were then removed, except the client's two files and its prompt in App/LocalModel, which amendment 4 names by SHA-256 (D034).
 
@@ -44,14 +44,14 @@ These commands build the Swift package, not the app. The app builds and its test
 
 ## Limits
 
-- The hosted model can misname foods and misjudge portions. You will correct the list.
+- The hosted model can misname foods and misjudge portions. You correct the list.
 - The evaluation uses plates from a few select cafeterias in California, USA (the dataset README's words). It says nothing about Chinese home cooking.
-- The evaluation sends 640 x 480 PNG images (414 image tokens). The app will send JPEGs with a 1024 px long side (about 1,036 tokens at 4:3). The image part of the app's input is about 2.5 times the evaluation's, so its cost per call is higher and its accuracy may differ.
+- The evaluation sends 640 x 480 PNG images (414 image tokens). The app sends JPEGs with a 1024 px long side (about 1,036 tokens at 4:3). The image part of the app's input is about 2.5 times the evaluation's, so its cost per call is higher and its accuracy may differ.
 - Kimi K3.1 Pro was measured with one reply per dish at effort low, on the same 640 x 480 PNGs, from a PC in Australia. With the app's JPEGs its tokens, cost per call and accuracy can differ, and from mainland China its seconds per call.
 - Gemma 4 E2B and Qwen3.5-4B ran on a PC's CPU, with one greedy reply per dish. On a phone, or with the sampling their model cards recommend, their replies can differ.
-- Expenditure will be an estimate from a population equation (R2 = 0.71 in the sample of 498 adults that derived it; Mifflin et al. 1990, cited in docs/SPEC.md). A person's own value can differ.
+- Expenditure is an estimate from a population equation (R2 = 0.71 in the sample of 498 adults that derived it; Mifflin et al. 1990, cited in docs/SPEC.md). A person's own value can differ.
 - The evaluation sent no dish description. A request with one has one more block than the measured request, and its accuracy and cost were not measured (D036).
-- Photos, and a dish description when you type one, will leave the device and go to Anthropic, or with Kimi K3.1 Pro chosen to Moonshot AI, whose terms let it use them to improve its service. See the privacy section of [docs/SPEC.md](docs/SPEC.md).
+- Photos, and a dish description when you type one, leave the device and go to Anthropic, or with Kimi K3.1 Pro chosen to Moonshot AI, whose terms let it use them to improve its service. See the privacy section of [docs/SPEC.md](docs/SPEC.md).
 
 ## Licence
 
