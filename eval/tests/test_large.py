@@ -1124,7 +1124,7 @@ def test_a_call_without_an_http_status_is_scored_at_its_worst_case(
     good = answers()
 
     def answer(kwargs: dict) -> Message:
-        if len(client.calls) == 1:
+        if kwargs is client.calls[0]:  # the first call, whichever worker makes it
             raise connection_error()
         return good(kwargs)
 

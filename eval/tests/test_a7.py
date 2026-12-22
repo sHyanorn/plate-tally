@@ -1443,7 +1443,7 @@ def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
     good = answers()
 
     def answer(kwargs: dict) -> Message:
-        if len(client.calls) == 83:  # the first call of F
+        if kwargs is client.calls[82]:  # the first call of F, whichever worker makes it
             raise connection_error()
         return good(kwargs)
 
