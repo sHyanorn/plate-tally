@@ -379,6 +379,132 @@ def test_the_outcome_table_of_the_amendment_is_the_one_the_code_applies() -> Non
     assert {(s, o) for s, o, _ in written} == {(s, o) for s in uses.values() for o in uses.values()}
 
 
+# The decisions, one bullet at a time. The metrics of each cell are (point, low, high): low and high
+# are the ends of its 95% interval. The resamples are paired and only one cell of a difference
+# varies, or both alike, so the ends of a difference are the differences of the ends.
+MAE, BIAS = "mae", "mean_relative_bias"
+METRICS = {
+    ("A", MAE): (100, 100, 100),
+    ("A", BIAS): (0.30, 0.30, 0.30),
+    ("C", MAE): (180, 180, 180),
+    ("C", BIAS): (-0.05, -0.05, -0.05),
+    ("D", MAE): (90, 90, 90),
+    ("D", BIAS): (0.10, 0.10, 0.10),
+    ("E", MAE): (180, 180, 180),
+    ("E", BIAS): (-0.06, -0.06, -0.06),
+    ("F", MAE): (160, 150, 170),
+    ("F", BIAS): (-0.04, -0.06, -0.02),
+    ("H", MAE): (140, 130, 150),
+    ("H", BIAS): (-0.03, -0.05, -0.01),
+    **{(cell, MAE): (92, 85, 100) for cell in "GI"},
+    **{(cell, BIAS): (0.10, 0.04, 0.16) for cell in "GI"},
+}
+
+
+@pytest.fixture
+def score_of(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., scorer.A7Score]:
+    """a7_score on cells with all their records and METRICS, but for the values given. The replies
+    of a cell have OUT output tokens, but for the cells given."""
+
+    def score(
+        changed: dict[tuple[str, str], tuple] | None = None, tokens: dict[str, int] | None = None
+    ) -> scorer.A7Score:
+        table = METRICS | (changed or {})
+
+        def cell(name: str, key: tuple[str, str, str], reused: bool, *_: object) -> scorer.A7Cell:
+            counts = dict.fromkeys(("n_sampled", "n_recorded", "n_valid"), 300)
+            answer = reply(model=key[0], output_tokens=(tokens or {}).get(name, OUT))
+            point, resampled = {}, {}
+            for metric in scorer.LARGE_METRICS:
+                value, low, high = table.get((name, metric), (0, 0, 0))
+                point[metric] = value
+                resampled[metric] = np.array([low] * 10 + [value] * 80 + [high] * 10, dtype=float)
+            return scorer.A7Cell(
+                name,
+                key,
+                reused,
+                rows=[],
+                counts=counts | {"partial": False, "n_slow": 0},
+                records={"dish_x": record_of(key[0], lambda kwargs: answer)},
+                found=(point, resampled),
+            )
+
+        monkeypatch.setattr(scorer, "a7_cell", cell)
+        monkeypatch.setattr(config, "RAW_DIR", tmp_path)  # no ended file
+        return scorer.a7_score(["dish_x"], ["dish_x"], {"dish_x": 500.0}, 1)
+
+    return score
+
+
+@pytest.mark.parametrize(
+    ("stage", "cell", "metric", "values"),
+    [
+        ("prompt", "D", BIAS, (0.10, 0.02, 0.31)),  # D minus A holds 0
+        ("prompt", "D", BIAS, (-0.31, -0.35, -0.27)),  # clearly below A, but larger in size
+        ("prompt", "D", MAE, (101, 101, 101)),
+        ("prompt", "E", BIAS, (-0.06, -0.09, -0.03)),  # E minus C: low -0.04, high 0.02
+        ("prompt", "E", MAE, (180, 170, 191)),  # E minus C: 0, high 11
+        *(
+            (stage, cell, metric, values)
+            for stage, first, second in (("sonnet", "F", "G"), ("opus", "H", "I"))
+            for cell, metric, values in (
+                (first, MAE, (160, 150, 181)),  # minus E: -20, high 1
+                (first, BIAS, (-0.08, -0.10, -0.06)),  # larger than E's in size, not than D's
+                (second, MAE, (92, 85, 106)),  # minus D: 2, high 16
+                (second, BIAS, (0.10, 0.04, 0.23)),  # minus D: 0, high 0.13
+                (second, BIAS, (0.00, -0.16, 0.10)),  # its own low; the first cell's is -0.06
+            )
+        ),
+    ],
+)
+def test_one_failing_bullet_settles_its_own_decision_only(
+    score_of: Callable[..., scorer.A7Score],
+    stage: str,
+    cell: str,
+    metric: str,
+    values: tuple[float, float, float],
+) -> None:
+    passed = {"prompt": "p4", "sonnet": "qualifies", "opus": "qualifies"}
+    assert score_of().outcome == passed
+    score = score_of({(cell, metric): values})
+    failed = "p3" if stage == "prompt" else "does not qualify"
+    assert score.outcome == passed | {stage: failed}
+    assert score.early == dict.fromkeys(a7.STAGES, False) | {stage: cell in "DFH"}
+    assert score.app[0] == (SONNET_5_6 if stage == "opus" else OPUS)
+
+
+def test_the_upper_end_of_h_minus_f_decides_between_two_that_qualify(
+    score_of: Callable[..., scorer.A7Score],
+) -> None:
+    assert score_of().app == (OPUS, (SONNET_5_6,))  # H minus F: high -20
+    score = score_of({("H", MAE): (155, 145, 172)})  # H minus F: -5, high 2
+    assert score.outcome["opus"] == "qualifies" and score.app == (SONNET_5_6, (OPUS,))
+
+
+def test_a_candidates_price_is_over_the_replies_of_both_its_cells(
+    score_of: Callable[..., scorer.A7Score],
+) -> None:
+    score = score_of(tokens={"F": 100, "G": 300, "H": 181, "I": 1500})
+    assert score.price["sonnet"] == pytest.approx((IN + 622) * 2e-6 + 200 * 10e-6)
+    assert score.price["opus"] == pytest.approx((IN + 622) * 4e-6 + 840.5 * 20e-6)
+    assert score.app == (SONNET_5_6, (OPUS,))  # above 0.020 USD; H alone costs 0.0088 USD
+
+
+def test_the_reused_cells_keep_their_published_intervals() -> None:
+    # The committed records of amendment 6, each set on its own draws.
+    reference = {r["dish_id"]: float(r["ref_kcal"]) for r in rows_of("per_call_large.tsv")}
+    published = {(r["set"], r["variant"], r["metric"]): r for r in rows_of("variants_large.tsv")}
+    score = scorer.a7_score(
+        runner.checked_sample(), large.checked_large_sample(), reference, config.BOOTSTRAP_RESAMPLES
+    )
+    for name in ("A", "C"):
+        cell = score.cells[name]
+        for metric in scorer.LARGE_METRICS:
+            row = published[cell.cell[1], "p3", metric]
+            expected = (float(row["low"]), float(row["high"]))
+            assert scorer.interval(cell.found[1][metric]) == pytest.approx(expected)
+
+
 # Requests, records and their cost
 
 
@@ -897,6 +1023,33 @@ def test_when_the_money_ends_before_stage_3_it_is_not_run_and_the_app_is_decided
     assert len(client.calls) == 142
 
 
+@pytest.mark.parametrize("stage", a7.CANDIDATES)
+def test_a_stage_the_owner_does_not_start_ends_with_its_file(
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str], stage: str
+) -> None:
+    # No stop and no pause before the decision, and money left.
+    ids, _ = a7_setup
+    client = FakeClient(answers())
+    run_stages(client, *list(a7.STAGES)[: list(a7.STAGES).index(stage)])
+    assert not runner.halt_path().exists()
+    (config.RAW_DIR / a7.ended_file(stage)).write_text("2026-12-28\n")
+    calls = len(client.calls)
+    capsys.readouterr()
+    for trial in (True, False):
+        assert run(client, stage, trial=trial) == config.EXIT_REFUSED
+        assert f"stage {stage} ended on 2026-12-28 and makes no further call" in (
+            capsys.readouterr().out
+        )
+    assert len(client.calls) == calls and trial_files(a7.STAGES[stage].model, "p4") == []
+    if stage == "sonnet":  # stage 3 does not wait for it
+        run_stages(client, "opus")
+    score_a7(ids)
+    parts = parts_of()
+    assert parts[stage, "outcome"]["value"] == "not run"
+    assert parts["app", "default"]["value"] == (OPUS if stage == "sonnet" else SONNET_5_6)
+    assert parts["app", "offered beside it"]["value"] == "none"
+
+
 @pytest.mark.parametrize(("input_tokens", "held"), [(136000, False), (137000, True)])
 def test_a_trial_whose_projection_passes_the_cap_pauses_with_exit_3(
     a7_setup: tuple[list[str], list[str]], input_tokens: int, held: bool
@@ -913,6 +1066,28 @@ def test_a_trial_whose_projection_passes_the_cap_pauses_with_exit_3(
     assert "rule: trial_cost\n" in halt_text() and "exit_code: 3\n" in halt_text()
     runner.halt_path().unlink()  # the check holds even without its marker
     assert run(client) == config.EXIT_REFUSED and len(client.calls) == 11
+
+
+def test_the_trial_check_of_a_restart_leaves_out_the_stages_own_run_records(
+    a7_setup: tuple[list[str], list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The cap fits the trial and the run's 60 calls, whose last one still reserves its worst case.
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 71 * PER_SONNET + WORST_SONNET)
+    monkeypatch.setattr(config, "WORKERS_PER_CELL", 1)
+    client = FakeClient(answers())
+    run_stages(client, "prompt")
+    files((SONNET, "large", "p4"))[0].unlink()
+    assert run(client) == 0 and len(client.calls) == 72
+
+
+def test_a_run_waits_for_every_trial_record(
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = FakeClient(answers())
+    assert run(client, trial=True) == 0
+    trial_files(SONNET, "p4")[0].unlink()
+    assert run(client) == config.EXIT_REFUSED and len(client.calls) == 11
+    assert "10 of its 11 records exist" in capsys.readouterr().out
 
 
 def test_a_trial_without_a_reply_pauses_with_exit_3(
@@ -964,6 +1139,22 @@ def test_a_restart_with_a_changed_run_file_refuses_to_start(
     assert run(client, trial=True) == config.EXIT_REFUSED
     config.AMENDMENTS_FILE.write_text(amendments)
     assert run(client, trial=True) == 0 and len(client.calls) == 11
+
+
+def test_a_run_restarted_with_a_changed_run_file_refuses_to_start(
+    a7_setup: tuple[list[str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = FakeClient(answers())
+    run_stages(client, "prompt")
+    files((SONNET, "large", "p4"))[0].unlink()
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 20.0)
+    assert run(client) == config.EXIT_REFUSED and len(client.calls) == 71
+    changed = config.RAW_DIR / config.A7_RUN_FILE
+    assert f"cost_cap_usd differ from {changed}" in capsys.readouterr().out
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 19.5)
+    assert run(client) == 0 and len(client.calls) == 72
 
 
 def test_a_date_left_to_fill_refuses_every_invocation(
