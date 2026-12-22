@@ -821,6 +821,6 @@ Decision: Under amendment 7 of the protocol, Claude Sonnet 5.5 is measured with 
 
 Rationale: With P3, Claude Sonnet 5.5's bias is -5.0% on L300 and +30.6% on the sample (D053). The owner finds his totals low and mostly eats large meals. A newer model may judge portions better. At 300 thinking tokens per call Claude Sonnet 5.6 costs 1.7 times and Claude Opus 5.6 3.4 times Claude Sonnet 5.5's price per meal, and the expected cost of the calls is 12.61 USD.
 
-The costs. P4 is judged on the sample from which it was written. Both new models are measured at effort low only. Two of them double the chance that one passes by luck. Above about 676 thinking tokens per call the cap can leave Claude Opus 5.6 unmeasured. A dearer default raises what each meal costs its user. The calls use the monthly spend limit of the key's workspace, which the app's own calls share; the owner raises it to at least 25 USD for this run.
+The costs. P4 is judged on the sample from which it was written. Both new models are measured at effort low only. Two of them at most double the chance that one passes by luck. Above about 676 thinking tokens per call the cap can leave Claude Opus 5.6 unmeasured. A dearer default raises what each meal costs its user. The calls use the monthly spend limit of the key's workspace, which the app's own calls share; the owner raises it to at least 25 USD for this run.
 
 Alternatives: One new model instead of two. A larger model at twice Claude Opus 5.6's prices. A code correction of small totals. Kimi K3.1 Pro with P3. Keeping the app as it is.
