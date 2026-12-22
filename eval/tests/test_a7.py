@@ -1,5 +1,5 @@
-"""Amendment 7: prompt P4 on Claude Sonnet 5.5, then Claude Opus 5.5. No network and no key: a
-fake client answers."""
+"""Amendment 7: prompt P4 on Claude Sonnet 5.5, then Claude Sonnet 5.6 and Claude Opus 5.6. No
+network and no key: a fake client answers."""
 
 import base64
 import json
@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import anthropic
+import httpx2
 import numpy as np
 import pytest
 from anthropic.types import Message
@@ -23,17 +24,18 @@ AMENDMENTS = config.AMENDMENTS_FILE  # read before a fixture repoints the paths
 PROMPTS = config.PROMPTS_DIR
 COMMITTED_RAW = config.RAW_DIR
 COMMITTED_TRIAL = config.TRIAL_DIR
-SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
+SONNET, SONNET_5_6, OPUS = "claude-sonnet-5-5", "claude-sonnet-5-6", "claude-opus-5-6"
 SECRET = "sk-test-not-a-key-0123456789"
 P3_SHA256 = "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006"  # amendment 6
 SMALL_PORTIONS = (
     "If the plate holds only a small portion, such as a side, a snack or a few bites, give it its "
     "small weight, and add fat only where the food was cooked in it or dressed with it."
 )
-IN, OUT, THINKING = 680, 181, 120  # tokens of every fake reply; Claude Opus 5.5 thinks
-PER_SONNET = (IN * 2 + OUT * 10) / 1e6  # USD
+IN, OUT, THINKING = 680, 181, 120  # tokens of every fake reply; the candidates think
+PER_SONNET = (IN * 2 + OUT * 10) / 1e6  # USD, Claude Sonnet 5.5 and Claude Sonnet 5.6
 PER_OPUS = (IN * 4 + OUT * 20) / 1e6
 WORST_SONNET = (1000 * 2 + 600 * 10) / 1e6  # rule 16's worst case of a call
+WORST_SONNET_5_6 = (1000 * 2 + 2000 * 10) / 1e6
 WORST_OPUS = (1000 * 4 + 2000 * 20) / 1e6
 NAN = float("nan")
 
@@ -66,31 +68,45 @@ def test_p4_is_p3_with_one_line_on_small_portions() -> None:
 
 def test_the_code_matches_the_registered_amendment() -> None:
     text = " ".join(amendment_7().split())
-    assert (config.LARGE_MODEL, config.OPUS_MODEL) == (SONNET, OPUS) and a7.STAGES == {
-        "prompt": SONNET,
-        "model": OPUS,
+    assert {name: (s.model, s.cells) for name, s in a7.STAGES.items()} == {
+        "prompt": (SONNET, {"D": "original", "E": "large"}),
+        "sonnet": (SONNET_5_6, {"F": "large", "G": "original"}),
+        "opus": (OPUS, {"H": "large", "I": "original"}),
     }
+    assert "Stage 1, `claude-sonnet-5-5` with P4: D on the sample, then E on L300." in text
+    assert "Stage 2, `claude-sonnet-5-6` with X: F on L300, then G on the sample." in text
+    assert "Stage 3, `claude-opus-5-6` with X: H on L300, then I on the sample." in text
+    candidate = {"max_tokens": 2000, "output_config": {"effort": "low"}}
     assert runner.model_params(SONNET) == {"max_tokens": 600, "thinking": {"type": "between_tools"}}
-    assert runner.model_params(OPUS) == {"max_tokens": 2000, "output_config": {"effort": "low"}}
+    assert runner.model_params(SONNET_5_6) == runner.model_params(OPUS) == candidate
     assert '`max_tokens` 2,000, `output_config` `{"effort": "low"}` and no `thinking` field' in text
-    assert config.PRICES[SONNET] == (2.0, 10.0) and config.PRICES[OPUS] == (4.0, 20.0)
-    assert "Claude Sonnet 5.5 2 and 10 USD, Claude Opus 5.5 4 and 20 USD" in text
-    assert config.A7_PRICES_READ == "2026-12-18T13:01:27Z" and "read 2026-12-18T13:01:27Z" in text
+    assert config.PRICES[SONNET] == config.PRICES[SONNET_5_6] == (2.0, 10.0)
+    assert config.PRICES[OPUS] == (4.0, 20.0)
+    assert "Claude Sonnet 5.5 and Claude Sonnet 5.6 2 and 10 USD, Claude Opus 5.6 4 and 20" in text
+    assert f"pricing, read {config.A7_PRICES_READ})" in text
     assert large.PRICE_AGE_MAX == timedelta(hours=24) and "more than 24 hours old" in text
     assert config.A7_COST_CAP_USD == 19.50 and "with a cap of 19.50 USD" in text
     assert large.worst_case(1000, SONNET) == pytest.approx(WORST_SONNET) == pytest.approx(0.008)
+    worst = large.worst_case(1000, SONNET_5_6)
+    assert worst == pytest.approx(WORST_SONNET_5_6) == pytest.approx(0.022)
     assert large.worst_case(1000, OPUS) == pytest.approx(WORST_OPUS) == pytest.approx(0.044)
-    assert "0.0080 USD for Claude Sonnet 5.5 and 0.0440 USD for Claude Opus 5.5" in text
+    assert "0.0080 USD for Claude Sonnet 5.5, 0.0220 USD for Claude Sonnet 5.6 and 0.0440" in text
     assert "If C + 600 x m is above 19.50 USD" in text
-    assert a7.stage_cells("prompt", "p4") == ((SONNET, "original", "p4"), (SONNET, "large", "p4"))
-    assert a7.stage_cells("model", "p3") == ((OPUS, "large", "p3"), (OPUS, "original", "p3"))
-    assert "D on the sample, then E on L300. Stage 2, `claude-opus-5-5` with X: F on L300" in text
+    assert a7.stage_cells("prompt", "p4") == {
+        "D": (SONNET, "original", "p4"),
+        "E": (SONNET, "large", "p4"),
+    }
+    assert a7.stage_cells("opus", "p3") == {
+        "H": (OPUS, "large", "p3"),
+        "I": (OPUS, "original", "p3"),
+    }
     assert "`eval/raw/amendment-7/<model>/<set>/<prompt>/<dish>.json`" in text
     path = COMMITTED_RAW / "amendment-7" / OPUS / "large" / "p4" / "dish_1.json"
     assert a7.cell_path((OPUS, "large", "p4"), "dish_1") == path
     assert "`eval/trial/amendment-7/claude-sonnet-5-5/p4/`" in text
-    assert "`eval/trial/amendment-7/claude-opus-5-5/<X>/`" in text
-    trial = a7.trial_todo("model", "p3")
+    assert "`eval/trial/amendment-7/claude-sonnet-5-6/<X>/`" in text
+    assert "`eval/trial/amendment-7/claude-opus-5-6/<X>/`" in text
+    trial = a7.trial_todo("opus", "p3")
     assert len(trial) == 11 and [d for _, d, _ in trial] == [*large.trial_ids(), trial[0][1]]
     assert trial[-1][2] == COMMITTED_TRIAL / "amendment-7" / OPUS / "p3" / f"{trial[0][1]}-2.json"
     assert f"`eval/trial/{config.A7_RUN_FILE}` and `eval/raw/{config.A7_RUN_FILE}`" in text
@@ -109,17 +125,15 @@ def test_the_code_matches_the_registered_amendment() -> None:
     assert config.A7_DEFAULT_PRICE_USD == 0.020 and "a price per meal of at most 0.020 USD" in text
     assert "`eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and " in text
     assert "`decision_a7.tsv`" in text and 'the section "Amendment 7"' in text
-    assert config.OPUS_MODEL in config.EMPTY_THINK_MODELS  # amendment 6's handling: every cell
+    assert {SONNET_5_6, OPUS} < config.EMPTY_THINK_MODELS  # amendment 6's handling: every cell
     assert config.A7_OWN_BIAS_FLOOR == 0.15 and "own mean relative bias is at least -0.15" in text
     assert "so 0.03 is 3 percentage points" in text
-    assert config.A7_ENDED_FILES == {
-        "prompt": "amendment-7-prompt-ended.txt",
-        "model": "amendment-7-model-ended.txt",
-    }
-    assert all(f"`eval/raw/{name}`" in text for name in config.A7_ENDED_FILES.values())
+    assert all(f"`eval/raw/{a7.ended_file(stage)}`" in text for stage in a7.STAGES)
+    assert a7.ended_file("opus") == "amendment-7-opus-ended.txt"
     assert "within 7 days of a stop or a pause" in text
     assert "to at least 25 USD, which replaces the protocol's 5 USD" in text
-    assert "at most 0.176 USD" in text and "about 19.68 USD" in text
+    assert "0.088 USD in stage 2 (4 x 0.0220 USD) and 0.176 USD in stage 3 (4 x 0.0440" in text
+    assert "at most about 19.68 USD" in text
 
 
 def test_the_expected_tokens_are_those_of_p3s_records() -> None:
@@ -149,18 +163,42 @@ def test_the_dry_run_needs_no_key_and_calls_nothing(
     monkeypatch.setattr(anthropic, "Anthropic", lambda **kwargs: pytest.fail("built a client"))
     assert cli.main(["run-a7", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert "trial claude-sonnet-5-5/p4: 11 calls, 680 input and 118.5 output tokens" in out
-    assert "D claude-sonnet-5-5/original/p4: 300 calls" in out and "0.7992 USD" in out
-    assert "E claude-sonnet-5-5/large/p4: 300 calls" in out and "0.9507 USD" in out
-    assert "F claude-opus-5-5/large/X: 300 calls" in out and "1.9014 / 3.7014 / 7.9014 USD" in out
-    assert "G claude-opus-5-5/original/X: 300 calls" in out and "1.5984 / 3.3984 / 7.5984" in out
-    assert "expected total for 1222 calls: 5.3337 / 8.9997 / 17.5537 USD" in out
-    assert "62.4198 USD, which rule 16 stops at 19.50 USD" in out
-    assert "0.0080 USD (claude-sonnet-5-5) or 0.0440 USD (claude-opus-5-5) is reserved" in out
+    lines = out.splitlines()
+    assert [line.split(" calls, ")[0] for line in lines if " calls, " in line][:9] == [
+        "trial claude-sonnet-5-5/p4: 11",
+        "D claude-sonnet-5-5/original/p4: 300",
+        "E claude-sonnet-5-5/large/p4: 300",
+        "trial claude-sonnet-5-6/X: 11",
+        "F claude-sonnet-5-6/large/X: 300",
+        "G claude-sonnet-5-6/original/X: 300",
+        "trial claude-opus-5-6/X: 11",
+        "H claude-opus-5-6/large/X: 300",
+        "I claude-opus-5-6/original/X: 300",
+    ]
+    for cost in (
+        "0.0280 USD",
+        "0.7992 USD",
+        "0.9507 USD",
+        "0.0280 / 0.0610 / 0.1380 USD",
+        "0.9507 / 1.8507 / 3.9507 USD",
+        "0.7992 / 1.6992 / 3.7992 USD",
+        "0.0560 / 0.1220 / 0.2760 USD",
+        "1.9014 / 3.7014 / 7.9014 USD",
+        "1.5984 / 3.3984 / 7.5984 USD",
+    ):
+        assert cost in out
+    assert "expected total for 1833 calls: 7.1116 / 12.6106 / 25.4416 USD" in out
+    assert "89.3038 USD, which rule 16 stops at 19.50 USD" in out
+    assert (
+        "0.0080 USD (claude-sonnet-5-5), 0.0220 USD (claude-sonnet-5-6) or 0.0440 USD "
+        "(claude-opus-5-6) is reserved" in out
+    )
+    assert "what a later stage would need is not counted" in out
     text = " ".join(amendment_7().split())
-    assert "At 300 per call the 1,222 calls cost 9.00 USD (trials 0.15, D 0.80, E 0.95, F " in text
-    assert "3.70, G 3.40); at 0 they cost 5.33 USD and at 1,000 they cost 17.55 USD" in text
-    assert "the calls would cost 62.42 USD" in text
+    assert "At 300 per call the 1,833 calls cost 12.61 USD (trials 0.21, D 0.80, E 0.95, F " in text
+    assert "1.85, G 1.70, H 3.70, I 3.40); at 0 they cost 7.11 USD and at 1,000 they " in text
+    assert "would cost 25.44 USD, above the cap" in text
+    assert "the calls would cost 89.30 USD" in text
 
 
 # The decisions' bullets: inclusive bounds, values compared as computed in 64-bit floats, and a
@@ -211,7 +249,7 @@ def test_the_prompt_decisions_bullet_on_l300(bias_low: float, mae_high: float, h
 
 
 @pytest.mark.parametrize(
-    ("mae_high", "opus_bias", "sonnet_bias", "holds"),
+    ("mae_high", "own_bias", "sonnet_bias", "holds"),
     [
         (down(0.0), 0.05, 0.05, True),
         (0.0, 0.01, 0.05, False),  # the upper end must be below 0
@@ -223,9 +261,9 @@ def test_the_prompt_decisions_bullet_on_l300(bias_low: float, mae_high: float, h
     ],
 )
 def test_the_model_decisions_bullet_on_l300(
-    mae_high: float, opus_bias: float, sonnet_bias: float, holds: bool
+    mae_high: float, own_bias: float, sonnet_bias: float, holds: bool
 ) -> None:
-    assert scorer.model_large_bullet(mae_high, opus_bias, sonnet_bias) is holds
+    assert scorer.model_large_bullet(mae_high, own_bias, sonnet_bias) is holds
 
 
 @pytest.mark.parametrize(
@@ -270,15 +308,75 @@ def test_a_cells_counts(recorded: int, valid: int, slow: int, latency: bool, hol
         "n_valid": valid,
         "n_slow": slow,
     }
-    assert scorer.a7_counts_hold(counts, latency) is holds
+    checks = scorer.a7_count_checks(counts, latency)
+    assert all(ok for _, _, ok in checks.values()) is holds
 
 
 @pytest.mark.parametrize(
     ("qualifies", "price", "use"),
     [(True, 0.020, "default"), (True, up(0.020), "offered"), (False, 0.001, "unchanged")],
 )
-def test_the_price_per_meal_decides_the_apps_use(qualifies: bool, price: float, use: str) -> None:
+def test_the_price_per_meal_bounds_a_candidates_use(
+    qualifies: bool, price: float, use: str
+) -> None:
     assert scorer.app_use(qualifies, price) == use
+
+
+# The outcome for the app: (use of Claude Sonnet 5.6, use of Claude Opus 5.6, upper end of H minus
+# F's MAE on L300, the default, the models offered beside it).
+OUTCOMES = [
+    ("unchanged", "unchanged", -9.0, SONNET, ()),
+    ("default", "unchanged", -9.0, SONNET_5_6, ()),
+    ("offered", "unchanged", -9.0, SONNET, (SONNET_5_6,)),
+    ("unchanged", "default", 9.0, OPUS, ()),
+    ("unchanged", "offered", -9.0, SONNET, (OPUS,)),
+    ("default", "default", -9.0, OPUS, (SONNET_5_6,)),
+    ("default", "default", 9.0, SONNET_5_6, (OPUS,)),
+    ("default", "offered", -9.0, SONNET_5_6, (OPUS,)),
+    ("offered", "default", 9.0, OPUS, (SONNET_5_6,)),
+    ("offered", "offered", -9.0, SONNET, (SONNET_5_6, OPUS)),
+]
+
+
+@pytest.mark.parametrize(
+    ("sonnet", "opus", "mae_high", "default", "offered"),
+    [
+        *OUTCOMES,
+        ("default", "default", down(0.0), OPUS, (SONNET_5_6,)),
+        ("default", "default", 0.0, SONNET_5_6, (OPUS,)),  # the upper end must be below 0
+        ("default", "default", NAN, SONNET_5_6, (OPUS,)),
+    ],
+)
+def test_the_apps_models_follow_from_both_candidates(
+    sonnet: str, opus: str, mae_high: float, default: str, offered: tuple[str, ...]
+) -> None:
+    assert scorer.app_models({"sonnet": sonnet, "opus": opus}, mae_high) == (default, offered)
+
+
+def test_the_outcome_table_of_the_amendment_is_the_one_the_code_applies() -> None:
+    uses = {
+        "does not qualify": "unchanged",
+        "qualifies, at most 0.020 USD": "default",
+        "qualifies, above 0.020 USD": "offered",
+    }
+    models = {"Claude Sonnet 5.6": SONNET_5_6, "Claude Opus 5.6": OPUS}
+    text = amendment_7()
+    table = text[text.index("### The outcome for the app") : text.index("### Early ends")]
+    rows = [line for line in table.splitlines() if line.startswith("| ")][1:]
+    written = []
+    for row in rows:
+        sonnet, opus, high, default, offered = (c.strip() for c in row.strip("|").split("|"))
+        for value in {"below 0": (-9.0,), "0 or above": (0.0, 9.0), "any": (-9.0, 9.0)}[high]:
+            stays = default == "none, Claude Sonnet 5.5 stays"
+            expected = (
+                SONNET if stays else models[default],
+                () if offered == "none" else tuple(models[m] for m in offered.split(" and ")),
+            )
+            found = scorer.app_models({"sonnet": uses[sonnet], "opus": uses[opus]}, value)
+            assert found == expected
+        written.append((uses[sonnet], uses[opus], high))
+    assert len(written) == len(set(written)) == len(OUTCOMES) == 10
+    assert {(s, o) for s, o, _ in written} == {(s, o) for s in uses.values() for o in uses.values()}
 
 
 # Requests, records and their cost
@@ -292,7 +390,7 @@ def reply(
     output_tokens: int = OUT,
     thinking: str | None = None,
 ) -> Message:
-    """A reply of one item; with thinking, a thinking block first, as Claude Opus 5.5 sends."""
+    """A reply of one item; with thinking, a thinking block first, as the candidates send."""
     content: list[dict] = []
     usage: dict = {"input_tokens": input_tokens, "output_tokens": output_tokens}
     if thinking is not None:
@@ -339,6 +437,60 @@ def test_thinking_blocks_are_kept_and_never_parsed() -> None:
     assert (classify(record).status, classify(record).reason) == ("invalid", "empty_text")
 
 
+@pytest.mark.parametrize(
+    ("model", "settings"),
+    [
+        (
+            SONNET,
+            '"max_tokens":600,"messages":[MESSAGE],"model":"claude-sonnet-5-5",'
+            '"thinking":{"type":"between_tools"}',
+        ),
+        (
+            SONNET_5_6,
+            '"max_tokens":2000,"messages":[MESSAGE],"model":"claude-sonnet-5-6",'
+            '"output_config":{"effort":"low"}',
+        ),
+        (
+            OPUS,
+            '"max_tokens":2000,"messages":[MESSAGE],"model":"claude-opus-5-6",'
+            '"output_config":{"effort":"low"}',
+        ),
+    ],
+)
+def test_the_request_of_each_model_byte_for_byte(model: str, settings: str) -> None:
+    image = '{"type":"image","source":{"type":"base64","media_type":"image/png","data":DATA}}'
+    text = '{"type":"text","text":TEXT}'
+    body = "{" + settings.replace("MESSAGE", f'{{"role":"user","content":[{image},{text}]}}') + "}"
+    body = body.replace("DATA", json.dumps(base64.b64encode(png()).decode()))
+    body = body.replace("TEXT", json.dumps(runner.read_prompt("p4").text, ensure_ascii=False))
+    sent = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(200, json=reply(model=model).model_dump(mode="json"))
+
+    client = anthropic.Anthropic(api_key=SECRET, base_url=config.LARGE_BASE_URL, max_retries=0)
+    client._client = httpx2.Client(transport=httpx2.MockTransport(answer))
+    record = runner.make_record(
+        client, model, runner.read_prompt("p4"), "dish_x", png(), lambda s: None
+    )
+    (request,) = sent
+    assert request.content.decode() == body
+    assert str(request.url) == "https://api.anthropic.com/v1/messages"
+    assert "anthropic-beta" not in request.headers
+    assert classify(record).status == "ok"
+
+
+def test_a_refusal_is_not_valid_and_counts_at_its_usage() -> None:
+    def refused(kwargs: dict) -> Message:
+        return reply(output_tokens=0).model_copy(update={"stop_reason": "refusal", "content": []})
+
+    record = record_of(OPUS, refused)
+    assert classify(record).status == "refusal"
+    assert large.cost(record) == pytest.approx(IN * 4e-6)
+    assert scorer.price_per_meal([record]) == pytest.approx((IN + 622) * 4e-6)
+
+
 def test_each_attempt_records_its_seconds() -> None:
     overloaded = [status_error(anthropic.InternalServerError, 529)]
 
@@ -358,7 +510,7 @@ def test_each_attempt_records_its_seconds() -> None:
         (OPUS, "ok"),
         (f"{OPUS}-20261201", "ok"),
         (SONNET, "substituted"),
-        ("claude-opus-5", "substituted"),
+        (SONNET_5_6, "substituted"),
     ],
 )
 def test_the_model_of_a_reply_must_be_the_one_requested(answered: str, status: str) -> None:
@@ -374,6 +526,7 @@ def test_a_records_cost_is_at_its_models_prices() -> None:
     )
     assert large.cost(record_of(OPUS, lambda kwargs: reply())) == pytest.approx(PER_OPUS)
     assert large.cost(record_of(SONNET, lost)) == pytest.approx(WORST_SONNET)
+    assert large.cost(record_of(SONNET_5_6, lost)) == pytest.approx(WORST_SONNET_5_6)
     assert large.cost(record_of(OPUS, lost)) == pytest.approx(WORST_OPUS)
     assert large.cost(record_of(OPUS, rejected)) == 0.0
 
@@ -401,8 +554,8 @@ def test_rule_16_reserves_the_worst_case_at_the_prices_of_the_model_called(
     assert guard.reserve() is None  # a third call in flight could pass the cap
     assert guard.stop.rule == "cost" and guard.stop.exit_code == config.EXIT_STOP
     assert "of amendment 7" in guard.stop.detail and "rule: cost\n" in halt.read_text()
-    sonnet = a7.Guard((), {}, halt, cells={}, model=SONNET)
-    assert sonnet.reserve() == pytest.approx(WORST_SONNET)
+    for model, worst in ((SONNET, WORST_SONNET), (SONNET_5_6, WORST_SONNET_5_6)):
+        assert a7.Guard((), {}, halt, cells={}, model=model).reserve() == pytest.approx(worst)
 
 
 # The runs, with a fake client
@@ -415,13 +568,16 @@ def kcal_of(dish_id: str) -> float:
 
 
 # A reply's total as a share of the reference, by (model, prompt, set). P3 over-estimates the
-# sample; P4 keeps most of it small; Claude Opus 5.5 is right.
+# sample; P4 keeps most of it small; Claude Sonnet 5.6 is near the reference on L300 and Claude
+# Opus 5.6 is right, so both qualify and Claude Opus 5.6 is better.
 FACTORS = {
     (SONNET, "p2", "original"): 1.0,
     (SONNET, "p3", "original"): 1.3,
     (SONNET, "p3", "large"): 0.95,
     (SONNET, "p4", "original"): 1.05,
     (SONNET, "p4", "large"): 0.95,
+    **{(SONNET_5_6, p, "original"): 1.0 for p in ("p3", "p4")},
+    **{(SONNET_5_6, p, "large"): 0.98 for p in ("p3", "p4")},
     **{(OPUS, p, s): 1.0 for p in ("p3", "p4") for s in ("original", "large")},
 }
 IMAGES: dict[str, str] = {}
@@ -440,7 +596,7 @@ def answers(
         set_name = "original" if int(dish_id.removeprefix("dish_")) < 500 else "large"
         model = kwargs["model"]
         kcal = table[model, prompt, set_name] * kcal_of(dish_id)
-        thinking = "Rice, about 300 g." if model == OPUS else None
+        thinking = None if model == SONNET else "Rice, about 300 g."
         return reply(kcal, model=model, thinking=thinking, **reply_args)
 
     return answer
@@ -533,6 +689,11 @@ def prompts_sent(client: FakeClient, start: int) -> list[str]:
     return [TEXTS[c["messages"][0]["content"][1]["text"]] for c in client.calls[start:]]
 
 
+def run_stages(client: FakeClient, *stages: str) -> None:
+    for stage in stages:
+        assert run(client, stage, trial=True) == 0 and run(client, stage) == 0
+
+
 def test_stage_1_runs_its_trial_then_d_then_e_with_p4(
     a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -551,10 +712,19 @@ def test_stage_1_runs_its_trial_then_d_then_e_with_p4(
     assert info["trial"] is True and info["base_url"] == "https://api.anthropic.com"
     assert info["requests"] == {
         SONNET: {"model": SONNET, "max_tokens": 600, "thinking": {"type": "between_tools"}},
+        SONNET_5_6: {
+            "model": SONNET_5_6,
+            "max_tokens": 2000,
+            "output_config": {"effort": "low"},
+        },
         OPUS: {"model": OPUS, "max_tokens": 2000, "output_config": {"effort": "low"}},
     }
-    assert info["prices_usd_per_million_tokens"] == {SONNET: [2.0, 10.0], OPUS: [4.0, 20.0]}
-    assert info["prices_registered"] == "2026-12-18T13:01:27Z" and info["cost_cap_usd"] == 19.5
+    assert info["prices_usd_per_million_tokens"] == {
+        SONNET: [2.0, 10.0],
+        SONNET_5_6: [2.0, 10.0],
+        OPUS: [4.0, 20.0],
+    }
+    assert info["prices_registered"] == config.A7_PRICES_READ and info["cost_cap_usd"] == 19.5
     assert set(info["sha256"]) == {
         "evaluation-protocol.md",
         "p3.txt",
@@ -583,31 +753,48 @@ def test_stage_1_runs_its_trial_then_d_then_e_with_p4(
     assert run(client) == 0 and len(client.calls) == 71  # a recorded call is never repeated
 
 
-def test_stage_2_waits_for_the_prompt_decision_and_sends_opus_its_request(
+def test_each_candidate_waits_for_the_stage_before_it_and_gets_x(
     a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     ids, l300 = a7_setup
     client = FakeClient(answers())
-    assert run(client, "model", trial=True) == config.EXIT_REFUSED and client.calls == []
-    assert "the prompt decision is pending" in capsys.readouterr().out
-    assert run(client, trial=True) == 0 and run(client) == 0
-    assert run(client, "model", trial=True) == 0 and len(client.calls) == 82
-    request = client.calls[71]
-    assert set(request) == {"model", "max_tokens", "output_config", "messages"}
-    assert (request["model"], request["max_tokens"]) == (OPUS, 2000)
-    assert request["output_config"] == {"effort": "low"} and prompts_sent(client, 71) == ["p4"] * 11
-    assert len(trial_files(OPUS, "p4")) == 11
-    out = capsys.readouterr().out
-    assert "trial claude-opus-5-5/p4: 11/11 recorded; ok 11" in out
-    assert f"thinking tokens per reply: {', '.join(['120'] * 11)}" in out
-    assert run(client, "model") == 0 and len(client.calls) == 142
-    called = dishes_called(client, 82)
-    assert set(called[:30]) == set(l300) and set(called[30:]) == set(ids)  # F, then G
-    assert [p.stem for p in files((OPUS, "large", "p4"))] == sorted(l300)
-    assert [p.stem for p in files((OPUS, "original", "p4"))] == sorted(ids)
-    out = capsys.readouterr().out
-    assert "model decision: claude-opus-5-5 qualifies at 0.0088 USD per meal" in out
-    total = 71 * PER_SONNET + 71 * PER_OPUS
+    for stage in ("sonnet", "opus"):
+        assert run(client, stage, trial=True) == config.EXIT_REFUSED and client.calls == []
+        assert "expected stage 1 (prompt) to have ended" in capsys.readouterr().out
+    run_stages(client, "prompt")
+    start = len(client.calls)
+    assert start == 71
+    for stage, model, first, second in (
+        ("sonnet", SONNET_5_6, "F", "G"),
+        ("opus", OPUS, "H", "I"),
+    ):
+        assert run(client, stage, trial=True) == 0 and len(client.calls) == start + 11
+        request = client.calls[start]
+        assert set(request) == {"model", "max_tokens", "output_config", "messages"}
+        assert (request["model"], request["max_tokens"]) == (model, 2000)
+        assert request["output_config"] == {"effort": "low"}
+        assert prompts_sent(client, start) == ["p4"] * 11 and len(trial_files(model, "p4")) == 11
+        out = capsys.readouterr().out
+        assert f"trial {model}/p4: 11/11 recorded; ok 11" in out
+        assert f"thinking tokens per reply: {', '.join(['120'] * 11)}" in out
+        if stage == "sonnet":  # stage 3 waits for stage 2, not for its trial only
+            assert run(client, "opus", trial=True) == config.EXIT_REFUSED
+            assert "expected stage 2 (sonnet) to have ended" in capsys.readouterr().out
+        assert run(client, stage) == 0 and len(client.calls) == start + 71
+        called = dishes_called(client, start + 11)
+        assert set(called[:30]) == set(l300) and set(called[30:]) == set(ids)
+        assert [p.stem for p in files((model, "large", "p4"))] == sorted(l300)
+        assert [p.stem for p in files((model, "original", "p4"))] == sorted(ids)
+        out = capsys.readouterr().out
+        assert f"{first} {model}/large/p4: 30/30" in out
+        assert f"{second} {model}/original/p4: 30/30" in out
+        start = len(client.calls)
+        if stage == "sonnet":
+            assert f"model decision: {SONNET_5_6} qualifies at 0.0044 USD per meal" in out
+            assert "the app: pending until every stage has ended" in out
+    assert f"model decision: {OPUS} qualifies at 0.0088 USD per meal" in out
+    assert f"the app: {OPUS} may become the default, {SONNET_5_6} may be offered beside it" in out
+    total = 142 * PER_SONNET + 71 * PER_OPUS
     assert f"rule 16 sum of the records of amendment 7: {total:.4f} USD" in out
 
 
@@ -623,52 +810,99 @@ def test_an_early_end_after_d_skips_e_and_x_is_p3(
     assert "prompt decision: p4 is not adopted, E was not called; X is p3" in out
     assert out.rstrip().endswith("finished")
     assert run(client) == 0 and len(client.calls) == 41
-    assert run(client, "model", trial=True) == 0 and len(trial_files(OPUS, "p3")) == 11
+    assert run(client, "sonnet", trial=True) == 0 and len(trial_files(SONNET_5_6, "p3")) == 11
     assert prompts_sent(client, 41) == ["p3"] * 11
 
 
-def test_an_early_end_after_f_skips_g(
+def test_an_early_end_after_f_skips_g_and_stage_3_is_still_judged(
     a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    client = FakeClient(answers({(OPUS, "p4", "large"): 0.7}))  # worse than Claude Sonnet 5.5
-    assert run(client, trial=True) == 0 and run(client) == 0
-    assert run(client, "model", trial=True) == 0 and run(client, "model") == 0
-    assert len(client.calls) == 82 + 30 and files((OPUS, "original", "p4")) == []
+    client = FakeClient(answers({(SONNET_5_6, "p4", "large"): 0.7}))  # worse than 5.5
+    run_stages(client, "prompt", "sonnet")
+    assert len(client.calls) == 82 + 30 and files((SONNET_5_6, "original", "p4")) == []
     assert not runner.halt_path().exists()
     out = capsys.readouterr().out
-    assert "claude-opus-5-5/original/p4 is not called" in out
-    assert "model decision: claude-opus-5-5 does not qualify, G was not called" in out
+    assert f"G {SONNET_5_6}/original/p4 is not called" in out
+    assert f"model decision: {SONNET_5_6} does not qualify, G was not called" in out
+    run_stages(client, "opus")
+    out = capsys.readouterr().out
+    assert f"model decision: {OPUS} qualifies" in out
+    assert f"the app: {OPUS} may become the default\n" in out
 
 
-def test_rule_16_stops_the_run_before_the_call_that_could_pass_the_cap(
+def test_an_early_end_after_h_skips_i(
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = FakeClient(answers({(OPUS, "p4", "large"): 0.7}))
+    run_stages(client, "prompt", "sonnet", "opus")
+    assert len(client.calls) == 142 + 11 + 30 and files((OPUS, "original", "p4")) == []
+    out = capsys.readouterr().out
+    assert f"I {OPUS}/original/p4 is not called" in out
+    assert f"model decision: {OPUS} does not qualify, I was not called" in out
+    assert f"the app: {SONNET_5_6} may become the default\n" in out
+
+
+def test_rule_16_stops_stage_3_before_the_call_that_could_pass_the_cap(
     a7_setup: tuple[list[str], list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # One call at a time. Stage 1 and the trial of stage 2 fit; the 6th call of F can still
-    # start, the 7th could pass the cap with its 0.0440 USD. The trial check would hold back F
+    # One call at a time. Stages 1 and 2 and the trial of stage 3 fit; the 6th call of H can still
+    # start, the 7th could pass the cap with its 0.0440 USD. The trial check would hold back H
     # under this cap: the owner's go passes it.
-    before_f = 71 * PER_SONNET + 11 * PER_OPUS
-    cap = before_f + 5 * PER_OPUS + WORST_OPUS + 1e-9
+    before_h = 142 * PER_SONNET + 11 * PER_OPUS
+    cap = before_h + 5 * PER_OPUS + WORST_OPUS + 1e-9
     monkeypatch.setattr(config, "A7_COST_CAP_USD", cap)
     monkeypatch.setattr(config, "WORKERS_PER_CELL", 1)
     client = FakeClient(answers())
-    assert run(client, trial=True) == 0 and run(client) == 0
-    assert run(client, "model", trial=True) == config.EXIT_PAUSE
-    assert "rule: trial_cost\n" in halt_text() and len(client.calls) == 82
-    assert run(client, "model") == config.EXIT_REFUSED and len(client.calls) == 82
-    assert run(client, "model", ack_halt=True) == config.EXIT_STOP
-    assert len(client.calls) == 82 + 6 and len(files((OPUS, "large", "p4"))) == 6
+    run_stages(client, "prompt", "sonnet")  # their checks do not count what stage 3 needs
+    assert run(client, "opus", trial=True) == config.EXIT_PAUSE
+    assert "rule: trial_cost\n" in halt_text() and len(client.calls) == 153
+    assert run(client, "opus") == config.EXIT_REFUSED and len(client.calls) == 153
+    assert run(client, "opus", ack_halt=True) == config.EXIT_STOP
+    assert len(client.calls) == 153 + 6 and len(files((OPUS, "large", "p4"))) == 6
     assert "rule: cost\n" in halt_text() and "exit_code: 2\n" in halt_text()
-    assert f"cost_usd: {before_f + 6 * PER_OPUS:.4f}" in halt_text()
+    assert f"cost_usd: {before_h + 6 * PER_OPUS:.4f}" in halt_text()
     assert sum(large.cost(r) for r in a7.recorded().values()) <= cap
-    assert run(client, "model") == config.EXIT_REFUSED  # the owner decides
-    assert run(client, "model", ack_halt=True) == config.EXIT_STOP and len(client.calls) == 88
+    assert run(client, "opus") == config.EXIT_REFUSED  # the owner decides
+    assert run(client, "opus", ack_halt=True) == config.EXIT_STOP and len(client.calls) == 159
+
+
+def test_when_the_money_ends_before_stage_3_it_is_not_run_and_the_app_is_decided(
+    a7_setup: tuple[list[str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids, _ = a7_setup
+    # Stages 1 and 2 fit to the cent: not one call of Claude Opus 5.6 can start.
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 142 * PER_SONNET + WORST_SONNET_5_6)
+    monkeypatch.setattr(config, "WORKERS_PER_CELL", 1)
+    client = FakeClient(answers())
+    run_stages(client, "prompt", "sonnet")
+    assert run(client, "opus", trial=True) == config.EXIT_STOP and len(client.calls) == 142
+    assert "rule: cost\n" in halt_text()
+    score_a7(ids)
+    assert parts_of()["app", "default"]["value"] == "pending"
+    (config.RAW_DIR / a7.ended_file("opus")).write_text("2026-12-28\n")
+    capsys.readouterr()
+    section = score_a7(ids)
+    parts = parts_of()
+    assert parts["sonnet", "outcome"]["value"] == "qualifies"
+    assert parts["opus", "outcome"]["value"] == "not run"
+    assert parts["app", "default"]["value"] == SONNET_5_6
+    assert parts["app", "offered beside it"]["value"] == "none"
+    text = f"{OPUS} is not judged, its stage was not run"
+    assert text in section and text in capsys.readouterr().out
+    assert "Stage 3 ended on 2026-12-28" in section
+    assert f"The app: {SONNET_5_6} may become the default." in section
+    assert run(client, "opus", trial=True, ack_halt=True) == config.EXIT_REFUSED
+    assert len(client.calls) == 142
 
 
 @pytest.mark.parametrize(("input_tokens", "held"), [(136000, False), (137000, True)])
 def test_a_trial_whose_projection_passes_the_cap_pauses_with_exit_3(
     a7_setup: tuple[list[str], list[str]], input_tokens: int, held: bool
 ) -> None:
-    # 30 dishes per cell here: C is the trial's 11 calls, and the run is 60 more.
+    # 30 dishes per cell here: C is the trial's 11 calls, and the run is 60 more. What stages 2 and
+    # 3 would need is not counted.
     each = (input_tokens * 2 + OUT * 10) / 1e6
     assert (71 * each > 19.50) is held
     client = FakeClient(answers(input_tokens=input_tokens))
@@ -743,7 +977,7 @@ def test_a_date_left_to_fill_refuses_every_invocation(
     config.AMENDMENTS_FILE.write_text(amendments)
     decisions = config.DECISIONS_FILE.read_text()
     config.DECISIONS_FILE.write_text(decisions.replace("2026-12-19", "<date>"))
-    for stage, trial in (("prompt", True), ("prompt", False), ("model", True), ("model", False)):
+    for stage, trial in ((s, trial) for s in a7.STAGES for trial in (True, False)):
         assert run(client, stage, trial=trial) == config.EXIT_REFUSED
         assert "D059 still holds <date>" in capsys.readouterr().out
     assert client.calls == []
@@ -805,11 +1039,11 @@ def test_the_cli_reads_the_key_and_checks_the_prices_of_the_stages_model(
         a7, "run_a7", lambda client, key, **kwargs: built.append((client, key, kwargs)) or 0
     )
     read = datetime.now(UTC).isoformat(timespec="seconds")
-    argv = ["run-a7", "--stage", "model", "--trial", "--prices-read-utc", read]
+    argv = ["run-a7", "--stage", "opus", "--trial", "--prices-read-utc", read]
     assert cli.main([*argv, "--prices", "4,20"]) == 0
     ((client, key, kwargs),) = built
     assert key == SECRET and kwargs == {
-        "stage": "model",
+        "stage": "opus",
         "prices_read_utc": read,
         "trial": True,
         "ack_halt": False,
@@ -817,9 +1051,10 @@ def test_the_cli_reads_the_key_and_checks_the_prices_of_the_stages_model(
     assert (client.api_key, client.max_retries, client.timeout) == (SECRET, 0, 120.0)
     assert cli.main([*argv, "--prices", "2,10"]) == config.EXIT_REFUSED
     out = capsys.readouterr().out
-    assert "expected the prices of claude-opus-5-5 to be 4,20" in out and SECRET not in out
-    argv = ["run-a7", "--stage", "prompt", "--prices-read-utc", read, "--prices", "2,10"]
-    assert cli.main(argv) == 0 and built[-1][2]["stage"] == "prompt"
+    assert "expected the prices of claude-opus-5-6 to be 4,20" in out and SECRET not in out
+    for stage in ("prompt", "sonnet"):
+        argv = ["run-a7", "--stage", stage, "--prices-read-utc", read, "--prices", "2,10"]
+        assert cli.main(argv) == 0 and built[-1][2]["stage"] == stage
     with pytest.raises(SystemExit):
         cli.main(["run-a7", "--prices-read-utc", read, "--prices", "2,10"])  # no stage
     with pytest.raises(SystemExit):
@@ -840,9 +1075,8 @@ def rows_of(name: str) -> list[dict[str, str]]:
     return [dict(zip(header.split("\t"), line.split("\t"), strict=True)) for line in lines]
 
 
-def run_both_stages(client: FakeClient) -> None:
-    for stage in ("prompt", "model"):
-        assert run(client, stage, trial=True) == 0 and run(client, stage) == 0
+def parts_of() -> dict[tuple[str, str], dict[str, str]]:
+    return {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
 
 
 def test_nothing_is_scored_before_the_run_file_exists(
@@ -852,41 +1086,72 @@ def test_nothing_is_scored_before_the_run_file_exists(
     assert score_a7(ids) == "" and list(config.RESULTS_DIR.iterdir()) == []
 
 
-def test_both_decisions_are_scored_and_written(
+def test_every_decision_is_scored_and_written(
     a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
     ids, _ = a7_setup
-    run_both_stages(FakeClient(answers()))
+    run_stages(FakeClient(answers()), "prompt", "sonnet", "opus")
     section = score_a7(ids)
     cells = {r["cell"]: r for r in rows_of("cells_a7.tsv")}
-    assert list(cells) == ["A", "D", "C", "E", "F", "G"]
-    assert [cells[c]["reused"] for c in cells] == ["true", "false", "true", "false"] + ["false"] * 2
-    assert (cells["F"]["model"], cells["F"]["set"], cells["F"]["prompt"]) == (OPUS, "large", "p4")
-    assert cells["F"]["n_recorded"] == "30" and cells["F"]["thinking_tokens"] == str(30 * THINKING)
-    assert float(cells["F"]["cost_usd"]) == pytest.approx(30 * PER_OPUS)
-    assert cells["F"]["n_slow"] == "0" and cells["E"]["thinking_tokens"] == "n/a"
+    assert list(cells) == ["A", "D", "C", "E", "F", "G", "H", "I"]
+    assert [c for c in cells if cells[c]["reused"] == "true"] == ["A", "C"]
+    for name, model, set_name in (
+        ("F", SONNET_5_6, "large"),
+        ("G", SONNET_5_6, "original"),
+        ("H", OPUS, "large"),
+        ("I", OPUS, "original"),
+    ):
+        cell = cells[name]
+        assert (cell["model"], cell["set"], cell["prompt"]) == (model, set_name, "p4")
+        assert cell["n_recorded"] == "30" and cell["thinking_tokens"] == str(30 * THINKING)
+        assert cell["n_slow"] == "0"
+    assert float(cells["F"]["cost_usd"]) == pytest.approx(30 * PER_SONNET)
+    assert float(cells["H"]["cost_usd"]) == pytest.approx(30 * PER_OPUS)
+    assert cells["E"]["thinking_tokens"] == "n/a"
     assert cells["A"]["n_slow"] == cells["C"]["n_slow"] == "n/a"  # no time per attempt
     assert float(cells["D"]["mean_relative_bias"]) == pytest.approx(0.05)
     diffs = {(r["comparison"], r["metric"]): r for r in rows_of("differences_a7.tsv")}
-    assert len(diffs) == 4 * 6
+    compared = ("D minus A", "E minus C", "F minus E", "G minus D", "H minus E", "I minus D")
+    assert {c for c, _ in diffs} == {*compared, "H minus F"} and len(diffs) == 7 * 6
     assert float(diffs["D minus A", "mean_relative_bias"]["difference"]) == pytest.approx(-0.25)
     assert diffs["D minus A", "mean_relative_bias"]["verdict"] == "negative"
     assert float(diffs["E minus C", "mae"]["high"]) == 0.0
-    assert diffs["F minus E", "mae"]["verdict"] == "negative"
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    for comparison in ("F minus E", "H minus E", "H minus F"):
+        assert diffs[comparison, "mae"]["verdict"] == "negative"
+    parts = parts_of()
     assert parts["prompt", "outcome"]["value"] == "p4"
-    assert parts["model", "outcome"]["value"] == "default"
-    assert all(r["holds"] == "true" for (_, p), r in parts.items() if p != "outcome")
-    price = (IN + 622) * 4e-6 + OUT * 20e-6
-    assert float(parts["model", "price per meal (USD)"]["value"]) == pytest.approx(price)
-    calls = rows_of("per_call_a7.tsv")
-    assert len(calls) == 4 * 30 and {r["thinking_tokens"] for r in calls if r["model"] == OPUS} == {
-        "120"
+    assert parts["sonnet", "outcome"]["value"] == parts["opus", "outcome"]["value"] == "qualifies"
+    assert parts["app", "default"]["value"] == OPUS
+    assert parts["app", "offered beside it"]["value"] == SONNET_5_6
+    assert {r["holds"] for r in parts.values()} == {"true", ""}
+    prices = {
+        "sonnet": (IN + 622) * 2e-6 + OUT * 10e-6,
+        "opus": (IN + 622) * 4e-6 + OUT * 20e-6,
     }
-    assert "## Amendment 7: prompt P4 and Claude Opus 5.5" in section
+    for stage, price in prices.items():
+        assert float(parts[stage, "price per meal (USD)"]["value"]) == pytest.approx(price)
+        assert f"{a7.STAGES[stage].model} qualifies at {price:.4f} USD per meal." in section
+    calls = rows_of("per_call_a7.tsv")
+    assert len(calls) == 6 * 30
+    assert {r["thinking_tokens"] for r in calls if r["model"] != SONNET} == {"120"}
+    assert "## Amendment 7: prompt P4, Claude Sonnet 5.6 and Claude Opus 5.6" in section
     assert "Decision: adopt p4; X is p4." in section
-    assert f"qualifies at {price:.4f} USD per meal" in section and "the app's default" in section
-    assert "amendment 7: records D 30, E 30, F 30, G 30" in capsys.readouterr().out
+    assert f"The app: {OPUS} may become the default, {SONNET_5_6} may be offered" in section
+    assert "amendment 7: records D 30, E 30, F 30, G 30, H 30, I 30" in capsys.readouterr().out
+
+
+def test_claude_sonnet_5_6_keeps_the_default_when_claude_opus_5_6_is_not_better(
+    a7_setup: tuple[list[str], list[str]],
+) -> None:
+    ids, _ = a7_setup
+    client = FakeClient(answers({(SONNET_5_6, "p4", "large"): 1.0}))  # equal: the upper end is 0
+    run_stages(client, "prompt", "sonnet", "opus")
+    score_a7(ids)
+    parts = parts_of()
+    row = parts["app", "H minus F: high of the MAE"]
+    assert float(row["value"]) == 0.0 and row["holds"] == "false"
+    assert parts["app", "default"]["value"] == SONNET_5_6
+    assert parts["app", "offered beside it"]["value"] == OPUS
 
 
 def test_a_stage_short_of_its_records_leaves_its_decision_pending(
@@ -894,14 +1159,14 @@ def test_a_stage_short_of_its_records_leaves_its_decision_pending(
 ) -> None:
     ids, _ = a7_setup
     client = FakeClient(answers())
-    assert run(client, trial=True) == 0 and run(client) == 0
+    run_stages(client, "prompt")
     files((SONNET, "large", "p4"))[0].unlink()
     section = score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    parts = parts_of()
     assert parts["prompt", "outcome"]["value"] == "pending"
-    assert not any(d == "model" for d, _ in parts)
-    assert "Decision: pending, the run has not ended." in section
-    assert run(client, "model", trial=True) == config.EXIT_REFUSED
+    assert {decision for decision, _ in parts} == {"prompt"}
+    assert "Decision: pending, the stage has not ended." in section
+    assert run(client, "sonnet", trial=True) == config.EXIT_REFUSED
 
 
 def test_a_stage_ended_short_fails_its_counts_and_makes_no_further_call(
@@ -909,36 +1174,47 @@ def test_a_stage_ended_short_fails_its_counts_and_makes_no_further_call(
 ) -> None:
     ids, _ = a7_setup
     client = FakeClient(answers())
-    assert run(client, trial=True) == 0 and run(client) == 0
+    run_stages(client, "prompt")
     files((SONNET, "large", "p4"))[0].unlink()  # E short, as after a stop
-    (config.RAW_DIR / config.A7_ENDED_FILES["prompt"]).write_text("2026-12-20\n")
+    (config.RAW_DIR / a7.ended_file("prompt")).write_text("2026-12-20\n")
     section = score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
+    parts = parts_of()
     assert parts["prompt", "E records"]["holds"] == "false"
     assert parts["prompt", "outcome"]["value"] == "p3"
     assert "Stage 1 ended on 2026-12-20" in section
     calls = len(client.calls)
     for trial in (True, False):
         assert run(client, trial=trial) == config.EXIT_REFUSED and len(client.calls) == calls
-    assert run(client, "model", trial=True) == 0 and prompts_sent(client, calls) == ["p3"] * 11
-    assert run(client, "model") == 0
-    files((OPUS, "original", "p3"))[0].unlink()
+
+    # Stage 2 ends with G short: Claude Sonnet 5.6 does not qualify and stage 3 is still judged,
+    # with P3 against A and C.
+    run_stages(client, "sonnet")
+    assert prompts_sent(client, calls) == ["p3"] * 71
+    files((SONNET_5_6, "original", "p3"))[0].unlink()
     score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
-    assert parts["model", "outcome"]["value"] == "pending"
-    (config.RAW_DIR / config.A7_ENDED_FILES["model"]).write_text("2026-12-21\n")
+    parts = parts_of()
+    assert parts["sonnet", "outcome"]["value"] == parts["app", "default"]["value"] == "pending"
+    assert run(client, "opus", trial=True) == config.EXIT_REFUSED
+    (config.RAW_DIR / a7.ended_file("sonnet")).write_text("2026-12-21\n")
+    run_stages(client, "opus")
     score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
-    assert parts["model", "G records"]["holds"] == "false"
-    assert parts["model", "outcome"]["value"] == "unchanged"
+    parts = parts_of()
+    assert parts["sonnet", "G records"]["holds"] == "false"
+    assert parts["sonnet", "outcome"]["value"] == "does not qualify"
+    assert "H minus C" in parts["opus", "L300 bullet"]["bound"]
+    assert "I minus A" in parts["opus", "sample bullet"]["bound"]
+    assert parts["opus", "outcome"]["value"] == "qualifies"
+    assert parts["app", "default"]["value"] == OPUS
+    assert parts["app", "offered beside it"]["value"] == "none"
 
 
-def test_four_replies_of_f_above_60_seconds_fail_the_model_decision(
-    a7_setup: tuple[list[str], list[str]],
+@pytest.mark.parametrize(("stage", "first"), [("sonnet", "F"), ("opus", "H")])
+def test_four_replies_above_60_seconds_fail_a_candidate(
+    a7_setup: tuple[list[str], list[str]], stage: str, first: str
 ) -> None:
     ids, _ = a7_setup
-    run_both_stages(FakeClient(answers()))
-    paths = files((OPUS, "large", "p4"))
+    run_stages(FakeClient(answers()), "prompt", "sonnet", "opus")
+    paths = files((a7.STAGES[stage].model, "large", "p4"))
 
     def rewrite(path: Path, reply_s: float, total_s: float) -> None:
         """A retry and its wait, then the attempt that returned the reply."""
@@ -955,15 +1231,15 @@ def test_four_replies_of_f_above_60_seconds_fail_the_model_decision(
     error = {"type": "overloaded_error", "status": 529, "request_id": None, "message": "busy"}
     paths[10].write_text(json.dumps(failed | {"response": None, "error": error, "elapsed_s": 200}))
     score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
-    assert parts["model", "F above 60 s"]["value"] == "3"  # 60.0 s is not above 60 s
-    assert parts["model", "F not valid"]["value"] == "1"
-    assert parts["model", "outcome"]["value"] == "default"
+    parts = parts_of()
+    assert parts[stage, f"{first} above 60 s"]["value"] == "3"  # 60.0 s is not above 60 s
+    assert parts[stage, f"{first} not valid"]["value"] == "1"
+    assert parts[stage, "outcome"]["value"] == "qualifies"
     rewrite(paths[4], 61.0, 64.0)
     score_a7(ids)
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
-    assert parts["model", "F above 60 s"]["holds"] == "false"
-    assert parts["model", "outcome"]["value"] == "unchanged"
+    parts = parts_of()
+    assert parts[stage, f"{first} above 60 s"]["holds"] == "false"
+    assert parts[stage, "outcome"]["value"] == "does not qualify"
 
 
 def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
@@ -971,8 +1247,8 @@ def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
 ) -> None:
     ids, _ = a7_setup
     client = FakeClient(answers())
-    assert run(client, trial=True) == 0 and run(client) == 0
-    assert run(client, "model", trial=True) == 0
+    run_stages(client, "prompt")
+    assert run(client, "sonnet", trial=True) == 0
     good = answers()
 
     def answer(kwargs: dict) -> Message:
@@ -981,22 +1257,21 @@ def test_a_call_without_an_http_status_is_scored_at_its_models_worst_case(
         return good(kwargs)
 
     client.handler = answer
-    assert run(client, "model") == 0
+    assert run(client, "sonnet") == 0
     capsys.readouterr()
     score_a7(ids)
     lost_dish = next(
         p.stem
-        for p in files((OPUS, "large", "p4"))
+        for p in files((SONNET_5_6, "large", "p4"))
         if json.loads(p.read_text())["response"] is None
     )
     out = capsys.readouterr().out
     assert f"price per meal leaves out 1 call without usage: F {lost_dish}" in out
     cells = {r["cell"]: r for r in rows_of("cells_a7.tsv")}
-    assert float(cells["F"]["cost_usd"]) == pytest.approx(29 * PER_OPUS + WORST_OPUS)
+    assert float(cells["F"]["cost_usd"]) == pytest.approx(29 * PER_SONNET + WORST_SONNET_5_6)
     assert (cells["F"]["n_error"], cells["F"]["n_valid"]) == ("1", "29")
-    parts = {(r["decision"], r["part"]): r for r in rows_of("decision_a7.tsv")}
-    price = (IN + 622) * 4e-6 + OUT * 20e-6  # over the replies only
-    assert float(parts["model", "price per meal (USD)"]["value"]) == pytest.approx(price)
+    price = (IN + 622) * 2e-6 + OUT * 10e-6  # over the replies only
+    assert float(parts_of()["sonnet", "price per meal (USD)"]["value"]) == pytest.approx(price)
 
 
 def test_scoring_refuses_files_changed_since_the_run(

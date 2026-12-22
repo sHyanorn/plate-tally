@@ -142,13 +142,14 @@ Question: whether prompt P3 or a linear de-compression of the total (dc) reduces
 
 - [x] M11.1 Items typed by hand may leave out the name, and per serving the grams; the converter starts on a new meal (R10, R27, D058).
 
-## M12 Small portions and Claude Opus 5.5
+## M12 Small portions, Claude Sonnet 5.6 and Claude Opus 5.6
 
-Question: whether prompt P4 cuts Claude Sonnet 5.5's over-estimate on the sample and keeps P3's gain on L300, and whether Claude Opus 5.5, sent the prompt that question leaves to the app, estimates L300 better without doing worse on the sample, at a price per meal the app can make its default (amendment 7, D059).
+Question: whether prompt P4 cuts Claude Sonnet 5.5's over-estimate on the sample and keeps P3's gain on L300, and whether Claude Sonnet 5.6 or Claude Opus 5.6, sent the prompt that question leaves to the app, estimates L300 better without doing worse on the sample, at a price per meal the app can make its default (amendment 7, D059).
 
 - [x] M12.1 Amendment 7 and D059, with P4, registered before any call.
-- [x] M12.2 Evaluation code: run-a7 with both requests, rule 16, the trial checks and the early ends, and the scoring of both decisions.
+- [x] M12.2 Evaluation code: run-a7 with the three requests, rule 16, the trial checks and the early ends, and the scoring of every decision.
 - [ ] M12.3 Stage 1: trial of 11 calls of P4, then cells D and E; records into eval/trial and eval/raw.
-- [ ] M12.4 Stage 2: trial of 11 calls of Claude Opus 5.5, then cells F and G.
-- [ ] M12.5 Score and publish; record the outcomes in DECISIONS.
-- [ ] M12.6 If P4 is adopted or Claude Opus 5.5 qualifies: the change in the app, with its own decision.
+- [ ] M12.4 Stage 2: trial of 11 calls of Claude Sonnet 5.6, then cells F and G.
+- [ ] M12.5 Stage 3: trial of 11 calls of Claude Opus 5.6, then cells H and I.
+- [ ] M12.6 Score and publish; record the outcomes in DECISIONS.
+- [ ] M12.7 If P4 is adopted or a new model qualifies: the change in the app, with its own decision.

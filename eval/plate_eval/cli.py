@@ -54,13 +54,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     run_a7 = commands.add_parser(
         "run-a7",
-        help="call Claude Sonnet 5.5, then Claude Opus 5.5, for amendment 7 "
+        help="call Claude Sonnet 5.5, then Claude Sonnet 5.6 and Claude Opus 5.6, for amendment 7 "
         "(key in ANTHROPIC_API_KEY)",
     )
     run_a7.add_argument(
         "--stage",
         choices=list(a7.STAGES),
-        help="prompt: P4 with Claude Sonnet 5.5; model: Claude Opus 5.5 with X",
+        help="prompt: Claude Sonnet 5.5 with P4; sonnet: Claude Sonnet 5.6 with X; "
+        "opus: Claude Opus 5.6 with X",
     )
     for hosted in (run_large, run_a7):
         hosted.add_argument("--trial", action="store_true", help="the trial outside L300")
@@ -130,9 +131,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
             print("refusing to start: ANTHROPIC_CUSTOM_HEADERS is set, the SDK would send it")
             return config.EXIT_REFUSED
-        model, amendment = (
-            (a7.STAGES[args.stage], "amendment 7") if amendment_7 else (large.MODEL, "amendment 6")
-        )
+        model = a7.STAGES[args.stage].model if amendment_7 else large.MODEL
+        amendment = f"amendment {7 if amendment_7 else 6}"
         try:
             read = large.checked_prices(
                 args.prices_read_utc, args.prices, datetime.now(UTC), model, amendment

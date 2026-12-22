@@ -1,7 +1,7 @@
-"""Amendment 7: prompt P4 with Claude Sonnet 5.5, then Claude Opus 5.5 with X, the prompt that
-the first stage leaves to the app. The trials and runs of both stages, rule 16 (rule 14 on the
-records of this amendment, each call's worst case at its model's prices), rule 15, the trial
-check, and the early ends, which apply the scorer's decisions.
+"""Amendment 7: prompt P4 with Claude Sonnet 5.5, then the candidates Claude Sonnet 5.6 and
+Claude Opus 5.6 with X, the prompt that the first stage leaves to the app. The trials and runs of
+the three stages, rule 16 (rule 14 on the records of this amendment, each call's worst case at its
+model's prices), rule 15, the trial check, and the early ends, which apply the scorer's decisions.
 
 A cell is (model, set, prompt). Calls, records and checks are amendment 6's."""
 
@@ -21,37 +21,53 @@ import numpy as np
 from plate_eval import config, data, kimi, large, local, runner, scorer
 from plate_eval.data import sha256
 
-SONNET = config.LARGE_MODEL
-OPUS = config.OPUS_MODEL
-STAGES = {"prompt": SONNET, "model": OPUS}  # the model each stage calls
 Cell = tuple[str, str, str]  # (model, set, prompt); set is "original" (the sample) or "large"
-LETTERS = {
-    (SONNET, "original"): "D",
-    (SONNET, "large"): "E",
-    (OPUS, "large"): "F",
-    (OPUS, "original"): "G",
+
+
+@dataclass(frozen=True)
+class Stage:
+    """The model a stage calls and the sets of its two cells by letter, in run order. When the
+    first cell settles the stage's decision, the second is not called."""
+
+    model: str
+    cells: dict[str, str]
+
+
+STAGES = {  # in run order; the runner, the dry run and the scorer take the cells from here
+    "prompt": Stage(config.LARGE_MODEL, {"D": "original", "E": "large"}),
+    "sonnet": Stage("claude-sonnet-5-6", {"F": "large", "G": "original"}),
+    "opus": Stage("claude-opus-5-6", {"H": "large", "I": "original"}),
 }
-EARLY_END = {  # why a stage's second cell is not called
-    "prompt": "D's counts or the sample bullet of the prompt decision fail",
-    "model": "F's counts or the L300 bullet of the model decision fail",
-}
+CANDIDATES = [name for name in STAGES if name != "prompt"]  # the stages of the model decision
 # Amendment 7, Expected cost: P3's records of Claude Sonnet 5.5 have 613 input tokens per call,
 # and P4 adds about 67; their mean output tokens on each set and in the trial; P3's longest reply.
 INPUT_TOKENS = 613 + 67
 OUTPUT_TOKENS = {"original": 130.4, "large": 180.9, "trial": 118.5}
-THINKING_GUESSES = (0, 300, 1000)  # Claude Opus 5.5's thinking tokens per call, before its trial
+THINKING_GUESSES = (0, 300, 1000)  # a candidate's thinking tokens per call, before its trial
 LONGEST_SONNET_REPLY = 508
 DATE_PLACEHOLDER = "<date>"  # in amendment 7 and D059 until they are registered
 
 
-def label(cell: Cell) -> str:
-    return f"{LETTERS[cell[:2]]} {'/'.join(cell)}"
+def stage_cells(stage: str, prompt: str) -> dict[str, Cell]:
+    """The cells of a stage by letter, in run order."""
+    s = STAGES[stage]
+    return {letter: (s.model, set_name, prompt) for letter, set_name in s.cells.items()}
 
 
-def stage_cells(stage: str, prompt: str) -> tuple[Cell, Cell]:
-    """The cells of a stage in run order: D then E, or F then G."""
-    sets = ("original", "large") if stage == "prompt" else ("large", "original")
-    return (STAGES[stage], sets[0], prompt), (STAGES[stage], sets[1], prompt)
+def label(letter: str, cell: Cell) -> str:
+    return f"{letter} {'/'.join(cell)}"
+
+
+def early_end(stage: str) -> str:
+    """Why a stage's second cell is not called."""
+    first = next(iter(STAGES[stage].cells))
+    bullet = "sample bullet of the prompt" if stage == "prompt" else "L300 bullet of the model"
+    return f"{first}'s counts or the {bullet} decision fail"
+
+
+def ended_file(stage: str) -> str:
+    """In RAW_DIR, holding the UTC date on which the stage ended short of its records."""
+    return f"{config.A7_ROOT}-{stage}-ended.txt"
 
 
 def cell_path(cell: Cell, key: str) -> Path:
@@ -62,22 +78,23 @@ def trial_todo(stage: str, prompt: str) -> local.Todo:
     """The stage's prompt and model on amendment 6's trial dishes, then on the first again."""
     ids = large.trial_ids()
     calls = [(d, d) for d in ids] + [(ids[0] + config.TRIAL_REPEAT, ids[0])]
-    root = config.TRIAL_DIR / config.A7_ROOT / STAGES[stage] / prompt
+    root = config.TRIAL_DIR / config.A7_ROOT / STAGES[stage].model / prompt
     return [(key, d, root / f"{key}.json") for key, d in calls]
 
 
 def run_todos(
     stage: str, prompt: str, original: list[str], large_ids: list[str]
-) -> dict[Cell, local.Todo]:
+) -> dict[str, local.Todo]:
+    """The calls of a stage's cells, by the name the reports give them."""
     ids = {"original": original, "large": large_ids}
     return {
-        cell: [(d, d, cell_path(cell, d)) for d in ids[cell[1]]]
-        for cell in stage_cells(stage, prompt)
+        label(letter, cell): [(d, d, cell_path(cell, d)) for d in ids[cell[1]]]
+        for letter, cell in stage_cells(stage, prompt).items()
     }
 
 
 def recorded() -> dict[Path, dict]:
-    """Every record of the amendment: the trials and runs of both stages."""
+    """Every record of the amendment: the trials and runs of all stages."""
     roots = (config.TRIAL_DIR / config.A7_ROOT, config.RAW_DIR / config.A7_ROOT)
     return {p: json.loads(p.read_text()) for root in roots for p in sorted(root.rglob("*.json"))}
 
@@ -94,14 +111,15 @@ def trial_check(stage: str, prompt: str) -> runner.Stop | None:
     """Amendment 7, Trial check: C, the cost of the amendment's records so far, plus the
     stage's run calls times m, its trial's mean cost per call that may have been billed, against
     the cap. C leaves out the stage's own run records, which the projection stands for, so a
-    restart sees the check as the trial did. Without a reply the check fires."""
+    restart sees the check as the trial did. What a later stage would need is not counted.
+    Without a reply the check fires."""
     trial = list(large.records_of(trial_todo(stage, prompt)).values())
     if not any(r["response"] is not None for r in trial):
         detail = f"none of the {len(trial)} trial calls returned a reply"
         return runner.Stop(config.EXIT_PAUSE, "trial_cost", detail)
     billed = [large.cost(r) for r in trial if r["response"] is not None or kimi.unanswered(r)]
     mean = sum(billed) / len(billed)
-    own = config.RAW_DIR / config.A7_ROOT / STAGES[stage]
+    own = config.RAW_DIR / config.A7_ROOT / STAGES[stage].model
     so_far = sum(large.cost(r) for p, r in recorded().items() if not p.is_relative_to(own))
     calls = len(stage_cells(stage, prompt)) * config.SAMPLE_SIZE
     projected = so_far + calls * mean
@@ -181,9 +199,9 @@ def unfilled_dates() -> list[str]:
 
 
 def run_info(trial: bool, prices_read_utc: str) -> dict:
-    """The run file of both stages: everything a restart must find unchanged, the date and the
+    """The run file of all stages: everything a restart must find unchanged, the date and the
     price reading."""
-    models = list(STAGES.values())
+    models = [s.model for s in STAGES.values()]
     return {
         "utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "trial": trial,
@@ -205,7 +223,7 @@ def run_info(trial: bool, prices_read_utc: str) -> dict:
 class Plan:
     """What an invocation calls, as preflight found it."""
 
-    prompt: str  # p4 in stage 1, X in stage 2
+    prompt: str  # p4 in stage 1, X in stages 2 and 3
     original: list[str]
     large_ids: list[str]
     reference: dict[str, float]
@@ -221,7 +239,7 @@ def preflight(
             "expected the dates of amendment 7 and D059 to be filled in before any call, "
             + ", ".join(f"{name} still holds {DATE_PLACEHOLDER}" for name in unfilled)
         )
-    ended = config.RAW_DIR / config.A7_ENDED_FILES[stage]
+    ended = config.RAW_DIR / ended_file(stage)
     if ended.exists():
         raise runner.Refused(
             f"{ended} exists: stage {stage} ended on {ended.read_text().strip()} and makes no "
@@ -236,10 +254,16 @@ def preflight(
     original, large_ids = runner.checked_sample(), large.checked_large_sample()
     reference = data.load_reference()
     prompt = "p4"
-    if stage == "model":
-        prompt = scorer.a7_score(original, large_ids, reference, config.BOOTSTRAP_RESAMPLES).prompt
-        if prompt == "pending":
-            raise runner.Refused("expected stage 1 to have ended, the prompt decision is pending")
+    if stage in CANDIDATES:
+        score = scorer.a7_score(original, large_ids, reference, config.BOOTSTRAP_RESAMPLES)
+        for number, earlier in enumerate(STAGES, 1):
+            if earlier == stage:
+                break
+            if score.outcome[earlier] == "pending":
+                raise runner.Refused(
+                    f"expected stage {number} ({earlier}) to have ended, its decision is pending"
+                )
+        prompt = score.outcome["prompt"]
     if not trial:
         expected = trial_todo(stage, prompt)
         done = sum(path.exists() for _, _, path in expected)
@@ -298,16 +322,15 @@ def execute(
     plan: Plan,
     sleep: Callable[[float], None],
 ) -> int:
-    model, prompt = STAGES[stage], plan.prompt
+    model, prompt = STAGES[stage].model, plan.prompt
     if trial:
         todos = {f"trial {model}/{prompt}": trial_todo(stage, prompt)}
     else:
-        runs = run_todos(stage, prompt, plan.original, plan.large_ids)
-        todos = {label(cell): todo for cell, todo in runs.items()}
+        todos = run_todos(stage, prompt, plan.original, plan.large_ids)
     cells = {name: runner.CellState() for name in todos}
     guard = Guard((), {}, runner.halt_path(), cells=cells, model=model)
     own = {path for todo in todos.values() for _, _, path in todo}
-    for path, record in recorded().items():  # rule 16 counts the trials and runs of both stages
+    for path, record in recorded().items():  # rule 16 counts the trials and runs of all stages
         if path not in own:
             guard.cost += guard.record_cost(record["model"], record)
     for name, todo in todos.items():  # records of earlier invocations
@@ -327,8 +350,7 @@ def execute(
         if guard.stop is not None:
             break
         if name == names[-1] and not trial:  # the early ends, before the second cell's first call
-            score = decided()
-            if score.prompt_early if stage == "prompt" else score.model_early:
+            if decided().early[stage]:
                 skipped = name
                 break
         large.run_cell(client, secret, guard, name, prompt, todo, workers, sleep)
@@ -337,13 +359,9 @@ def execute(
 
     print(report(todos, trial, stage, prompt))
     if skipped is not None:
-        print(f"{skipped} is not called: {EARLY_END[stage]}")
+        print(f"{skipped} is not called: {early_end(stage)}")
     if not trial and guard.stop is None:
-        score = decided()
-        if stage == "prompt":
-            print(f"prompt decision: {scorer.prompt_outcome_text(score)}")
-        else:
-            print(f"model decision: {scorer.model_outcome_text(score)}")
+        print("\n".join(scorer.outcome_lines(decided(), stage)))
     print(f"rule 16 sum of the records of amendment 7: {guard.cost:.4f} USD")
     if guard.stop is not None:
         stop = guard.stop
@@ -387,12 +405,13 @@ def run_a7(
 def dry_run_report() -> str:
     """The plan and its expected cost: no key, no network, nothing called."""
     n = config.SAMPLE_SIZE
-    trial_calls = config.TRIAL_SIZE + 1
+    cap = f"{config.A7_COST_CAP_USD:.2f} USD"
+    models = [s.model for s in STAGES.values()]
     lines = [
-        f"{SONNET}, then {OPUS}, at {config.LARGE_BASE_URL}, anthropic {anthropic.__version__}, "
+        f"{', then '.join(models)}, at {config.LARGE_BASE_URL}, anthropic {anthropic.__version__}, "
         "max_retries 0",
     ]
-    for model in STAGES.values():
+    for model in models:
         price_in, price_out = config.PRICES[model]
         lines.append(
             f"{model}: request {runner.model_params(model)}; {price_in:g} and {price_out:g} USD "
@@ -404,46 +423,52 @@ def dry_run_report() -> str:
         "a cell, a trial one at a time",
         f"trial dishes: {', '.join(large.trial_ids())}, then the first again",
     ]
-    plan = [
-        (f"trial {SONNET}/p4", SONNET, "trial", trial_calls),
-        *((label(c), SONNET, c[1], n) for c in stage_cells("prompt", "p4")),
-        (f"trial {OPUS}/X", OPUS, "trial", trial_calls),
-        *((label(c), OPUS, c[1], n) for c in stage_cells("model", "X")),
-    ]
     guesses = " / ".join(map(str, THINKING_GUESSES))
     totals = [0.0] * len(THINKING_GUESSES)
-    for name, model, kind, k in plan:
-        tokens_out = OUTPUT_TOKENS[kind]
-        each = [config.cost_usd(model, INPUT_TOKENS, tokens_out)] * len(THINKING_GUESSES)
-        expected = f"{INPUT_TOKENS} input and {tokens_out:g} output tokens"
-        if model == SONNET:
-            costs = f"{each[0]:.6f} USD per call, {k * each[0]:.4f} USD"
-        else:
-            each = [config.cost_usd(model, INPUT_TOKENS, tokens_out + t) for t in THINKING_GUESSES]
-            expected += f" and {guesses} thinking tokens"
-            costs = f"{' / '.join(f'{k * e:.4f}' for e in each)} USD"
-        totals = [total + k * e for total, e in zip(totals, each, strict=True)]
-        lines.append(f"{name}: {k} calls, {expected} expected, {costs}")
-    every = sum(k for *_, k in plan)
-    longest = {SONNET: LONGEST_SONNET_REPLY, OPUS: runner.model_params(OPUS)["max_tokens"]}
-    twice = sum(
-        2 * k * config.cost_usd(m, config.LARGE_INPUT_BOUND, longest[m]) for _, m, _, k in plan
-    )
-    worst = {m: large.worst_case(config.LARGE_INPUT_BOUND, m) for m in STAGES.values()}
-    cap = f"{config.A7_COST_CAP_USD:.2f} USD"
+    every, twice, longest = 0, 0.0, {}
+    for stage, s in STAGES.items():
+        thinks = stage in CANDIDATES
+        prompt = "X" if thinks else "p4"
+        longest[s.model] = config.CANDIDATE_MAX_TOKENS if thinks else LONGEST_SONNET_REPLY
+        plan = [(f"trial {s.model}/{prompt}", "trial", config.TRIAL_SIZE + 1)]
+        plan += [(label(k, c), c[1], n) for k, c in stage_cells(stage, prompt).items()]
+        for name, kind, k in plan:
+            tokens_out = OUTPUT_TOKENS[kind]
+            costs = [
+                k * config.cost_usd(s.model, INPUT_TOKENS, tokens_out + (guess if thinks else 0))
+                for guess in THINKING_GUESSES
+            ]
+            expected = f"{INPUT_TOKENS} input and {tokens_out:g} output tokens"
+            shown = costs if thinks else costs[:1]
+            if thinks:
+                expected += f" and {guesses} thinking tokens"
+            lines.append(
+                f"{name}: {k} calls, {expected} expected, "
+                f"{' / '.join(f'{c:.4f}' for c in shown)} USD"
+            )
+            totals = [total + c for total, c in zip(totals, costs, strict=True)]
+            every += k
+            twice += 2 * k * config.cost_usd(s.model, config.LARGE_INPUT_BOUND, longest[s.model])
+
+    def by_model(values: list[str]) -> str:
+        return f"{', '.join(values[:-1])} or {values[-1]}"
+
+    worst = [f"{large.worst_case(config.LARGE_INPUT_BOUND, m):.4f} USD ({m})" for m in models]
+    not_called = [
+        f"{list(s.cells)[1]} is not called when {early_end(stage)}" for stage, s in STAGES.items()
+    ]
     lines += [
         f"expected total for {every} calls: {' / '.join(f'{t:.4f}' for t in totals)} USD, "
-        f"at {guesses} thinking tokens per call of {OPUS}",
+        f"at {guesses} thinking tokens per call of a candidate",
         f"if every call were made twice with {config.LARGE_INPUT_BOUND} input tokens and "
-        f"{longest[SONNET]} ({SONNET}) or {longest[OPUS]} ({OPUS}) output tokens: "
-        f"{twice:.4f} USD, which rule 16 stops at {cap}",
-        f"rule 16: before each call {worst[SONNET]:.4f} USD ({SONNET}) or {worst[OPUS]:.4f} USD "
-        f"({OPUS}) is reserved; no call starts that could bring the records of amendment 7 "
-        f"above {cap}",
+        f"{by_model([f'{longest[m]} ({m})' for m in models])} output tokens: {twice:.4f} USD, "
+        f"which rule 16 stops at {cap}",
+        f"rule 16: before each call {by_model(worst)} is reserved; no call starts that could "
+        f"bring the records of amendment 7 above {cap}",
         f"trial check: no run call of a stage when the cost of the records so far plus "
-        f"{2 * n} times its trial's mean per call is above {cap}",
-        f"early ends: E is not called when {EARLY_END['prompt']}; G is not called when "
-        f"{EARLY_END['model']}",
+        f"{2 * n} times its trial's mean per call is above {cap}; what a later stage would need "
+        "is not counted",
+        f"early ends: {'; '.join(not_called)}",
         f"rule 15: HTTP {', '.join(map(str, sorted(config.LARGE_REFUSAL_STATUSES)))} stop the "
         "run and the call is not recorded",
     ]

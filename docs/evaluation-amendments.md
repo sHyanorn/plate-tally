@@ -651,18 +651,20 @@ uv run --project eval python -m plate_eval score
 
 `<time>` is when the price page was read, in UTC, such as `2026-12-18T01:02:03Z`. `PLATE_TALLY_KEY` holds the key; the commands pass it to the runner in `ANTHROPIC_API_KEY` and print nothing of it. The runner locks its files with `fcntl`, so it runs on Linux or in WSL, from a checkout with the files' own line endings. It is added with the code of this amendment.
 
-## Amendment 7: prompt P4 for small portions, and Claude Opus 5.5
+## Amendment 7: prompt P4 for small portions, and Claude Sonnet 5.6 and Claude Opus 5.6
 
 Registered: <date> (UTC). Its cap of 19.50 USD is within a budget the owner approved on 2026-12-18.
 
 ### What had been seen
 
-The results of the cells of the protocol and of amendments 1, 3, 5 and 6 had been seen, with their per-call tables. With P3, Claude Sonnet 5.5's mean relative bias is -5.0% on L300 and +30.6% on the sample, against -13.2% and +15.7% with P2, and its MAE is 178.9 and 101.3 kcal (D053). P4 was written from these results. No reply to P4 had been produced, and no reply of Claude Opus 5.5 to an image of this study.
+The results of the cells of the protocol and of amendments 1, 3, 5 and 6 had been seen, with their per-call tables. With P3, Claude Sonnet 5.5's mean relative bias is -5.0% on L300 and +30.6% on the sample, against -13.2% and +15.7% with P2, and its MAE is 178.9 and 101.3 kcal (D053). P4 was written from these results. No reply to P4 had been produced, and no reply of Claude Sonnet 5.6 or Claude Opus 5.6 to an image of this study.
 
 ### Questions
 
 1. Does P4, which is P3 with one line on small portions, cut Claude Sonnet 5.5's over-estimate on the sample and keep P3's gain on L300?
-2. Does Claude Opus 5.5, sent the prompt that question 1 leaves to the app, estimate the dishes of L300 better than Claude Sonnet 5.5 with that prompt, without doing worse on the sample, at a price per meal the app can make its default?
+2. Does Claude Sonnet 5.6, sent the prompt that question 1 leaves to the app, estimate the dishes of L300 better than Claude Sonnet 5.5 with that prompt, without doing worse on the sample, at a price per meal the app can make its default?
+3. Does Claude Opus 5.6 do so, judged in the same way?
+4. If both do, which of the two may become the default?
 
 ### Prompt P4
 
@@ -682,13 +684,15 @@ Its stripped text has 697 characters, 176 more than P3's 521. Reason: P3 asks fo
 
 ### Cells
 
-Stage 1, `claude-sonnet-5-5` with P4: D on the sample, then E on L300. Stage 2, `claude-opus-5-5` with X: F on L300, then G on the sample. X is P4 if stage 1 adopts it and P3 otherwise. Cells A and C of amendment 6 are reused as P3's, and D and E as P4's when X is P4. No dish of a reused cell is called again. The sample, L300, their images and the image checks are those of amendment 6.
+Stage 1, `claude-sonnet-5-5` with P4: D on the sample, then E on L300. Stage 2, `claude-sonnet-5-6` with X: F on L300, then G on the sample. Stage 3, `claude-opus-5-6` with X: H on L300, then I on the sample. X is P4 if stage 1 adopts it and P3 otherwise. Claude Sonnet 5.6 and Claude Opus 5.6 are the two candidates. Cells A and C of amendment 6 are reused as P3's, and D and E as P4's when X is P4. No dish of a reused cell is called again. The sample, L300, their images and the image checks are those of amendment 6.
 
 ### Request
 
-Claude Sonnet 5.5: the request of amendment 6, with P4. Claude Opus 5.5: the same SDK, endpoint, key handling and message, with `model` `claude-opus-5-5`, `max_tokens` 2,000, `output_config` `{"effort": "low"}` and no `thinking` field. There is no system prompt, no tools, no `temperature` and no fallbacks.
+Claude Sonnet 5.5: the request of amendment 6, with P4. Each candidate: the same SDK, endpoint, key handling and message, with its `model`, `max_tokens` 2,000, `output_config` `{"effort": "low"}` and no `thinking` field. There is no system prompt, no tools, no `temperature` and no fallbacks.
 
-Reasons: the model refuses thinking disabled, so it thinks adaptively. Effort `low` is its lowest effort and the nearest to Claude Sonnet 5.5's request without up-front thinking. Its thinking tokens are billed as output and count against `max_tokens`, and 2,000 is more than three times the longest reply with thinking in the study, 630 tokens (amendment 5).
+Reasons: both candidates refuse the `thinking` types `disabled` and `between_tools`, so they think adaptively. Effort `low` is their lowest effort and the nearest to Claude Sonnet 5.5's request without up-front thinking. Their thinking tokens are billed as output and count against `max_tokens`, and 2,000 is more than three times the longest reply with thinking in the study, 630 tokens (amendment 5).
+
+The API adds a short note on the model's speed to the system prompt of both candidates, which is not billed and cannot be turned off. It answers a request to Claude Opus 5.6 with HTTP 400 when the key's workspace does not have the 30-day data retention the model requires; rule 15 then stops the run.
 
 The timeout is the protocol's 120 seconds, and retries follow the protocol. Up to 4 calls run at a time inside a cell; a trial runs one call at a time.
 
@@ -700,11 +704,11 @@ As amendment 6 states. The text blocks are joined as the protocol says, so think
 
 Relative bias is a fraction of the reference energy, so 0.03 is 3 percentage points. A call is valid when its status is `ok`: amendment 6 keeps the protocol's statuses (`docs/evaluation-amendments.md` line 554, `docs/evaluation-protocol.md` line 62), and a dish without a record counts as not valid. Claude Sonnet 5.5 with X is cell A on the sample and cell C on L300 when X is P3, and cells D and E when X is P4. An interval that excludes 0 lies wholly above 0 or wholly below it; the clause on the absolute mean relative bias decides the direction.
 
-A reply counts against the bound of 60 seconds by the attempt that returned it, as the record's `attempts` time it; earlier attempts and the waits between them do not count. A call that used up its retries has no reply: it is not valid and counts under the limit of 15. Amendment 6's records have no seconds per attempt, and the bound applies to F and G only.
+A reply counts against the bound of 60 seconds by the attempt that returned it, as the record's `attempts` time it; earlier attempts and the waits between them do not count. A call that used up its retries has no reply: it is not valid and counts under the limit of 15. Amendment 6's records have no seconds per attempt, and the bound applies to F, G, H and I only.
 
-Claude Opus 5.5's price per meal is the mean cost of every billed call of F and G with a reply, valid or not, from the record's `usage` at the prices below, with the input tokens of each call raised by 622: the image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414). A call without `usage`, which ended without a reply, is left out of the price, and the scorer's output names it.
+A candidate's price per meal is the mean cost of every call of its two cells with a reply, valid or not, from the record's `usage` at the prices below, with the input tokens of each call raised by 622: the image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414). A call without `usage`, which ended without a reply, is left out of the price, and the scorer's output names it.
 
-Values are compared as computed, in 64-bit floats. In the decisions these comparisons are strict: an interval that excludes 0, P4's absolute mean relative bias smaller than P3's, the upper end of Claude Opus 5.5's MAE minus Claude Sonnet 5.5's on L300 below 0, and a reply's attempt above 60 seconds. Every other bound of the decisions is inclusive: "at most", "at least" and "not above" include the bound.
+Values are compared as computed, in 64-bit floats. In the decisions these comparisons are strict: an interval that excludes 0, P4's absolute mean relative bias smaller than P3's, the upper end of a candidate's MAE minus Claude Sonnet 5.5's on L300 below 0, the upper end of Claude Opus 5.6's MAE minus Claude Sonnet 5.6's on L300 below 0, and a reply's attempt above 60 seconds. Every other bound of the decisions is inclusive: "at most", "at least" and "not above" include the bound.
 
 ### Metrics
 
@@ -722,65 +726,86 @@ If P4 is adopted, X is P4. Otherwise X is P3 and the app keeps P3.
 
 ### The model decision
 
-Claude Opus 5.5 qualifies when all of these hold:
+Each candidate is judged on its own against Claude Sonnet 5.5 with X. It qualifies when all of these hold:
 
-- F and G have 300 records each, at most 15 of each are not valid, and at most 3 of each are replies whose attempt took more than 60 seconds, the app's limit for a call to Anthropic;
+- its two cells have 300 records each, at most 15 of each are not valid, and at most 3 of each are replies whose attempt took more than 60 seconds, the app's limit for a call to Anthropic;
 - on L300, the upper end of the 95% interval of its MAE minus Claude Sonnet 5.5's with X is below 0, and its absolute mean relative bias is not above Claude Sonnet 5.5's;
 - on the sample, the upper ends of the 95% intervals of its MAE minus Claude Sonnet 5.5's and of its mean relative bias minus Claude Sonnet 5.5's are at most 15 kcal and at most 0.12, and the lower end of the 95% interval of its own mean relative bias is at least -0.15.
 
 Each of the three margins on the sample is the smallest round value that a model equal to Claude Sonnet 5.5 with X, or for the floor an unbiased model, fails at most about one time in ten. The rates are computed on the planned draws with the spread of cell A's errors and the correlation between the errors of Claude Haiku 5.5 and Claude Sonnet 5.5 with P2 on the sample, the protocol's cells: 0.642 for relative errors and 0.658 for absolute errors. The margin of 0.12 on the bias fails such a model 0.07 of the time (0.11 would fail it 0.12 of the time), the margin of 15 kcal on the MAE 0.10 of the time (10 kcal: 0.42), and the floor of -0.15 fails an unbiased model 0.05 of the time (-0.12: 0.17).
 
-Its price per meal is defined under Terms and bounds.
+Its price per meal is defined under Terms and bounds. A candidate that qualifies at a price per meal of at most 0.020 USD may become the app's default. One that qualifies at a higher price may only be offered beside the default. A candidate whose stage ended short of its records, or was not run, does not qualify.
 
-- If it qualifies at a price per meal of at most 0.020 USD, it may become the app's default.
-- If it qualifies at a higher price, the app may offer it beside Claude Sonnet 5.5, which stays the default.
-- If it does not qualify, the app is unchanged.
+### The outcome for the app
 
-Its use in the app is a later task with its own entry in `docs/DECISIONS.md`.
+It is decided when all three stages have ended. The comparison of the candidates with each other is the 95% interval of Claude Opus 5.6's MAE minus Claude Sonnet 5.6's on L300 (H minus F). It decides only when both qualify at a price per meal of at most 0.020 USD: Claude Opus 5.6 may become the default if the upper end is below 0, and Claude Sonnet 5.6 otherwise. H minus F is reported whenever both cells have records.
+
+| Claude Sonnet 5.6 | Claude Opus 5.6 | Upper end of H minus F | May become the default | May be offered beside it |
+|---|---|---|---|---|
+| does not qualify | does not qualify | any | none, Claude Sonnet 5.5 stays | none |
+| qualifies, at most 0.020 USD | does not qualify | any | Claude Sonnet 5.6 | none |
+| qualifies, above 0.020 USD | does not qualify | any | none, Claude Sonnet 5.5 stays | Claude Sonnet 5.6 |
+| does not qualify | qualifies, at most 0.020 USD | any | Claude Opus 5.6 | none |
+| does not qualify | qualifies, above 0.020 USD | any | none, Claude Sonnet 5.5 stays | Claude Opus 5.6 |
+| qualifies, at most 0.020 USD | qualifies, at most 0.020 USD | below 0 | Claude Opus 5.6 | Claude Sonnet 5.6 |
+| qualifies, at most 0.020 USD | qualifies, at most 0.020 USD | 0 or above | Claude Sonnet 5.6 | Claude Opus 5.6 |
+| qualifies, at most 0.020 USD | qualifies, above 0.020 USD | any | Claude Sonnet 5.6 | Claude Opus 5.6 |
+| qualifies, above 0.020 USD | qualifies, at most 0.020 USD | any | Claude Opus 5.6 | Claude Sonnet 5.6 |
+| qualifies, above 0.020 USD | qualifies, above 0.020 USD | any | none, Claude Sonnet 5.5 stays | Claude Sonnet 5.6 and Claude Opus 5.6 |
+
+"Does not qualify" covers a candidate whose bullets fail, whose stage ended early or short, and whose stage was not run.
+
+The use of a candidate in the app is a later task with its own entry in `docs/DECISIONS.md`.
 
 ### Early ends
 
-After D, if D's counts or the sample bullet of the prompt decision fail, E is not called and X is P3. After F, if F's counts or the L300 bullet of the model decision fail, G is not called and the app keeps Claude Sonnet 5.5. The runner checks these with the scorer's code before the next cell's first call. A cell that is not called is not a stop.
+After D, if D's counts or the sample bullet of the prompt decision fail, E is not called and X is P3. After F, if F's counts or the L300 bullet of the model decision fail, G is not called and Claude Sonnet 5.6 does not qualify. After H, if H's counts or the L300 bullet of the model decision fail, I is not called and Claude Opus 5.6 does not qualify. The end of stage 2, early or not, decides nothing about stage 3. The runner checks these with the scorer's code before the next cell's first call. A cell that is not called is not a stop.
 
 ### Cost
 
-Prices per million input and output tokens (https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-18T13:01:27Z): Claude Sonnet 5.5 2 and 10 USD, Claude Opus 5.5 4 and 20 USD. Before each invocation the page is read again, as amendment 6 says. The runner refuses to start if the model's prices differ or the reading is more than 24 hours old.
+Prices per million input and output tokens (https://platform.claude.com/docs/en/about-claude/pricing, read 2026-12-22T05:16:45Z): Claude Sonnet 5.5 and Claude Sonnet 5.6 2 and 10 USD, Claude Opus 5.6 4 and 20 USD. Before each invocation the page is read again, as amendment 6 says. The runner refuses to start if the prices of the stage's model differ or the reading is more than 24 hours old.
 
 The key's workspace has the monthly spend limit of 5 USD that the protocol states, which the app's own calls and amendment 6's run share. Before the stage 1 trial the owner raises it to at least 25 USD, which replaces the protocol's 5 USD for this run.
 
-The cost of a record is from its `usage` at its model's prices. A call that ended without an HTTP status counts as 1,000 input tokens and the request's `max_tokens` of output: 0.0080 USD for Claude Sonnet 5.5 and 0.0440 USD for Claude Opus 5.5.
+The cost of a record is from its `usage` at its model's prices. A call that ended without an HTTP status counts as 1,000 input tokens and the request's `max_tokens` of output: 0.0080 USD for Claude Sonnet 5.5, 0.0220 USD for Claude Sonnet 5.6 and 0.0440 USD for Claude Opus 5.6.
 
 ### Expected cost
 
-From the records of P3: 613 input tokens per call, and 130.4 output tokens on average on the sample and 180.9 on L300. P4 adds about 67 input tokens. Claude Opus 5.5's thinking tokens are not known before its trial. At 300 per call the 1,222 calls cost 9.00 USD (trials 0.15, D 0.80, E 0.95, F 3.70, G 3.40); at 0 they cost 5.33 USD and at 1,000 they cost 17.55 USD. If every call were made twice with 1,000 input tokens, with Claude Sonnet 5.5 at P3's longest reply (508 tokens) and Claude Opus 5.5 at 2,000, the calls would cost 62.42 USD. Rule 16 stops the run at 19.50 USD.
+From the records of P3: 613 input tokens per call, and 130.4 output tokens on average on the sample and 180.9 on L300. P4 adds about 67 input tokens. The candidates' thinking tokens are not known before their trials. At 300 per call the 1,833 calls cost 12.61 USD (trials 0.21, D 0.80, E 0.95, F 1.85, G 1.70, H 3.70, I 3.40); at 0 they cost 7.11 USD and at 1,000 they would cost 25.44 USD, above the cap. All calls fit under the cap up to about 676 thinking tokens per call. If every call were made twice with 1,000 input tokens, with Claude Sonnet 5.5 at P3's longest reply (508 tokens) and the candidates at 2,000, the calls would cost 89.30 USD. Rule 16 stops the run at 19.50 USD.
 
 ### Order, trials and resumption
 
 Stage 1 trial: P4 with Claude Sonnet 5.5 on amendment 6's 10 trial dishes, then the first dish a second time. That is 11 calls, one at a time, recorded in `eval/trial/amendment-7/claude-sonnet-5-5/p4/` and not scored. Then D and E.
 
-Stage 2 trial: X with Claude Opus 5.5 on the same 11, in `eval/trial/amendment-7/claude-opus-5-5/<X>/`. Then F and G.
+Stage 2 trial: X with Claude Sonnet 5.6 on the same 11, in `eval/trial/amendment-7/claude-sonnet-5-6/<X>/`. Then F and G.
 
-Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The trial report is amendment 6's, with each reply's thinking tokens. For Claude Opus 5.5 its line on whether the two replies to the repeated dish are equal is expected to say no, since each thinking block carries its own signature; that line is not a failure and decides nothing.
+Stage 3 trial: X with Claude Opus 5.6 on the same 11, in `eval/trial/amendment-7/claude-opus-5-6/<X>/`. Then H and I.
+
+A stage starts when the stages before it have ended.
+
+Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The 600 calls are those of the stage itself: what a later stage would need is not counted. The trial report is amendment 6's, with each reply's thinking tokens. For a candidate its line on whether the two replies to the repeated dish are equal is expected to say no, since each thinking block carries its own signature; that line is not a failure and decides nothing.
 
 Records are written to `eval/raw/amendment-7/<model>/<set>/<prompt>/<dish>.json`. A cell is finished before the next starts. Resumption is as the protocol says.
 
-Each stage ends when its cells have 300 records each, when an early end leaves its second cell uncalled, or when the owner, after a stop or a pause, decides not to continue it. That decision is recorded as `eval/raw/amendment-7-prompt-ended.txt` for stage 1 or `eval/raw/amendment-7-model-ended.txt` for stage 2, which holds its UTC date as YYYY-MM-DD; these files are not among the files the run files hash. If no decision to continue is recorded within 7 days of a stop or a pause, the stage ends 7 days after it, and the file is written with that date. A stage that has ended makes no further call. A decision is pending until its stage has ended; then a cell with fewer than 300 records, such as one stopped by rule 3, 15 or 16, fails its counts. If stage 1 ends with D or E short, P4 is not adopted and X is P3: stage 2 then calls Claude Opus 5.5 with P3 and compares it with A and C.
+Each stage ends when its cells have 300 records each, when an early end leaves its second cell uncalled, or when the owner, after a stop or a pause, decides not to continue it. That decision is recorded as `eval/raw/amendment-7-prompt-ended.txt` for stage 1, `eval/raw/amendment-7-sonnet-ended.txt` for stage 2 or `eval/raw/amendment-7-opus-ended.txt` for stage 3, which holds its UTC date as YYYY-MM-DD; these files are not among the files the run files hash. If no decision to continue is recorded within 7 days of a stop or a pause, the stage ends 7 days after it, and the file is written with that date. A stage that has ended makes no further call. A decision is pending until its stage has ended; then a cell with fewer than 300 records, such as one stopped by rule 3, 15 or 16, fails its counts. If stage 1 ends with D or E short, P4 is not adopted and X is P3: stages 2 and 3 then call the candidates with P3 and compare them with A and C.
+
+If the money ends before stage 3, because rule 16 stopped an earlier stage or the check of the stage 3 trial paused the run, and the owner does not continue, stage 3 is not run: its file is written with the date of that decision, H and I have no records, and Claude Opus 5.6 does not qualify. If this happens before stage 2, the same holds for stage 2 and Claude Sonnet 5.6. The table under The outcome for the app then applies.
 
 ### Stop rules
 
-16. Cost: rule 14 applied to the records of this amendment, trials and runs of both models, with a cap of 19.50 USD. Before each call its worst case is reserved at its model's prices: the larger of 1,000 and the most input tokens a record of the amendment has had, and the request's `max_tokens` of output.
+16. Cost: rule 14 applied to the records of this amendment, trials and runs of the three stages, with a cap of 19.50 USD. Before each call its worst case is reserved at its model's prices: the larger of 1,000 and the most input tokens a record of the amendment has had, and the request's `max_tokens` of output.
 
-A crash after a billed reply and before its record is written can leave up to 4 calls of Claude Opus 5.5 unrecorded, one per worker, at most 0.176 USD (4 x 0.0440 USD), so at most about 19.68 USD is billed.
+A crash after a billed reply and before its record is written can leave up to 4 calls unrecorded, one per worker: at most 0.032 USD in stage 1 (4 x 0.0080 USD), 0.088 USD in stage 2 (4 x 0.0220 USD) and 0.176 USD in stage 3 (4 x 0.0440 USD), so at most about 19.68 USD is billed.
 
 Rule 15 applies to every call of this amendment, and rule 3 holds per cell. Rules 1, 2 and 4 to 14 and the early end of amendment 2 do not apply. A stop or a pause writes the marker; its report holds counts per status, tokens and cost.
 
 ### What is reported
 
-For each new cell: counts per status, tokens (with thinking tokens for Claude Opus 5.5), cost, and seconds per call (mean, median and 90th percentile of `elapsed_s`, retries and their waits included) with the count of replies whose attempt took more than 60 seconds. For each decision: the six metrics and the differences with their intervals, each bullet, the outcome, and Claude Opus 5.5's price per meal. All of this is written by `score` to the section "Amendment 7" of `docs/evaluation-results.md` and to `eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and `decision_a7.tsv`.
+For each new cell: counts per status, tokens (with thinking tokens for the candidates), cost, and seconds per call (mean, median and 90th percentile of `elapsed_s`, retries and their waits included) with the count of replies whose attempt took more than 60 seconds. For each decision: the six metrics and the differences with their intervals, each bullet, the outcome, and each candidate's price per meal. Then H minus F and the outcome for the app. All of this is written by `score` to the section "Amendment 7" of `docs/evaluation-results.md` and to `eval/results/per_call_a7.tsv`, `cells_a7.tsv`, `differences_a7.tsv` and `decision_a7.tsv`.
 
 ### Run files
 
-`eval/trial/run-amendment-7.json` and `eval/raw/run-amendment-7.json` are written before the first call. They hold amendment 6's entries with both requests and both prices, the cap, and the SHA-256 of the protocol, P3, P4, the sample and L300 files and the texts of amendments 3, 6 and 7. A restart whose run file differs in any of these but the date and the price reading refuses to start. The runner also refuses every invocation while the date of this amendment's registration or of D059 is not filled in.
+`eval/trial/run-amendment-7.json` and `eval/raw/run-amendment-7.json` are written before the first call. They hold amendment 6's entries with the three requests and their prices, the cap, and the SHA-256 of the protocol, P3, P4, the sample and L300 files and the texts of amendments 3, 6 and 7. A restart whose run file differs in any of these but the date and the price reading refuses to start. The runner also refuses every invocation while the date of this amendment's registration or of D059 is not filled in.
 
 ### What this amendment does not change
 
@@ -789,12 +814,12 @@ The protocol and amendments 1 to 6 for their cells, with their records and outco
 ### Limits
 
 - The prompt decision uses the sample on which P3's over-estimate was seen and from which P4 was written.
-- Claude Opus 5.5 is measured at effort `low` only.
+- Both candidates are measured at effort `low` only.
 - One reply per dish, at the API's default sampling.
 - The images are the dataset's 640 x 480 PNGs; the app sends JPEGs with a 1024 px long side.
 - L300 is chosen by the reference energy (amendment 6).
-- Nutrition5k may be in the training data of either model.
-- Two more comparisons are made at 95%, with no correction.
+- Nutrition5k may be in the training data of any of the three models.
+- Four comparisons are made at 95%, with no correction: P4 with P3, each candidate with Claude Sonnet 5.5, and the candidates with each other. The decisions read 12 intervals: 3 for the prompt, 4 for each candidate and 1 between the candidates. With two candidates, the chance that at least one with no lower MAE than Claude Sonnet 5.5 on L300 passes that clause is at most about 5%, against 2.5% with one.
 - The limits of the protocol hold.
 
 ### What is published
@@ -807,7 +832,9 @@ P4, the records of the new cells and trials, the run files, the per-call rows an
 uv run --project eval python -m plate_eval run-a7 --dry-run
 env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage prompt --trial --prices-read-utc <time> --prices 2,10
 env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage prompt --prices-read-utc <time> --prices 2,10
-env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage model --trial --prices-read-utc <time> --prices 4,20
-env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage model --prices-read-utc <time> --prices 4,20
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage sonnet --trial --prices-read-utc <time> --prices 2,10
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage sonnet --prices-read-utc <time> --prices 2,10
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage opus --trial --prices-read-utc <time> --prices 4,20
+env -u ANTHROPIC_BASE_URL ANTHROPIC_API_KEY="$PLATE_TALLY_KEY" uv run --project eval python -m plate_eval run-a7 --stage opus --prices-read-utc <time> --prices 4,20
 uv run --project eval python -m plate_eval score
 ```

@@ -121,7 +121,7 @@ def new_record(model: str, prompt: Prompt, dish_id: str) -> dict:
 def model_params(model: str) -> dict:
     """Request parameters that differ by model: thinking for the hosted models (protocol),
     greedy decoding for the local cells (amendment 1), max_tokens and effort for Kimi
-    (amendment 5) and for Claude Opus 5.5 (amendment 7)."""
+    (amendment 5) and for the candidates of amendment 7."""
     if model in config.LOCAL_IDS:
         return {"max_tokens": config.MAX_TOKENS, "extra_body": dict(config.LOCAL_SAMPLING)}
     if model == config.KIMI_CELL:
@@ -129,10 +129,10 @@ def model_params(model: str) -> dict:
             "max_tokens": config.KIMI_MAX_TOKENS,
             "output_config": dict(config.KIMI_OUTPUT_CONFIG),
         }
-    if model == config.OPUS_MODEL:
+    if model in config.A7_CANDIDATES:
         return {
-            "max_tokens": config.OPUS_MAX_TOKENS,
-            "output_config": dict(config.OPUS_OUTPUT_CONFIG),
+            "max_tokens": config.CANDIDATE_MAX_TOKENS,
+            "output_config": dict(config.CANDIDATE_OUTPUT_CONFIG),
         }
     return {"max_tokens": config.MAX_TOKENS, "thinking": config.THINKING[model]}
 

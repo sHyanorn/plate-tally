@@ -152,7 +152,8 @@ EMPTY_THINK_MODELS = frozenset(
         "qwen3.5-4b-q4_k_m-a3",
         "qwen3.5-4b-q4_k_m-phone",
         "kimi-k3.1-pro",  # amendment 5
-        "claude-opus-5-5",  # amendment 7
+        "claude-sonnet-5-6",  # amendment 7
+        "claude-opus-5-6",  # amendment 7
     }
 )
 LOCAL_PROMPT = "p2"
@@ -288,19 +289,19 @@ GUARD_MAE_MARGIN_KCAL = 15.0  # a variant's MAE on the sample at most this above
 SIMPLER_WITHIN = 0.03  # 3 percentage points of absolute mean relative bias
 AMENDMENT_HEADINGS["amendment-6"] = "## Amendment 6:"
 
-# Amendment 7: prompt P4 on Claude Sonnet 5.5 (stage "prompt"), then Claude Opus 5.5 with the
-# prompt the first stage leaves to the app, X (stage "model"). L300, its images and the price
-# check are amendment 6's.
-OPUS_MODEL = "claude-opus-5-5"
-# Claude Opus 5.5 refuses thinking disabled, so it thinks adaptively; effort low is its lowest
-# effort. Its thinking tokens count in output_tokens and against max_tokens.
-OPUS_MAX_TOKENS = 2000
-OPUS_OUTPUT_CONFIG = {"effort": "low"}
-PRICES[OPUS_MODEL] = (4.00, 20.00)
-A7_PRICES_READ = "2026-12-18T13:01:27Z"  # the pricing page, for both models
+# Amendment 7: prompt P4 on Claude Sonnet 5.5, then the two candidates with the prompt the first
+# stage leaves to the app, X. The stages and their cells are in a7.STAGES. L300, its images and
+# the price check are amendment 6's.
+A7_CANDIDATES = ("claude-sonnet-5-6", "claude-opus-5-6")
+# Both refuse the thinking types disabled and between_tools, so they think adaptively; effort low
+# is their lowest effort. Their thinking tokens count in output_tokens and against max_tokens.
+CANDIDATE_MAX_TOKENS = 2000
+CANDIDATE_OUTPUT_CONFIG = {"effort": "low"}
+PRICES |= {"claude-sonnet-5-6": (2.00, 10.00), "claude-opus-5-6": (4.00, 20.00)}
+A7_PRICES_READ = "2026-12-22T05:16:45Z"  # the pricing page, for the three models
 A7_ROOT = "amendment-7"  # in RAW_DIR: <model>/<set>/<prompt>/<dish>.json; in TRIAL_DIR: no set
 A7_RUN_FILE = "run-amendment-7.json"  # in RAW_DIR, and in TRIAL_DIR for the trials
-# Rule 16: the records of the amendment, trials and runs of both models, may cost at most this.
+# Rule 16: the records of the amendment, trials and runs of all stages, may cost at most this.
 # Before a call, its worst case is reserved at its model's prices: LARGE_INPUT_BOUND input
 # tokens, or the most a record of the amendment has had, and the request's max_tokens.
 A7_COST_CAP_USD = 19.50
@@ -314,14 +315,12 @@ A7_MAE_MARGIN_KCAL = 10.0
 A7_SAMPLE_MAE_MARGIN_KCAL = 15.0
 A7_SAMPLE_BIAS_MARGIN = 0.12
 A7_SLOW_S = 60.0  # the app's limit for a call to the API
-A7_MAX_SLOW = 3  # replies of a cell of Claude Opus 5.5 whose attempt took above A7_SLOW_S
-# On the sample, the lower end of the interval of Claude Opus 5.5's own mean relative bias.
+A7_MAX_SLOW = 3  # replies of a candidate's cell whose attempt took above A7_SLOW_S
+# On the sample, the lower end of the interval of a candidate's own mean relative bias.
 A7_OWN_BIAS_FLOOR = 0.15
-# In RAW_DIR, each holding the UTC date on which its stage ended short of its records.
-A7_ENDED_FILES = {"prompt": "amendment-7-prompt-ended.txt", "model": "amendment-7-model-ended.txt"}
 # The image tokens of the app's 1024 x 768 JPEG (1,036) minus those of the dataset's PNG (414).
 A7_APP_IMAGE_TOKENS = 622
-A7_DEFAULT_PRICE_USD = 0.020  # per meal: at most this, Claude Opus 5.5 may become the default
+A7_DEFAULT_PRICE_USD = 0.020  # per meal: at most this, a candidate may become the default
 AMENDMENT_HEADINGS["amendment-7"] = "## Amendment 7:"
 
 
