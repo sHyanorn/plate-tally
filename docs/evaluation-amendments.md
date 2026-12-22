@@ -781,7 +781,7 @@ Stage 2 trial: X with Claude Sonnet 5.6 on the same 11, in `eval/trial/amendment
 
 Stage 3 trial: X with Claude Opus 5.6 on the same 11, in `eval/trial/amendment-7/claude-opus-5-6/<X>/`. Then H and I.
 
-A stage starts when the stages before it have ended.
+A stage can start once the stages before it have ended.
 
 Trial check: let C be the cost of the amendment's records so far and m the stage trial's mean cost per call that may have been billed. If C + 600 x m is above 19.50 USD, or no trial call returned a reply, the trial ends with a pause (exit code 3) and its marker. The 600 calls are those of the stage itself: what a later stage would need is not counted. The trial report is amendment 6's, with each reply's thinking tokens. For a candidate its line on whether the two replies to the repeated dish are equal is expected to say no, since each thinking block carries its own signature; that line is not a failure and decides nothing.
 
