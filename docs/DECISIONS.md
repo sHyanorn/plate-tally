@@ -843,9 +843,40 @@ Decision: The registered rules of amendment 7 decide three things (`docs/evaluat
 - Claude Sonnet 5.6 does not qualify. On L300 its MAE is 49.6 kcal above Claude Sonnet 5.5's, 95% interval [28.4, 70.5], and its mean relative bias is +29.9% against -5.0%.
 - Claude Opus 5.6 qualifies and may become the default. Its MAE is 157.7 against 178.9 kcal on L300 (-21.2, 95% interval [-33.0, -9.2]) and 80.5 against 101.3 kcal on the sample (-20.9, [-28.9, -12.8]). Its mean relative bias is +3.6% on L300 and +23.3% on the sample. It costs 0.0079 USD per meal, under the bound of 0.020 USD.
 
-The run: 1,233 calls, 33 of them trials, for 5.04 USD of the cap of 19.50 USD. The first start, at 2026-12-23T05:31Z, was stopped by HTTP 403 on its first call, because the network of the machine did not admit the key; it cost nothing and left no record of a call. The run then took place on GitHub Actions from 11:06Z to 11:18Z. Cells E (P4 on L300) and G (Claude Sonnet 5.6 on the sample) were not called: D failed the sample bullet and F the L300 bullet, and the registered early ends then skip the second cell.
+The run: 1,233 calls, 33 of them trials, for 5.04 USD of the cap of 19.50 USD. The first start, at 2026-12-23T05:31Z, was stopped by HTTP 403 on its first call, because the network of the machine did not admit the key; it cost nothing and left no record of a call. The run then took place on GitHub Actions from 11:06Z to 11:18Z. Cells E (P4 on L300) and G (Claude Sonnet 5.6 on the sample) were not called: D failed the sample bullet and F the L300 bullet, and the registered early ends then skip the second cell. The run files keep the price readings of 05:31:22Z and 11:07:04Z only, since each is written once; the run's log, which is not in the repository, has one before each of its six commands, at 11:06:44Z, 11:07:04Z, 11:09:42Z, 11:10:11Z, 11:12:44Z and 11:13:07Z, all with the registered prices.
 
 Rationale: The rules were registered before any of these replies (D059).
+
+Beside the registered decision, the valid calls with P3 by quarter of the reference energy, 75 dishes each:
+
+| Set | Reference (kcal) | MAE, Claude Opus 5.6 | MAE, Claude Sonnet 5.5 | Bias, Claude Opus 5.6 | Bias, Claude Sonnet 5.5 |
+|---|---|---|---|---|---|
+| L300 | 450 to 499 | 152.5 | 174.5 | +15.6% | +7.9% |
+| L300 | 500 to 561 | 147.6 | 143.0 | +13.7% | +5.1% |
+| L300 | 561 to 671 | 131.6 | 125.5 | +1.6% | -5.0% |
+| L300 | 671 to 1,324 | 199.1 | 272.6 | -16.6% | -28.0% |
+| the sample | 0 to 84 | 36.1 | 47.5 | +67.8% | +105.2% |
+| the sample | 86 to 245 | 69.5 | 87.5 | +31.3% | +44.9% |
+| the sample | 245 to 380 | 96.5 | 118.7 | +20.4% | +24.0% |
+| the sample | 382 to 1,013 | 119.1 | 153.6 | -0.9% | -7.8% |
+
+On L300 the lower MAE of Claude Opus 5.6 comes mostly from the largest quarter, where it still under-estimates by 16.6%. On the sample it has the lower MAE in every quarter, and the over-estimate is in the small dishes. These figures decide nothing and have no intervals here. The code that prints them, run from the root of the repository:
+
+```python
+import csv
+def kcal(table, model, dishes):
+    rows = csv.DictReader(open(f"eval/results/{table}.tsv"), delimiter="\t")
+    return {r["dish_id"]: (float(r["ref_kcal"]), float(r["pred_kcal"] or "nan"), r["status"])
+            for r in rows if (r["model"], r["set"], r["prompt"]) == (model, dishes, "p3")}
+for dishes in ("large", "original"):
+    cells = kcal("per_call_a7", "claude-opus-5-6", dishes), kcal("per_call_large", "claude-sonnet-5-5", dishes)
+    order = sorted(cells[0], key=lambda d: (cells[0][d][0], d))
+    for quarter in (order[i:i + 75] for i in range(0, 300, 75)):
+        for cell in cells:
+            ok = [cell[d][:2] for d in quarter if cell[d][2] == "ok"]
+            bias = [p / r - 1 for r, p in ok if r]
+            print(dishes, cell[quarter[0]][0], cell[quarter[-1]][0], sum(abs(p - r) for r, p in ok) / len(ok), sum(bias) / len(bias))
+```
 
 The costs. P4 on L300 and Claude Sonnet 5.6 on the sample stay unmeasured. The limits of amendment 7 hold: one reply per dish, effort low only, cafeteria plates under a fixed camera, and four comparisons at 95% with no correction.
 
@@ -861,7 +892,7 @@ What older builds wrote stays valid. A settings file that names `claude-sonnet-5
 
 Rationale: Claude Opus 5.6 has the lower MAE on both sets, 21.2 kcal less on L300 and 20.9 kcal less on the sample, and less over-estimate on the sample, +23.3% against +30.6% (D060). Claude Sonnet 5.5 has no advantage left but its price, so keeping it as a third choice would add a setting without a use.
 
-The costs. A meal costs 0.0079 USD against 0.0040 USD, about twice as much, both computed as amendment 7 does, with the image tokens of the app's JPEG. No recorded reply of Claude Opus 5.6 had thinking tokens; a reply that thinks costs more. Anthropic must keep the photo and the reply for at least 30 days (`docs/SPEC.md`, Privacy). A key whose workspace has zero data retention gets HTTP 400. The app already shows the provider's sentence for it, which says that data retention must be enabled, so no message is added.
+The costs. A meal costs 0.0079 USD against 0.0040 USD, 1.95 times as much, both computed as amendment 7 does, with the image tokens of the app's JPEG. No recorded reply of Claude Opus 5.6 had thinking tokens; a reply that thinks costs more. Anthropic must keep the photo and the reply for at least 30 days (`docs/SPEC.md`, Privacy). A key whose workspace has zero data retention gets HTTP 400. The app already shows the provider's sentence for it, which says that data retention must be enabled, so no message is added.
 
 The way back is a new build with Claude Sonnet 5.5's request and name that reads `claude-opus-5-6` in a settings file as Claude Sonnet 5.5. An older build does not do it: once this build has saved the settings, an older one refuses the file at its start and leaves it as it is.
 
