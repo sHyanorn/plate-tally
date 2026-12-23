@@ -19,7 +19,7 @@ func testImage() throws -> JPEGImage {
     return try JPEGImage(encoded: Data([0xFF, 0xD8] + quantization + frame + scan + [0xFF, 0xD9]))
 }
 
-/// 1,200 input and 110 output tokens cost 0.0024 + 0.0011 = 0.0035 USD.
+/// 1,200 input and 110 output tokens cost 0.0048 + 0.0022 = 0.0070 USD.
 func responseBody(text: String, input: Int = 1200, output: Int = 110) throws -> Data {
     let message: [String: Any] = [
         "content": [["type": "text", "text": text]],
@@ -30,7 +30,7 @@ func responseBody(text: String, input: Int = 1200, output: Int = 110) throws -> 
 }
 
 let twoItems = #"{"items":[{"name":"rice","grams":150,"kcal":195},{"name":"chicken","grams":100,"kcal":165}]}"#
-let usd0035 = Decimal(string: "0.0035")!
+let usd0070 = Decimal(string: "0.0070")!
 
 /// A transport that records what it was given and answers with one fixed result, after a delay if given. A
 /// request cancelled during the delay fails at once, as one of URLSession does.

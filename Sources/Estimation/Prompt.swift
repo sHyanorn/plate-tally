@@ -9,8 +9,8 @@ enum Prompt {
         Use an empty list if no food is visible.
         """
 
-    /// The text of eval/prompts/p3.txt, the prompt amendment 6 measured with Claude Sonnet 5.5 and D054 put in
-    /// place of P2 for that model. A test compares the two, so an edit here or there fails until both agree.
+    /// The text of eval/prompts/p3.txt, the prompt amendment 6 measured and D054 adopted, and amendment 7 measured
+    /// with Claude Opus 5.6. A test compares the two, so an edit here or there fails until both agree.
     static let p3 = """
         This is an overhead photo of one plate of food.
         List every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).

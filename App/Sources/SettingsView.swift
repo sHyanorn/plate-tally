@@ -436,14 +436,14 @@ struct SettingsView: View {
     /// Product names, the same in both languages.
     private static func name(of hosted: HostedModel) -> String {
         switch hosted {
-        case .claudeSonnet: "Claude Sonnet 5.5"
+        case .claudeOpus: "Claude Opus 5.6"
         case .kimi: "Kimi K3.1 Pro"
         }
     }
 
     private static func keyField(of hosted: HostedModel) -> LocalizedStringKey {
         switch hosted {
-        case .claudeSonnet: "Anthropic API key"
+        case .claudeOpus: "Anthropic API key"
         case .kimi: "Kimi API key"
         }
     }

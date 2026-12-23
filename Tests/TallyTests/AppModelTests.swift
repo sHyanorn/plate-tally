@@ -254,8 +254,8 @@ private let testVector = {
         let outcome = await model.analyze(try testImage())
         #expect(try outcome.items.get().count == 2)
         #expect(model.callLog.count(on: model.today) == 1)
-        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd)])
-        #expect(try rig.model().callLog.totals(inMonthOf: model.today) == [Money(usd0035, .usd)])
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0070, .usd)])
+        #expect(try rig.model().callLog.totals(inMonthOf: model.today) == [Money(usd0070, .usd)])
     }
 
     /// R29: a call with a dish description is a call like any other. It is logged, costed and counted once,
@@ -267,14 +267,14 @@ private let testVector = {
         let hint = try #require(DishHint("皮蛋瘦肉粥"))
         let outcome = await model.analyze(image, hint: hint)
         #expect(try outcome.items.get().count == 2)
-        #expect(rig.transport.sent == [Estimation.request(image: image, model: .claudeSonnet, hint: hint)])
-        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd)])
+        #expect(rig.transport.sent == [Estimation.request(image: image, model: .claudeOpus, hint: hint)])
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0070, .usd)])
         _ = await model.analyze(image)
-        #expect(rig.transport.sent.last == Estimation.request(image: image, model: .claudeSonnet))
+        #expect(rig.transport.sent.last == Estimation.request(image: image, model: .claudeOpus))
         #expect(model.callLog.count(on: model.today) == 2)
     }
 
-    /// With Kimi chosen, the request goes to Kimi and the call is logged in CNY beside the Sonnet one, and both
+    /// With Kimi chosen, the request goes to Kimi and the call is logged in CNY beside the Claude one, and both
     /// count against the one daily limit (D032).
     @Test func theChosenModelIsCalledAndBothModelsShareTheLimit() async throws {
         let rig = try Rig()
@@ -286,12 +286,48 @@ private let testVector = {
         settings.model = .kimi
         try model.update(settings)
         _ = await model.analyze(try testImage())
-        #expect(rig.transport.sent.map(\.model) == [.claudeSonnet, .kimi])
-        #expect(model.callLog.calls.map(\.model) == ["claude-sonnet-5-5", "kimi-k3.1-pro"])
+        #expect(rig.transport.sent.map(\.model) == [.claudeOpus, .kimi])
+        #expect(model.callLog.calls.map(\.model) == ["claude-opus-5-6", "kimi-k3.1-pro"])
         // 1,200 input and 110 output tokens at Kimi's prices.
         let cny = Money(Decimal(string: "0.02308")!, .cny)
-        #expect(model.callLog.totals(on: model.today) == [Money(usd0035, .usd), cny])
+        #expect(model.callLog.totals(on: model.today) == [Money(usd0070, .usd), cny])
         #expect(model.analysisRefusal?.what == "the daily call limit is reached")
+    }
+
+    /// The three files of the build before D061, byte for byte, with the Anthropic key it saved: the app starts,
+    /// keeps the profile, the meal and the logged call, asks for no key, calls Claude Opus 5.6, and the day's total
+    /// adds both calls. An export of that build holds meals only and restores as before.
+    @Test func theFilesOfTheBuildBeforeOpusOpenAndTheNextCallGoesToOpus() async throws {
+        let rig = try Rig()
+        rig.key.kimiOn = false
+        let settings = #"{"settings":{"activity":"moderate","ageYears":41,"dailyCallLimit":12,"heightCm":172.5,"language":"en","model":"claude-sonnet-5-5","sex":"female","weightKg":68.4},"version":1}"#
+        let calls = #"{"calls":[{"at":"2026-11-23T08:00","cost":"0.0035","currency":"USD","model":"claude-sonnet-5-5","usage":{"cacheCreation1hInputTokens":0,"cacheCreationInputTokens":0,"cacheReadInputTokens":0,"inputTokens":1200,"outputTokens":110}}],"version":1}"#
+        let meals = #"{"meals":[{"at":"2026-11-23T08:10","id":"00000000-0000-0000-0000-000000000001","items":[{"grams":240,"kcal":160,"name":"Oatmeal"}]}],"version":1}"#
+        try FileManager.default.createDirectory(at: rig.folder, withIntermediateDirectories: true)
+        for (text, url) in [(settings, rig.settingsURL), (calls, rig.callURL), (meals, rig.ledgerURL)] {
+            try Data(text.utf8).write(to: url)
+        }
+
+        let model = try rig.model()
+        #expect(model.settings.model == .claudeOpus)
+        #expect(model.settings.profile == Profile(heightCm: 172.5, weightKg: 68.4, ageYears: 41, sex: .female, activity: .moderate))
+        #expect(model.settings.dailyCallLimit == 12 && model.settings.language == .english)
+        #expect(model.hasKey && model.analysisRefusal == nil)
+        #expect(model.intake(on: model.today) == 160)
+
+        let image = try testImage()
+        _ = await model.analyze(image)
+        #expect(rig.transport.sent == [Estimation.request(image: image, model: .claudeOpus)])
+        let again = try rig.model()
+        #expect(again.callLog.calls.map(\.model) == ["claude-sonnet-5-5", "claude-opus-5-6"])
+        #expect(again.callLog.totals(on: again.today) == [Money(Decimal(string: "0.0105")!, .usd)])
+
+        let file = rig.folder.appendingPathComponent("plate-tally-meals-2026-11-23.json")
+        try Data(meals.utf8).write(to: file)
+        try again.deleteMeal(id: try #require(again.ledger.meals.first).id)
+        try again.restore(try ExportedMeals(contentsOf: file))
+        #expect(again.intake(on: again.today) == 160)
+        #expect(try Data(contentsOf: rig.ledgerURL) == Data(meals.utf8))
     }
 
     @Test func aRejectedReplyCountsAgainstTheLimitToo() async throws {

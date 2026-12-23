@@ -22,7 +22,7 @@ private func complete() -> UserSettings {
         #expect(settings.activity == .light)
         #expect(settings.dailyCallLimit == 30)
         #expect(settings.language == .chinese)
-        #expect(settings.model == .claudeSonnet)
+        #expect(settings.model == .claudeOpus)
     }
 
     @Test func theLanguagesAreChineseAndEnglishWithTheirLocales() {
@@ -102,12 +102,12 @@ private func complete() -> UserSettings {
         let text = String(decoding: try UserSettings().encoded(), as: UTF8.self)
         #expect(
             text
-                == #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"zh-Hans","model":"claude-sonnet-5-5"},"version":1}"#
+                == #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"zh-Hans","model":"claude-opus-5-6"},"version":1}"#
         )
     }
 
-    /// A file written before the second model has no model and calls Sonnet, as it did (D032).
-    @Test func aFileWithoutAModelChoosesSonnet() throws {
+    /// A file written before the second model has no model and means Claude, now Claude Opus 5.6 (D032, D061).
+    @Test func aFileWithoutAModelChoosesOpus() throws {
         let old = #"{"settings":{"activity":"moderate","ageYears":30,"dailyCallLimit":12,"heightCm":175,"language":"en","sex":"male","weightKg":70},"version":1}"#
         let settings = try UserSettings(decoding: Data(old.utf8))
         var expected = complete()
@@ -115,7 +115,32 @@ private func complete() -> UserSettings {
         expected.dailyCallLimit = 12
         expected.language = .english
         #expect(settings == expected)
-        #expect(settings.model == .claudeSonnet)
+        #expect(settings.model == .claudeOpus)
+    }
+
+    /// The bytes that the build before D061 wrote for these settings. They open, mean Claude Opus 5.6 and keep the
+    /// profile, the limit and the language, and the next save names the new model.
+    @Test func aFileThatNamesSonnetOpensAsOpusWithEverythingElseKept() throws {
+        let old = #"{"settings":{"activity":"moderate","ageYears":41,"dailyCallLimit":12,"heightCm":172.5,"language":"en","model":"claude-sonnet-5-5","sex":"female","weightKg":68.4},"version":1}"#
+        var expected = UserSettings()
+        expected.heightCm = 172.5
+        expected.weightKg = 68.4
+        expected.ageYears = 41
+        expected.sex = .female
+        expected.activity = .moderate
+        expected.dailyCallLimit = 12
+        expected.language = .english
+        expected.model = .claudeOpus
+        let settings = try UserSettings(decoding: Data(old.utf8))
+        #expect(settings == expected)
+        #expect(settings.profile != nil)
+        let saved = String(decoding: try settings.encoded(), as: UTF8.self)
+        #expect(saved == old.replacingOccurrences(of: "claude-sonnet-5-5", with: "claude-opus-5-6"))
+    }
+
+    @Test func aFileThatNamesKimiKeepsKimi() throws {
+        let old = #"{"settings":{"activity":"light","dailyCallLimit":30,"language":"zh-Hans","model":"kimi-k3.1-pro"},"version":1}"#
+        #expect(try UserSettings(decoding: Data(old.utf8)).model == .kimi)
     }
 
     @Test func aModelTheAppDoesNotKnowIsRefused() {

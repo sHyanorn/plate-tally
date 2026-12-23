@@ -189,6 +189,20 @@ private func log(_ calls: CallRecord...) -> CallLog {
         #expect(String(decoding: try old.encoded(), as: UTF8.self) == oneCall)
     }
 
+    /// A log of the build before D061 keeps its Sonnet calls as they are, and Opus calls join them: each keeps
+    /// its model, its price and its sum, and the totals add both.
+    @Test func aLogWithCallsOfBothClaudeModelsKeepsEachAndAddsUp() throws {
+        var log = try CallLog(decoding: Data(oneCall.utf8))
+        let usage = Usage(inputTokens: 566, outputTokens: 107)
+        log.add(try CallRecord(at: LocalDateTime("2026-11-23T19:00"), model: "claude-opus-5-6", usage: usage))
+        let again = try CallLog(decoding: log.encoded())
+        #expect(again == log)
+        #expect(again.calls.map(\.model) == [sonnet, "claude-opus-5-6"])
+        #expect(again.calls.map(\.cost) == [Money(decimal("0.002202"), .usd), Money(decimal("0.004404"), .usd)])
+        #expect(again.totals(on: try day("2026-11-23")) == [Money(decimal("0.006606"), .usd)])
+        #expect(again.totals(inMonthOf: try day("2026-11-23")) == [Money(decimal("0.006606"), .usd)])
+    }
+
     @Test func anOldCostThatIsNotPlainDecimalTextIsRefusedAtItsPlace() {
         let text = oldCall.replacingOccurrences(of: "0.002202", with: "abc")
         let error = #expect(throws: FormatError.self) { try CallLog(decoding: Data(text.utf8)) }

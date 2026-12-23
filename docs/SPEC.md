@@ -1,6 +1,6 @@
 # Specification
 
-The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D051).
+The plan is in TASKS.md. The reasons behind choices are in DECISIONS.md (D001 to D061).
 
 ## Purpose
 
@@ -15,7 +15,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 - Platform: iOS 26.0 or later, iPhone only, native SwiftUI (D010).
 - Distribution: TestFlight, one user. Builds run on hosted macOS runners.
-- Models: Claude Sonnet 5.5 (claude-sonnet-5-5), from Anthropic, the default, or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings (D001, D002, D009, D031, D032). Each analysis calls the chosen model with the measured request fields and the item-list prompt it was measured with (D054, D055): P3 for Claude Sonnet 5.5 (amendment 6), P2 for Kimi K3.1 Pro (amendment 5). A dish description that the user types follows the prompt as one more block, and a request with it is not a measured one (R29, D036).
+- Models: Claude Opus 5.6 (claude-opus-5-6), from Anthropic, the default (D061), or Kimi K3.1 Pro (kimi-k3.1-pro), from Moonshot AI, on its platform for mainland China, chosen in settings (D001, D002, D031, D032). Each analysis calls the chosen model with the measured request fields and the item-list prompt it was measured with (D054, D055): P3 for Claude Opus 5.6 (amendment 7), P2 for Kimi K3.1 Pro (amendment 5). A dish description that the user types follows the prompt as one more block, and a request with it is not a measured one (R29, D036).
 - Interface languages: Chinese (the default) and English, chosen in settings and applied at once. The three-part error texts (R26) are in English (D015).
 - Out of scope: weight goals, deficit, advice, accounts, a server of our own, analytics, models other than these two, a choice of endpoint or region, a food table (D011).
 
@@ -45,7 +45,7 @@ The app reports numbers only. It sets no weight goal, computes no deficit and gi
 
 ### Cost and limit
 
-- R17. After each call whose response has `usage` fields the app shows its cost, computed from those fields and the price table, in the currency its provider bills: USD for Claude Sonnet 5.5, CNY for Kimi K3.1 Pro.
+- R17. After each call whose response has `usage` fields the app shows its cost, computed from those fields and the price table, in the currency its provider bills: USD for Claude Opus 5.6, CNY for Kimi K3.1 Pro.
 - R18. The app shows cost totals per day and per month, one line per currency. Amounts in two currencies are never added.
 - R19. The daily call limit defaults to 30 and is set in settings from 1 to 100. The limit counts the calls to both models together. At the limit the app refuses a new analysis and says the limit and the count. A failed analysis at the limit keeps its reason code and cost and offers no Try again (D044). Browsing and editing stay available.
 - R20. The user chooses the model and types its API key in settings. The app stores each provider's key in the keychain, one item per provider. Without a key for the chosen model the app refuses an analysis and says that a key is missing.
@@ -119,15 +119,16 @@ The app has no food table. The energy of an item is the model's estimate or the 
 
 Cost of a call, from the response's `usage` fields, each price per million tokens:
 
-- Claude Sonnet 5.5, in USD: input_tokens times the input price plus output_tokens times the output price. The request never asks for the cache, so the cache counts are 0 and are not costed.
+- Claude Opus 5.6, in USD: input_tokens times the input price plus output_tokens, thinking tokens included, times the output price. The request never asks for the cache, so the cache counts are 0 and are not costed.
 - Kimi K3.1 Pro, in CNY, as amendment 5 costs it: (input_tokens plus cache writes with a lifetime of 5 minutes) times the input price, plus cache writes of 1 hour times their price, plus cache_read_input_tokens times the cache read price, plus output_tokens, thinking tokens included, times the output price. input_tokens excludes the tokens read from and written to the cache; the 5-minute writes are cache_creation_input_tokens minus the 1-hour writes, and 0 if those exceed them. The platform caches a repeated prefix by itself.
 
 | Model             | Currency | Input | Output | Cache read | Cache write, 5 minutes | Cache write, 1 hour | Read on               |
 |-------------------|----------|-------|--------|------------|------------------------|---------------------|-----------------------|
+| Claude Opus 5.6   | USD      | 4.00  | 20.00  |            |                        |                     | 2026-12-23            |
 | Claude Sonnet 5.5 | USD      | 2.00  | 10.00  |            |                        |                     | 2026-11-22            |
 | Kimi K3.1 Pro     | CNY      | 13.00 | 68.00  | 1.30       | 13.00                  | 26.00               | 2026-12-07T12:18:39Z  |
 
-Sources: the providers' pricing pages, on the dates above. The prices live in one table in the Cost module with the date they were read. Kimi's cost is in CNY, the currency of its platform's bill, so no exchange rate enters it (D032).
+Sources: the providers' pricing pages, on the dates above; Claude's is https://platform.claude.com/docs/en/about-claude/pricing. The app no longer calls Claude Sonnet 5.5; a call to it in the log keeps its model, its price and its sum (D061). The prices live in one table in the Cost module with the date they were read. Kimi's cost is in CNY, the currency of its platform's bill, so no exchange rate enters it (D032).
 
 - A call is costed, logged and counted against the daily limit when its response has a `usage` object with input_tokens and output_tokens, each 0 or more, and cache counts, where present, of 0 or more, whatever its status and whatever else is wrong with it. What is wrong is shown as an error with its reason code. A response without one is neither costed nor logged.
 - A call counts against the daily limit from before its request leaves. When it ends without usage, such as after a timeout or a cancel, it stops counting.
@@ -173,6 +174,8 @@ No profile, record or other setting is sent. The app does not store the dish des
 While the app is not active, a blank cover in the background colour lies over the analysis and the draft meal, the screens that show the photo, to keep the photo out of the picture of the screen that the system keeps for the app switcher.
 
 What the provider does with the photo and the description is governed by its terms for the API. This project has no control over it. Do not photograph or type anything you do not want sent.
+
+With Claude Opus 5.6 chosen, Anthropic keeps the photo, the prompt, a typed dish description and the reply for at least 30 days and then deletes them, because the model requires it. It keeps them longer for a safety investigation or where the law requires it, up to 2 years for a call its safety systems flag. Automated safety systems check what is kept, and it trains no model without the account holder's permission. An account with Anthropic's standard retention already meets the requirement. A workspace with zero data retention gets HTTP 400, and the app shows Anthropic's sentence, "In order to access this model, your organization or workspace must have data retention enabled."; the setting is at https://platform.claude.com/data-controls/retention. Sources, all read 2026-12-23: https://support.claude.com/en/articles/15425695-covered-models, https://platform.claude.com/docs/en/manage-claude/api-and-data-retention and https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data.
 
 With Kimi K3.1 Pro chosen, the photo, the prompt and a typed dish description go to Moonshot AI's platform for mainland China. Its model use agreement lets it use the inputs and outputs of the calls to improve its service (https://platform.kimi.com/docs/agreement/modeluse.md, version of 2026-08-24), and its privacy policy says that it stores personal information in China (https://platform.kimi.com/docs/agreement/userprivacy.md), both read 2026-12-07.
 

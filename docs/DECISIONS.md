@@ -100,6 +100,8 @@ Alternatives: Claude Haiku 5.5 with the item list, at about a twentieth of the c
 
 Update 2026-12-07: "The app calls Claude Sonnet 5.5" now reads: the app calls Claude Sonnet 5.5 by default, or Kimi K3.1 Pro when it is chosen in settings, each with P2 (D032).
 
+Update 2026-12-23: Claude Opus 5.6 with P3 replaces Claude Sonnet 5.5 as the default (D061).
+
 ## D010: XcodeGen 2.48.0 on macos-26 with Xcode 26.6, iOS 26.0, iPhone only
 
 Date: 2026-11-23
@@ -482,6 +484,8 @@ The costs. Kimi K3.1 Pro is less accurate than the default: its MAE is 20.3 kcal
 
 Alternatives: Keep Claude Sonnet 5.5 as the only model. Make Kimi K3.1 Pro the default. Offer Moonshot AI's international platform as well, whose accounts and keys are separate. Show Kimi's cost in USD at a fixed exchange rate, or add the two currencies into one total. A free-form endpoint or model id. Effort high or max, which are not measured.
 
+Update 2026-12-23: "Claude Sonnet 5.5, which stays the default" no longer holds: Claude Opus 5.6 replaces it (D061). Kimi K3.1 Pro stays the second model.
+
 ## D033: Upload the app for external TestFlight testing; the measurement app stays internal only
 
 Date: 2026-12-08
@@ -783,6 +787,8 @@ Rationale: With P3 Kimi K3.1 Pro's estimates came from a request that no run mea
 
 Alternatives: Sending Kimi K3.1 Pro P3 unmeasured, as D054 did, or measuring it with P3 first, which needs paid calls.
 
+Update 2026-12-23: The app sends P3 to Claude Opus 5.6, which amendment 7 measured with it, and no longer calls Claude Sonnet 5.5 (D061).
+
 ## D056: Settings export the meals and a CSV of the daily totals
 
 Date: 2026-12-18
@@ -844,3 +850,19 @@ Rationale: The rules were registered before any of these replies (D059).
 The costs. P4 on L300 and Claude Sonnet 5.6 on the sample stay unmeasured. The limits of amendment 7 hold: one reply per dish, effort low only, cafeteria plates under a fixed camera, and four comparisons at 95% with no correction.
 
 Alternatives: None. The amendment fixes the outcome.
+
+## D061: Claude Opus 5.6 replaces Claude Sonnet 5.5 in the app
+
+Date: 2026-12-23
+
+Decision: The app calls Claude Opus 5.6 where it called Claude Sonnet 5.5, and it is the default. This replaces the default model of D009 and D032. Kimi K3.1 Pro stays the other model; there is no third choice. The request is the measured one of amendment 7: `claude-opus-5-6`, prompt P3, `max_tokens` 2,000, `output_config` effort low and no `thinking` field, with 60 s for the call. A thinking block before the text is skipped, as in the evaluation. The price is 4 and 20 USD per million input and output tokens, read 2026-12-23 at https://platform.claude.com/docs/en/about-claude/pricing.
+
+What older builds wrote stays valid. A settings file that names `claude-sonnet-5-5`, or no model, opens as Claude Opus 5.6 with the profile, limit and language kept. A logged call keeps its model, price and sum. An export holds meals only and restores as before. The Anthropic key is one keychain item per provider, so it is not typed again.
+
+Rationale: Claude Opus 5.6 has the lower MAE on both sets, 21.2 kcal less on L300 and 20.9 kcal less on the sample, and less over-estimate on the sample, +23.3% against +30.6% (D060). Claude Sonnet 5.5 has no advantage left but its price, so keeping it as a third choice would add a setting without a use.
+
+The costs. A meal costs 0.0079 USD against 0.0040 USD, about twice as much, both computed as amendment 7 does, with the image tokens of the app's JPEG. No recorded reply of Claude Opus 5.6 had thinking tokens; a reply that thinks costs more. Anthropic must keep the photo and the reply for at least 30 days (`docs/SPEC.md`, Privacy). A key whose workspace has zero data retention gets HTTP 400. The app already shows the provider's sentence for it, which says that data retention must be enabled, so no message is added.
+
+The way back is a new build with Claude Sonnet 5.5's request and name that reads `claude-opus-5-6` in a settings file as Claude Sonnet 5.5. An older build does not do it: once this build has saved the settings, an older one refuses the file at its start and leaves it as it is.
+
+Alternatives: Keep Claude Sonnet 5.5. Offer both Claude models in settings.

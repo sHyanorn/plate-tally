@@ -152,4 +152,4 @@ Question: whether prompt P4 cuts Claude Sonnet 5.5's over-estimate on the sample
 - [x] M12.4 Stage 2: trial of 11 calls of Claude Sonnet 5.6, then cells F and G. It does not qualify; G was not called.
 - [x] M12.5 Stage 3: trial of 11 calls of Claude Opus 5.6, then cells H and I. It qualifies at 0.0079 USD per meal.
 - [x] M12.6 Score and publish; record the outcomes in DECISIONS. 1,233 calls, 5.04 USD (D060).
-- [ ] M12.7 If P4 is adopted or a new model qualifies: the change in the app, with its own decision.
+- [x] M12.7 If P4 is adopted or a new model qualifies: the change in the app, with its own decision. Claude Opus 5.6 replaces Claude Sonnet 5.5 (D061).

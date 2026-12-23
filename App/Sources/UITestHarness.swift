@@ -153,7 +153,7 @@ enum UITestHarness {
         }
     }
 
-    /// 1,200 input and 110 output tokens: 0.0035 USD.
+    /// 1,200 input and 110 output tokens: 0.0070 USD.
     private static func transport(reply: String) -> Transport {
         { request throws(TransportFailure) in
             // A test that waits for the draft sees the progress screen on the way. Only `hold` keeps it up for

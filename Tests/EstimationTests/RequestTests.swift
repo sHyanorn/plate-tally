@@ -24,14 +24,14 @@ import Testing
         #expect(try measured("p3") == Array(Prompt.p3.utf8))
     }
 
-    /// Amendment 6 measured P3 with Claude Sonnet 5.5 only, and amendment 5 measured Kimi K3.1 Pro with P2, so
-    /// each is sent the prompt it was measured with (D055).
+    /// Amendment 7 measured Claude Opus 5.6 with P3, and amendment 5 measured Kimi K3.1 Pro with P2, so each is
+    /// sent the prompt it was measured with (D055).
     @Test func eachModelIsSentThePromptItWasMeasuredWith() throws {
         let image = try JPEGImage(encoded: cleanJPEG())
         for model in HostedModel.allCases {
             let name =
                 switch model {
-                case .claudeSonnet: "p3"
+                case .claudeOpus: "p3"
                 case .kimi: "p2"
                 }
             let body = Estimation.request(image: image, model: model).body
@@ -46,7 +46,7 @@ import Testing
 @Suite struct RequestTests {
     private func sent() throws -> (request: HTTPRequest, json: [String: Any], image: JPEGImage) {
         let image = try JPEGImage(encoded: cleanJPEG())
-        let request = Estimation.request(image: image, model: .claudeSonnet)
+        let request = Estimation.request(image: image, model: .claudeOpus)
         let json = try #require(try JSONSerialization.jsonObject(with: request.body) as? [String: Any])
         return (request, json, image)
     }
@@ -56,24 +56,25 @@ import Testing
         #expect(request.url.absoluteString == "https://api.anthropic.com/v1/messages")
         #expect(request.method == "POST")
         #expect(request.headers == ["content-type": "application/json", "anthropic-version": "2026-10-21"])
-        #expect(request.model == .claudeSonnet)
+        #expect(request.model == .claudeOpus)
     }
 
     @Test func theKeyIsNotInTheRequest() throws {
         let (request, _, _) = try sent()
-        #expect(request.headers[HostedModel.claudeSonnet.keyHeader] == nil)
-        #expect(HostedModel.claudeSonnet.keyHeader == "x-api-key")
-        #expect(HostedModel.claudeSonnet.keyValue("test-key") == "test-key")
-        #expect(HostedModel.claudeSonnet.callTimeout == 60)
+        #expect(request.headers[HostedModel.claudeOpus.keyHeader] == nil)
+        #expect(HostedModel.claudeOpus.keyHeader == "x-api-key")
+        #expect(HostedModel.claudeOpus.keyValue("test-key") == "test-key")
+        #expect(HostedModel.claudeOpus.callTimeout == 60)
     }
 
-    /// Exactly the parameters of the evaluation: no system prompt, no tool, no sampling, no fallback.
+    /// Exactly the parameters of the evaluation: no system prompt, no tool, no sampling, no fallback and
+    /// no thinking field, whose types that turn thinking off the model refuses.
     @Test func bodyHasTheMeasuredParametersOnly() throws {
         let (_, json, _) = try sent()
-        #expect(Set(json.keys) == ["model", "max_tokens", "thinking", "messages"])
-        #expect(json["model"] as? String == "claude-sonnet-5-5")
-        #expect(json["max_tokens"] as? Int == 600)
-        #expect(json["thinking"] as? [String: String] == ["type": "between_tools"])
+        #expect(Set(json.keys) == ["model", "max_tokens", "output_config", "messages"])
+        #expect(json["model"] as? String == "claude-opus-5-6")
+        #expect(json["max_tokens"] as? Int == 2000)
+        #expect(json["output_config"] as? [String: String] == ["effort": "low"])
     }
 
     @Test func oneUserMessageWithTheImageThenThePrompt() throws {
@@ -91,24 +92,44 @@ import Testing
         #expect(content[1] as? [String: String] == ["type": "text", "text": Prompt.p3])
     }
 
-    /// The whole body of the Sonnet request, byte for byte, as it was before the second model came in (D032).
-    @Test func theSonnetBodyIsTheMeasuredBytes() throws {
+    /// The whole body of the Claude Opus 5.6 request of amendment 7, byte for byte.
+    @Test func theOpusBodyIsTheMeasuredBytes() throws {
         let image = try JPEGImage(encoded: cleanJPEG())
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
         let prompt = String(decoding: try encoder.encode(Prompt.p3), as: UTF8.self)
         let expected =
-            #"{"max_tokens":600,"messages":[{"content":[{"source":{"data":""#
+            #"{"max_tokens":2000,"messages":[{"content":[{"source":{"data":""#
             + image.bytes.base64EncodedString()
             + #"","media_type":"image/jpeg","type":"base64"},"type":"image"},{"text":"# + prompt
-            + #","type":"text"}],"role":"user"}],"model":"claude-sonnet-5-5","thinking":{"type":"between_tools"}}"#
-        #expect(String(decoding: Estimation.request(image: image, model: .claudeSonnet).body, as: UTF8.self) == expected)
+            + #","type":"text"}],"role":"user"}],"model":"claude-opus-5-6","output_config":{"effort":"low"}}"#
+        #expect(String(decoding: Estimation.request(image: image, model: .claudeOpus).body, as: UTF8.self) == expected)
+    }
+
+    /// The request a record of amendment 7 holds, with the app's JPEG in place of the dataset's PNG, is the app's
+    /// request: no other field differs. The record has the hash of the image in place of its data.
+    @Test func theRequestIsTheRecordedOneButForTheImage() throws {
+        let file = repoRoot().appendingPathComponent(
+            "eval/raw/amendment-7/claude-opus-5-6/large/p3/dish_1558115641.json")
+        let record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        func withoutImage(_ request: [String: Any]) throws -> NSDictionary {
+            var request = request
+            var message = try #require((request["messages"] as? [[String: Any]])?.first)
+            var content = try #require(message["content"] as? [[String: Any]])
+            #expect(content[0]["type"] as? String == "image")
+            content[0] = [:]
+            message["content"] = content
+            request["messages"] = [message]
+            return request as NSDictionary
+        }
+        let recorded = try withoutImage(try #require(record["request"] as? [String: Any]))
+        #expect(try withoutImage(try sent().json) == recorded)
     }
 
     @Test func bodyIsTheSameBytesEveryTimeAndKeepsSlashes() throws {
         let image = try JPEGImage(encoded: cleanJPEG())
-        let body = Estimation.request(image: image, model: .claudeSonnet).body
-        #expect(body == Estimation.request(image: image, model: .claudeSonnet).body)
+        let body = Estimation.request(image: image, model: .claudeOpus).body
+        #expect(body == Estimation.request(image: image, model: .claudeOpus).body)
         let text = String(decoding: body, as: UTF8.self)
         // A JPEG starts with FF D8 FF, which is /9j/ in base64.
         #expect(text.contains("/9j/"))
@@ -119,7 +140,7 @@ import Testing
         let exif = segment(0xE1, Array("Exif\0\0GPS".utf8))
         let image = try JPEGImage(
             encoded: jpeg(jfif, exif, quantization, frame(width: 4, height: 3), scan, endOfImage))
-        let body = Estimation.request(image: image, model: .claudeSonnet).body
+        let body = Estimation.request(image: image, model: .claudeOpus).body
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         let content = try #require((json["messages"] as? [[String: Any]])?.first?["content"] as? [[String: Any]])
         let data = try #require((content[0]["source"] as? [String: String])?["data"])
@@ -129,7 +150,7 @@ import Testing
     }
 }
 
-/// The request of amendment 5 (D031, D032): the same message as Sonnet's with P2, the prompt amendment 5 measured
+/// The request of amendment 5 (D031, D032): the same message as the other model's with P2, the prompt amendment 5 measured
 /// (D055), to Moonshot AI's mainland endpoint, without thinking, with effort low and max_tokens 4,000.
 @Suite struct KimiRequestTests {
     @Test func theBodyIsTheMeasuredBytes() throws {
@@ -167,7 +188,7 @@ import Testing
 
     /// The ids are what the settings file stores and what the price table knows.
     @Test func theModelIdsAreTheMeasuredOnes() {
-        #expect(HostedModel.allCases.map(\.rawValue) == ["claude-sonnet-5-5", "kimi-k3.1-pro"])
+        #expect(HostedModel.allCases.map(\.rawValue) == ["claude-opus-5-6", "kimi-k3.1-pro"])
     }
 }
 

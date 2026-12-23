@@ -37,10 +37,14 @@ struct CachePrice: Equatable, Sendable {
 
 public enum Pricing {
     /// Built from integers: a Decimal made from a float literal would carry a binary fraction. Kimi's are those
-    /// amendment 5 costed its calls at.
+    /// amendment 5 costed its calls at. The Claude prices are those of
+    /// https://platform.claude.com/docs/en/about-claude/pricing. Claude Sonnet 5.5 is no longer called; its price
+    /// stays as the record of what the calls in older logs were costed at (D061).
     static let table: [String: Price] = [
         "claude-sonnet-5-5": Price(
             currency: .usd, input: Decimal(2), output: Decimal(10), cache: nil, readOn: "2026-11-22"),
+        "claude-opus-5-6": Price(
+            currency: .usd, input: Decimal(4), output: Decimal(20), cache: nil, readOn: "2026-12-23"),
         "kimi-k3.1-pro": Price(
             currency: .cny, input: Decimal(13), output: Decimal(68),
             cache: CachePrice(read: Decimal(130) / Decimal(100), write5m: Decimal(13), write1h: Decimal(26)),

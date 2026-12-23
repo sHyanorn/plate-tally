@@ -1,7 +1,7 @@
 /// The tokens a call was billed for, from the `usage` fields of the response. `inputTokens` excludes the
 /// tokens read from the cache and those written to it. Moonshot AI's platform caches a repeated prefix by
-/// itself (amendment 5); the Anthropic API caches only on request, which the app never makes, so for Sonnet
-/// the cache counts are 0.
+/// itself (amendment 5); the Anthropic API caches only on request, which the app never makes, so for Claude
+/// Opus 5.6 the cache counts are 0.
 public struct Usage: Equatable, Sendable, Codable {
     public var inputTokens: Int
     public var outputTokens: Int
