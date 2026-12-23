@@ -1,0 +1,6 @@
+rule: platform_refusal
+exit_code: 2
+detail: dish_1558114609: HTTP 403 (PermissionDeniedError); not recorded, the dish is called again when the run resumes
+records: ok 0, invalid 0, error 0, refusal 0, substituted 0
+cost_usd: 0.0000
+utc: 2026-12-23T05:31:25+00:00
