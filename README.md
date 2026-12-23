@@ -35,7 +35,7 @@ Claude Opus 5.6 with prompt P3 has the lowest error on both sets of dishes: 80.5
 
 The sample is 300 dishes of the Nutrition5k dataset, and L300 is 300 more of at least 450 kcal. MAE is the mean absolute error, and bias the mean relative bias. An empty cell was not measured. P2 asks for a list of every food, P3 adds the cues of a portion's size and the added fat and sugar, and P4 adds a line on small portions. The price for a Claude model is the mean over the sets it was measured on, with the image tokens of the app's photo; the price for Kimi K3.1 Pro is the mean of its measured calls, with the dataset's smaller images.
 
-Limits: the plates come from cafeterias in California under a fixed overhead camera, with one reply per dish. The numbers do not carry over to phone photos or home cooking, and small dishes are still over-estimated.
+Limits: the plates come from cafeterias in California under a fixed overhead camera, with one reply per dish. The numbers do not carry over to phone photos or home cooking. Claude Opus 5.6 still under-estimates the largest meals, by about 17% from 671 to 1,324 kcal (D060), and over-estimates small ones, by 23% on average over the sample.
 
 More: the [protocol](docs/evaluation-protocol.md), written before any call; its [amendments](docs/evaluation-amendments.md); the [results](docs/evaluation-results.md) with every interval; and the [decisions](docs/DECISIONS.md).
 
