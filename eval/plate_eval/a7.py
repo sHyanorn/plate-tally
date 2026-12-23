@@ -280,10 +280,13 @@ def preflight(
             "expected the published cells to keep their counts, tokens and cost:\n"
             + "\n".join(changed)
         )
-    path = (config.TRIAL_DIR if trial else config.RAW_DIR) / config.A7_RUN_FILE
-    info = run_info(trial, prices_read_utc)
-    if path.exists():
-        large.check_run_info(path, info)
+    infos = {  # the trials and the runs of one experiment: both files hold for every start
+        config.RAW_DIR / config.A7_RUN_FILE: run_info(False, prices_read_utc),
+        config.TRIAL_DIR / config.A7_RUN_FILE: run_info(True, prices_read_utc),
+    }
+    for path, info in infos.items():
+        if path.exists():
+            large.check_run_info(path, info)
     if trial:
         large.checked_large_images(large.trial_ids(), sleep)
     else:
@@ -292,8 +295,10 @@ def preflight(
     if halt.exists():  # only now: a refused start keeps the reason of the halt
         print(f"removed {halt}, which read:\n{halt.read_text()}", end="")
         halt.unlink()
+    path = (config.TRIAL_DIR if trial else config.RAW_DIR) / config.A7_RUN_FILE
     if not path.exists():
-        data.atomic_write(path, (json.dumps(info, indent=2, sort_keys=True) + "\n").encode())
+        content = json.dumps(infos[path], indent=2, sort_keys=True) + "\n"
+        data.atomic_write(path, content.encode())
     return Plan(prompt, original, large_ids, reference)
 
 

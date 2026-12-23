@@ -1157,6 +1157,27 @@ def test_a_run_restarted_with_a_changed_run_file_refuses_to_start(
     assert run(client) == 0 and len(client.calls) == 72
 
 
+def test_a_run_with_other_settings_than_its_trial_refuses_to_start(
+    a7_setup: tuple[list[str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = FakeClient(answers())
+    assert run(client, trial=True) == 0
+    trial_file = config.TRIAL_DIR / config.A7_RUN_FILE
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 20.0)
+    assert run(client) == config.EXIT_REFUSED and len(client.calls) == 11
+    assert f"cost_cap_usd differ from {trial_file}" in capsys.readouterr().out
+    monkeypatch.setattr(config, "A7_COST_CAP_USD", 19.5)
+    amendments = config.AMENDMENTS_FILE.read_text()
+    config.AMENDMENTS_FILE.write_text(amendments.replace("Seven.", "Seven, changed."))
+    assert run(client) == config.EXIT_REFUSED and len(client.calls) == 11
+    assert f"sha256 differ from {trial_file}" in capsys.readouterr().out
+    assert not (config.RAW_DIR / config.A7_RUN_FILE).exists()
+    config.AMENDMENTS_FILE.write_text(amendments)
+    assert run(client) == 0 and len(client.calls) == 71
+
+
 def test_a_date_left_to_fill_refuses_every_invocation(
     a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str]
 ) -> None:
