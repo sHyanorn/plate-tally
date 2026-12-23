@@ -860,7 +860,7 @@ Beside the registered decision, the valid calls with P3 by quarter of the refere
 | the sample | 245 to 380 | 96.5 | 118.7 | +20.4% | +24.0% |
 | the sample | 382 to 1,013 | 119.1 | 153.6 | -0.9% | -7.8% |
 
-On L300 the lower MAE of Claude Opus 5.6 comes mostly from the largest quarter, where it still under-estimates by 16.6%. On the sample it has the lower MAE in every quarter, and the over-estimate is in the small dishes. These figures decide nothing and have no intervals here. The code that prints them, run from the root of the repository:
+On L300 the lower MAE of Claude Opus 5.6 comes mostly from the largest quarter, where it still under-estimates by 16.6%. On the sample it has the lower MAE in every quarter, and the over-estimate is in the small dishes. The bias here counts every dish with a reference above 0, where the registered metric leaves out those below 50 kcal. These figures decide nothing and have no intervals here. The code that prints them, run from the root of the repository:
 
 ```python
 import csv
