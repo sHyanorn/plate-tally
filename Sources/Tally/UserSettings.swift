@@ -25,7 +25,7 @@ public struct UserSettings: Equatable, Sendable, Codable {
     public var activity: ActivityLevel = .light
     public var dailyCallLimit = CallLog.defaultDailyLimit
     public var language = Language.chinese
-    public var model = HostedModel.claudeSonnet
+    public var model = HostedModel.claudeOpus
 
     public init() {}
 
@@ -33,7 +33,11 @@ public struct UserSettings: Equatable, Sendable, Codable {
         case heightCm, weightKg, ageYears, sex, activity, dailyCallLimit, language, model
     }
 
-    /// A settings file written before the second model has no model: it called Sonnet (D032).
+    /// The Claude model of the builds before D061, as their settings files store it.
+    private static let replacedModel = "claude-sonnet-5-5"
+
+    /// Claude Opus 5.6 took the place of Claude Sonnet 5.5 (D061), so a file that names the old model means the new
+    /// one, and so does a file from before the second model, which names none (D032).
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         heightCm = try values.decodeIfPresent(Double.self, forKey: .heightCm)
@@ -43,7 +47,10 @@ public struct UserSettings: Equatable, Sendable, Codable {
         activity = try values.decode(ActivityLevel.self, forKey: .activity)
         dailyCallLimit = try values.decode(Int.self, forKey: .dailyCallLimit)
         language = try values.decode(Language.self, forKey: .language)
-        model = try values.decodeIfPresent(HostedModel.self, forKey: .model) ?? .claudeSonnet
+        let stored = try values.decodeIfPresent(String.self, forKey: .model)
+        model =
+            stored == nil || stored == Self.replacedModel
+            ? .claudeOpus : try values.decode(HostedModel.self, forKey: .model)
     }
 
     /// The profile of R13, or nil until the four values are there and above 0. Expenditure needs all four.

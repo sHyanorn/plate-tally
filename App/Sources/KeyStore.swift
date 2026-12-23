@@ -33,7 +33,7 @@ struct Keys: Sendable {
 
     func store(for model: HostedModel) -> any KeyStore {
         switch model {
-        case .claudeSonnet: anthropic
+        case .claudeOpus: anthropic
         case .kimi: kimi
         }
     }

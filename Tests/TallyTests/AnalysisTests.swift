@@ -11,12 +11,12 @@ private let noon = try! LocalDateTime("2026-11-23T12:30")
 private func logWithCalls(_ count: Int, on day: String = "2026-11-23") throws -> CallLog {
     var log = CallLog()
     for _ in 0..<count {
-        log.add(try CallRecord(at: LocalDateTime("\(day)T08:00"), model: HostedModel.claudeSonnet.rawValue, usage: Usage(inputTokens: 1, outputTokens: 1)))
+        log.add(try CallRecord(at: LocalDateTime("\(day)T08:00"), model: HostedModel.claudeOpus.rawValue, usage: Usage(inputTokens: 1, outputTokens: 1)))
     }
     return log
 }
 
-private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSonnet) async throws -> Analysis.Outcome {
+private func run(_ transport: RecordingTransport, model: HostedModel = .claudeOpus) async throws -> Analysis.Outcome {
     await Analysis.run(image: try testImage(), model: model, at: noon, send: transport.transport)
 }
 
@@ -57,9 +57,9 @@ private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSo
         let outcome = try await run(transport)
         #expect(try outcome.items.get() == [FoodItem(name: "rice", grams: 150, kcal: 195), FoodItem(name: "chicken", grams: 100, kcal: 165)])
         let call = try #require(outcome.call)
-        #expect(call.cost == Money(usd0035, .usd))
+        #expect(call.cost == Money(usd0070, .usd))
         #expect(call.at == noon)
-        #expect(call.model == "claude-sonnet-5-5")
+        #expect(call.model == "claude-opus-5-6")
     }
 
     @Test func theRequestGoesToTheAPIWithoutAKey() async throws {
@@ -92,7 +92,7 @@ private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSo
     @Test func aRejectedReplyIsBilledAndShownWithItsReasonCode() async throws {
         let transport = RecordingTransport(status: 200, body: try responseBody(text: "Here you go: \(twoItems)"))
         let outcome = try await run(transport)
-        #expect(outcome.call?.cost == Money(usd0035, .usd))
+        #expect(outcome.call?.cost == Money(usd0070, .usd))
         guard case .failure(let problem) = outcome.items else { Issue.record("expected a rejection"); return }
         #expect(problem.code == "not_json")
     }
@@ -117,7 +117,7 @@ private func run(_ transport: RecordingTransport, model: HostedModel = .claudeSo
     @Test func aResponseWithUsageButNoContentIsBilledAndIsABadResponse() async throws {
         let body = Data(#"{"stop_reason":"end_turn","usage":{"input_tokens":1200,"output_tokens":110}}"#.utf8)
         let outcome = try await run(RecordingTransport(status: 200, body: body))
-        #expect(outcome.call?.cost == Money(usd0035, .usd))
+        #expect(outcome.call?.cost == Money(usd0070, .usd))
         guard case .failure(let problem) = outcome.items else { Issue.record("expected an error"); return }
         #expect(problem.code == "bad_response")
     }

@@ -18,6 +18,20 @@ private let oneItem = #"{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}
         #expect(try reply.items.get() == [FoodItem(name: "rice", grams: 100, kcal: 130)])
     }
 
+    /// A reply of Claude Opus 5.6 that thinks first, in the shape the API gives by default: the thinking text is
+    /// empty, a signature follows, and the thinking is billed as output. No reply of amendment 7's 600 has one.
+    @Test func anOpusReplyThatThinksFirstGivesItsText() throws {
+        let body = try response(
+            blocks: [
+                ["type": "thinking", "thinking": "", "signature": "EqQBCkYIBxgC"],
+                ["type": "text", "text": oneItem, "citations": NSNull()],
+            ],
+            input: 1237, output: 412, extraUsage: ["output_tokens_details": ["thinking_tokens": 300]])
+        let reply = try Estimation.read(status: 200, body: body)
+        #expect(try reply.items.get() == [FoodItem(name: "rice", grams: 100, kcal: 130)])
+        #expect(reply.usage == Usage(inputTokens: 1237, outputTokens: 412))
+    }
+
     @Test func usageComesWithTheItems() throws {
         let reply = try Estimation.read(status: 200, body: response(text: oneItem, input: 566, output: 107))
         #expect(reply.usage == Usage(inputTokens: 566, outputTokens: 107))
@@ -159,6 +173,19 @@ private let oneItem = #"{"items": [{"name": "rice", "grams": 100, "kcal": 130}]}
         #expect(
             error?.description
                 == "http: the request failed: expected status 200, saw status 401, authentication_error: invalid x-api-key")
+    }
+
+    /// The answer to a key whose workspace does not keep data for 30 days, which Claude Opus 5.6 requires. The
+    /// screen shows the provider's sentence whole: it says what is wrong and what to turn on (SPEC, Privacy).
+    @Test func aWorkspaceWithoutDataRetentionIsToldSoInTheProvidersWords() {
+        let sentence =
+            "In order to access this model, your organization or workspace must have data retention enabled."
+        let body = #"{"type":"error","error":{"type":"invalid_request_error","message":"\#(sentence)"}}"#
+        let error = #expect(throws: EstimationError.self) { try Estimation.read(status: 400, body: Data(body.utf8)) }
+        #expect(error?.reason == .http)
+        #expect(
+            error?.sentence
+                == "the request failed: expected status 200, saw status 400, invalid_request_error: \(sentence)")
     }
 
     @Test func aBodyThatIsNotAnErrorObjectIsQuoted() {

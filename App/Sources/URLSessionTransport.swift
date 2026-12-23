@@ -13,7 +13,7 @@ struct URLSessionTransport: Sendable {
 
     /// Ephemeral by default, so nothing is cached on disk. An ephemeral configuration still keeps cookies in
     /// memory and times only the wait between two packets, so the sessions store and send no cookie and give
-    /// the whole call the time of its model: 60 s for Sonnet (D015), 120 s for Kimi (D032). They follow no
+    /// the whole call the time of its model: 60 s for Claude Opus 5.6 (D015), 120 s for Kimi (D032). They follow no
     /// redirect.
     init(keys: Keys, configuration: URLSessionConfiguration = .ephemeral) {
         configuration.httpCookieStorage = nil
@@ -25,13 +25,13 @@ struct URLSessionTransport: Sendable {
             return URLSession(configuration: copy, delegate: RedirectRefusal(), delegateQueue: nil)
         }
         self.keys = keys
-        self.anthropicSession = makeSession(for: .claudeSonnet)
+        self.anthropicSession = makeSession(for: .claudeOpus)
         self.kimiSession = makeSession(for: .kimi)
     }
 
     func session(for model: HostedModel) -> URLSession {
         switch model {
-        case .claudeSonnet: anthropicSession
+        case .claudeOpus: anthropicSession
         case .kimi: kimiSession
         }
     }

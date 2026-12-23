@@ -13,12 +13,14 @@ private func repoRoot(file: String = #filePath) -> URL {
 func decimal(_ text: String) -> Decimal { Decimal(string: text)! }
 
 private let sonnet = "claude-sonnet-5-5"
+private let opus = "claude-opus-5-6"
 private let kimi = "kimi-k3.1-pro"
 
 @Suite struct PricingTests {
     @Test func theTableHoldsTheSpecPricesAndTheDayTheyWereRead() {
-        #expect(Pricing.table.count == 2)
+        #expect(Pricing.table.count == 3)
         #expect(Pricing.table[sonnet] == Price(currency: .usd, input: 2, output: 10, cache: nil, readOn: "2026-11-22"))
+        #expect(Pricing.table[opus] == Price(currency: .usd, input: 4, output: 20, cache: nil, readOn: "2026-12-23"))
         #expect(
             Pricing.table[kimi]
                 == Price(
@@ -39,12 +41,21 @@ private let kimi = "kimi-k3.1-pro"
             try Pricing.cost(of: Usage(inputTokens: input, outputTokens: output), model: sonnet) == Money(decimal(usd), .usd))
     }
 
-    /// Sonnet's request never asks for the cache, so cache counts, which the API reports as 0, are not costed.
-    @Test func sonnetIsCostedOnInputAndOutputOnly() throws {
+    @Test(arguments: [
+        (615, 118, "0.00482"), (1_000_000, 0, "4"), (0, 1_000_000, "20"), (1, 0, "0.000004"), (0, 1, "0.00002"),
+    ])
+    func opusIsCostedAtItsOwnPrices(input: Int, output: Int, usd: String) throws {
+        #expect(
+            try Pricing.cost(of: Usage(inputTokens: input, outputTokens: output), model: opus) == Money(decimal(usd), .usd))
+    }
+
+    /// The request to Claude never asks for the cache, so cache counts, which the API reports as 0, are not costed.
+    @Test(arguments: [(sonnet, "0.002202"), (opus, "0.004404")])
+    func claudeIsCostedOnInputAndOutputOnly(model: String, usd: String) throws {
         let usage = Usage(
             inputTokens: 566, outputTokens: 107, cacheReadInputTokens: 9, cacheCreationInputTokens: 9,
             cacheCreation1hInputTokens: 9)
-        #expect(try Pricing.cost(of: usage, model: sonnet) == Money(decimal("0.002202"), .usd))
+        #expect(try Pricing.cost(of: usage, model: model) == Money(decimal(usd), .usd))
     }
 
     /// Amendment 5, Cost: (input + 5-minute writes) x 13 + 1-hour writes x 26 + reads x 1.30 + output x 68, per
@@ -73,10 +84,10 @@ private let kimi = "kimi-k3.1-pro"
         let error = #expect(throws: CostError.self) {
             try Pricing.cost(of: Usage(inputTokens: 1, outputTokens: 1), model: "no-such-model")
         }
-        #expect(error == .unknownModel("no-such-model", known: [sonnet, kimi]))
+        #expect(error == .unknownModel("no-such-model", known: [opus, sonnet, kimi]))
         #expect(
             error?.description
-                == "the model has no price: expected one of claude-sonnet-5-5, kimi-k3.1-pro, saw no-such-model")
+                == "the model has no price: expected one of claude-opus-5-6, claude-sonnet-5-5, kimi-k3.1-pro, saw no-such-model")
     }
 
     /// A reply that fails R5 or R6 comes back with its usage, and the call is billed all the same.
@@ -135,6 +146,31 @@ private let kimi = "kimi-k3.1-pro"
         #expect(invalid == 5)
         #expect(tokens.input == 169_800 && tokens.output == 36_295)
         #expect(total == decimal("0.70255"))
+    }
+}
+
+/// The 600 recorded calls of Claude Opus 5.6 (amendment 7), costed by the app as the evaluation costed them:
+/// 369,000 input and 87,151 output tokens, 3.21902 USD in all.
+@Suite struct RecordedOpusCallsTests {
+    @Test func theRecordedOpusCallsCostWhatTheEvaluationSaid() throws {
+        var total = Decimal.zero
+        var tokens = (input: 0, output: 0)
+        for set in ["large", "original"] {
+            let folder = repoRoot().appendingPathComponent("eval/raw/amendment-7/\(opus)/\(set)/p3")
+            let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "json" }
+            #expect(files.count == 300)
+            for file in files {
+                let record = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+                let message = try #require(record["response"] as? [String: Any])
+                let reply = try Estimation.read(status: 200, body: JSONSerialization.data(withJSONObject: message))
+                total += try Pricing.cost(of: reply.usage, model: opus).amount
+                tokens.input += reply.usage.inputTokens
+                tokens.output += reply.usage.outputTokens
+            }
+        }
+        #expect(tokens.input == 369_000 && tokens.output == 87_151)
+        #expect(total == decimal("3.21902"))
     }
 }
 

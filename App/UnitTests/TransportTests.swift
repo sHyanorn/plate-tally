@@ -50,7 +50,7 @@ private let testKey = "test-key-value"
 private let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 private let request = HTTPRequest(
     url: endpoint, method: "POST", headers: ["content-type": "application/json", "anthropic-version": "v"],
-    body: Data(#"{"hello":"model"}"#.utf8), model: .claudeSonnet)
+    body: Data(#"{"hello":"model"}"#.utf8), model: .claudeOpus)
 private let kimiKey = "test-kimi-key-value"
 private let kimiRequest = HTTPRequest(
     url: HostedModel.kimi.endpoint, method: "POST",
@@ -180,8 +180,8 @@ private final class RedirectingURLProtocol: URLProtocol {
     }
 
     /// No cookie is stored or sent, and the time bounds the whole call, not only the wait between two packets:
-    /// 60 s for Sonnet (D015), 120 s for Kimi (D032).
-    @Test(arguments: [(HostedModel.claudeSonnet, 60.0), (HostedModel.kimi, 120.0)])
+    /// 60 s for Claude Opus 5.6 (D015), 120 s for Kimi (D032).
+    @Test(arguments: [(HostedModel.claudeOpus, 60.0), (HostedModel.kimi, 120.0)])
     func theSessionKeepsNoCookieAndBoundsTheWholeCall(model: HostedModel, seconds: Double) {
         let configuration = transport().session(for: model).configuration
         #expect(configuration.httpCookieStorage == nil)

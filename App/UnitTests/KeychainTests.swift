@@ -50,9 +50,22 @@ import Testing
         #expect(KeychainKeyStore.kimiAccount == "kimi-api-key")
     }
 
+    /// The key that a build before D061 saved while it called Claude Sonnet 5.5 is the one Claude Opus 5.6 is
+    /// called with: the item is the provider's, not the model's.
+    @Test func theAnthropicKeySavedByAnOlderBuildServesOpus() throws {
+        let service = "plate-tally-tests-\(UUID().uuidString)"
+        let saved = KeychainKeyStore(service: service, account: "anthropic-api-key")
+        try saved.save("anthropic-test-key")
+        let keys = Keys(
+            anthropic: KeychainKeyStore(service: service, account: KeychainKeyStore.anthropicAccount),
+            kimi: KeychainKeyStore(service: service, account: KeychainKeyStore.kimiAccount))
+        #expect(try keys.store(for: .claudeOpus).read() == "anthropic-test-key")
+        try saved.remove()
+    }
+
     @Test func eachModelUsesTheKeyOfItsProvider() throws {
         let keys = Keys(anthropic: MemoryKeyStore("anthropic-test-key"), kimi: MemoryKeyStore("kimi-test-key"))
-        #expect(try keys.store(for: .claudeSonnet).read() == "anthropic-test-key")
+        #expect(try keys.store(for: .claudeOpus).read() == "anthropic-test-key")
         #expect(try keys.store(for: .kimi).read() == "kimi-test-key")
     }
 }

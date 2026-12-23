@@ -3,7 +3,7 @@ import Testing
 
 @testable import Estimation
 
-/// One row of eval/results/per_call.tsv or per_call_local.tsv, the evaluation's verdict on one recorded call.
+/// One row of a per-call table of eval/results, the evaluation's verdict on one recorded call.
 private struct EvaluationRow {
     let status: String
     let reason: String
@@ -12,8 +12,8 @@ private struct EvaluationRow {
     let outputTokens: Int
 }
 
-/// The P2 rows of one model in one table, by dish id.
-private func evaluationRows(table: String, model: String) throws -> [String: EvaluationRow] {
+/// The rows of one model and prompt in one table, by dish id, of one set of dishes when the table has several.
+private func evaluationRows(table: String, model: String, prompt: String, set: String?) throws -> [String: EvaluationRow] {
     let file = repoRoot().appendingPathComponent("eval/results/\(table)")
     let lines = String(decoding: try Data(contentsOf: file), as: UTF8.self)
         .split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
@@ -21,10 +21,12 @@ private func evaluationRows(table: String, model: String) throws -> [String: Eva
     func column(_ name: String) throws -> Int { try #require(header.firstIndex { $0 == name }, "no column \(name)") }
     let (modelAt, promptAt, dishAt) = (try column("model"), try column("prompt"), try column("dish_id"))
     let (statusAt, reasonAt, kcalAt) = (try column("status"), try column("reason"), try column("pred_kcal"))
+    let setAt = try set.map { _ in try column("set") }
     let (inputAt, outputAt) = (try column("input_tokens"), try column("output_tokens"))
 
     var rows: [String: EvaluationRow] = [:]
-    for fields in lines.dropFirst() where fields[modelAt] == model && fields[promptAt] == "p2" {
+    for fields in lines.dropFirst() where fields[modelAt] == model && fields[promptAt] == prompt {
+        if let set, let setAt, fields[setAt] != set { continue }
         rows[String(fields[dishAt])] = EvaluationRow(
             status: String(fields[statusAt]), reason: String(fields[reasonAt]),
             predictedKcal: Double(fields[kcalAt]),
@@ -33,9 +35,9 @@ private func evaluationRows(table: String, model: String) throws -> [String: Eva
     return rows
 }
 
-/// The body of each recorded P2 response of one model, by dish id.
-private func recordedResponses(model: String) throws -> [String: Data] {
-    let folder = repoRoot().appendingPathComponent("eval/raw/\(model)/p2")
+/// The body of each recorded response in one folder of eval/raw, by dish id.
+private func recordedResponses(folder: String) throws -> [String: Data] {
+    let folder = repoRoot().appendingPathComponent("eval/raw/\(folder)")
     var bodies: [String: Data] = [:]
     for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
     where file.pathExtension == "json" {
@@ -61,8 +63,19 @@ private func recordedResponses(model: String) throws -> [String: Data] {
     func eachRecordedReplyIsJudgedAsTheEvaluationJudgedIt(model: String, table: String, expected: [String: Int])
         throws
     {
-        let rows = try evaluationRows(table: table, model: model)
-        let bodies = try recordedResponses(model: model)
+        let rows = try evaluationRows(table: table, model: model, prompt: "p2", set: nil)
+        try judge(recordedResponses(folder: "\(model)/p2"), as: rows, expected: expected)
+    }
+
+    /// The 600 replies of Claude Opus 5.6 to P3 (amendment 7), which the app sends (D061).
+    @Test(arguments: [("large", ["ok": 300]), ("original", ["ok": 299, "bad_value": 1])])
+    func eachReplyOfOpusIsJudgedAsTheEvaluationJudgedIt(set: String, expected: [String: Int]) throws {
+        let model = HostedModel.claudeOpus.rawValue
+        let rows = try evaluationRows(table: "per_call_a7.tsv", model: model, prompt: "p3", set: set)
+        try judge(recordedResponses(folder: "amendment-7/\(model)/\(set)/p3"), as: rows, expected: expected)
+    }
+
+    private func judge(_ bodies: [String: Data], as rows: [String: EvaluationRow], expected: [String: Int]) throws {
         #expect(bodies.count == 300 && Set(bodies.keys) == Set(rows.keys))
 
         var counts: [String: Int] = [:]

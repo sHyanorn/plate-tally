@@ -193,7 +193,7 @@ final class ScreenshotTests: XCTestCase {
 
             XCTAssertTrue(app.staticTexts["meal-title"].waitForExistence(timeout: 10))
             XCTAssertEqual(figure("meal-total", in: app), "≈ 360 kcal")
-            XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
+            XCTAssertTrue(app.staticTexts["Billed $0.0070"].exists)
             snap("meal-draft", look)
 
             // The photo is small and whole beside its cost; a tap opens it to the width of the screen, another
@@ -327,7 +327,7 @@ final class ScreenshotTests: XCTestCase {
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
-            XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
+            XCTAssertTrue(app.staticTexts["Billed $0.0070"].exists)
             XCTAssertTrue(app.buttons["Try again"].exists)
             snap("analysis-failed", look)
             tapAgainIfNotTaken(app.buttons["Close"]) {
@@ -344,7 +344,7 @@ final class ScreenshotTests: XCTestCase {
             analyzePhoto(in: app)
             XCTAssertTrue(app.staticTexts["Analysis failed"].waitForExistence(timeout: 10))
             XCTAssertTrue(app.staticTexts["not_json"].exists)
-            XCTAssertTrue(app.staticTexts["Billed $0.0035"].exists)
+            XCTAssertTrue(app.staticTexts["Billed $0.0070"].exists)
             XCTAssertTrue(hasText("Daily limit reached", in: app))
             XCTAssertTrue(app.staticTexts["1 of 1"].exists)
             XCTAssertFalse(app.buttons["Try again"].exists)
@@ -636,7 +636,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(figure("meal-total", in: app), "≈ 280 kcal")
             XCTAssertTrue(app.buttons["item-0"].label.contains(typed))
             XCTAssertFalse(app.buttons["item-1"].exists)
-            XCTAssertTrue(hasText("$0.0035", in: app))
+            XCTAssertTrue(hasText("$0.0070", in: app))
         }
         eachAppearance(["-ui-key", "-ui-language", "zh"], looks: ["light"]) { app, look in
             tapAgainIfNotTaken(app.buttons["choose-photo"]) { app.buttons["analyze"].waitForExistence(timeout: $0) }
@@ -1013,8 +1013,8 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertEqual(app.secureTextFields["api-key"].placeholderValue, language.kimi)
                 XCTAssertFalse(app.buttons["remove-key"].exists)
 
-                // Back on Sonnet, its own key counts again.
-                tapAgainIfNotTaken(app.descendants(matching: .any)["Claude Sonnet 5.5"].firstMatch) {
+                // Back on Claude Opus 5.6, its own key counts again.
+                tapAgainIfNotTaken(app.descendants(matching: .any)["Claude Opus 5.6"].firstMatch) {
                     app.buttons["remove-key"].waitForExistence(timeout: $0)
                 }
                 XCTAssertTrue(app.buttons["remove-key"].waitForExistence(timeout: 5))
