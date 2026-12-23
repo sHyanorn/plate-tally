@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 3.3,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563984140",
+  "elapsed_s": 3.302,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "75de382b0dde90d2d69ed7cadc71ec876005177bfe9404fb524fb75c8d18c580",
+  "image_width": 640,
+  "model": "claude-sonnet-5-5",
+  "prompt_id": "p4",
+  "prompt_sha256": "78761cb7c62cf5d9cec14d5d992a674be776e43c90ec0c74f279edc3385ed3ef",
+  "request": {
+    "max_tokens": 600,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "75de382b0dde90d2d69ed7cadc71ec876005177bfe9404fb524fb75c8d18c580",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nIf the plate holds only a small portion, such as a side, a snack or a few bites, give it its small weight, and add fat only where the food was cooked in it or dressed with it.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "thinking": {
+      "type": "between_tools"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "The plate holds a pile of crumbled white food that looks like scrambled egg whites, with a few slightly yellow flecks. It could also be fresh mozzarella or cottage cheese. The pieces are soft and glossy with a flat, sliced piece on top, which fits mozzarella or egg whites. I'm going with egg whites, since the crumbled, cooked texture and the yellow flecks fit that best.\n\nThe pile looks like roughly 150 g on a square plate of about 24 cm. Egg whites run about 52 kcal per 100 g, so that comes to about 80 kcal. If it were cooked in oil, it would be somewhat more.\n\nI'll estimate 150 g at 100 kcal to allow for a little cooking fat.\n\n```json\n{\"items\": [{\"name\": \"scrambled egg whites\", \"grams\": 150, \"kcal\": 100}]}\n```",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZ2ejj1XAKPCE5Y3Nnj",
+    "model": "claude-sonnet-5-5",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 668,
+      "output_tokens": 286,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:08:54+00:00"
+}

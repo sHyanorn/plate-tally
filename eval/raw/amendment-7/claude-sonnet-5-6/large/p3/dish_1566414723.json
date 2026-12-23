@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.238,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566414723",
+  "elapsed_s": 2.239,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "a78ee8555358201901baf97d37d41b17074437e7dcf101b00c92eaad062e010e",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "a78ee8555358201901baf97d37d41b17074437e7dcf101b00c92eaad062e010e",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS8QUKEAgkGAI4AUIIdGhpbmtpbmcSDPwezEF1zG+iaD38UxoMjz4+68lAFdbhYY9IIjD49e9f2UV/osoAHLITDxlt2cMadNDipJp0UyfEzhHPgtiM2fkHYhXZHneI2Sj1xMUqjgVonvZG2DOtqzB4B91LVixSN5cz5ldLMaEMGuH9Y3hq6XEWiKIDkiLWkAowS9tvAgBW6yLENCnMUKY6wBliRkC3ws44Nc0xldSxzVodriP9XC0RTvFgxrP0OaPnN5lcInrPjsWNLP+sLMg4wYN4nVuoCaoKCbEhabcHfTUcNOET4zGfDrMAa7+k/wuzqF0XsatLNsfF7lm+odoY2GrmuTtiIX8RToGL9tDNu+D/c/GhvjNdEG+WeJLH336V+SHnCtQKJ/lOxibZCjhqsMpl6KxTYozFHq8kwj0LSXOMdhXrZ0xpxPAreUQndtXHuK0m3fsl6xT6IeU7it7fHeZLg4jrnx9rqizX5DlriC4UXxyMog9toyWwvjU+hpL8Aq+fYgS+RQlvl2D6eTek8Y2qvigNiFtYw9QR/T/IEbqcwJs8VnKtOgMt+DSEItr7ELHmj4S22uArbq3M8GUDQqyOePmpz9bvW772Ju91rVkItbeDcgeZuqc1ZhMdBteGZbuMe7XR34Sdd/hxMicFVU6FE3SsYqxOcT0jHkUnvB2WcNf0wRDGbd8xkt+n4fWqakRrQH60yIF914dhXgn+6t1HrnQmAKGKoVvHVFLDXOrk2lYPrYYxSBKGHixc9AyGwbhsfcF6rdbmyZ0xQV2hMdo3XKQXcd4AgVfLQaUP1Ipyp9B6+thQZN0HvzP1zuKHZI4Nq2FvihLClR7hUe8jzqB8H3Fs96CgMWFn8TCJ+bieYBMC+K/WFWNdcMwk3eP+ayg4az8lnXFu3MrUdc207layFX7OokT4LVNmiy2FIlLSp//o3xpGOaS3BQtZDM+cRJLesq749GRQKjSj9oF37Gyg2JezgJWCPH7XnOJvdWsaI4IYAQ==",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Diced cooked chicken breast\", \"grams\": 130, \"kcal\": 210}, {\"name\": \"Roasted potatoes\", \"grams\": 170, \"kcal\": 220}, {\"name\": \"Chicken in creamy sauce\", \"grams\": 180, \"kcal\": 320}, {\"name\": \"Cooked leafy greens\", \"grams\": 25, \"kcal\": 15}, {\"name\": \"Pan-fried breaded fillet\", \"grams\": 90, \"kcal\": 210}, {\"name\": \"Fresh herb sprigs\", \"grams\": 5, \"kcal\": 2}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZH6oGiVBvmxYNdDzpA",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 261,
+      "output_tokens_details": {
+        "thinking_tokens": 60
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:12:10+00:00"
+}

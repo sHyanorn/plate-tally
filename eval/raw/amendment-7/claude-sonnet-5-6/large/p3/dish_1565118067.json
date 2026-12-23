@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.975,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565118067",
+  "elapsed_s": 2.976,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "76a5f3c38e59bf049b16264122f856856831cbb98d3e6d398961cb57ed257a04",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "76a5f3c38e59bf049b16264122f856856831cbb98d3e6d398961cb57ed257a04",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS6gYKEAgkGAI4AUIIdGhpbmtpbmcSDLwqa8e/bDWgO4fcURoMjJkEpDoVWPR3sx2zIjBaLhbtClye+QugowXM36WTYXNGZBYivqKeocbrp6KsKvmW8dtkok6uWPi68xwNgOAqhwbqTv+syHYlzedMS/7qH0bvREoTb8XGrOXBgEVbq0hTZN7MwTyqWnMgez+SBywRRZa3XGlY1NidHdE+6KNrtSCw5zCKdstVgYoEItZnqVXPjlQyqkSPuiam1I4VBGbidhLct2FJxEzrKbBXZFU0MHB0k65CQ003i+mGHAsgLRVUnxa7pk6C94wyJOtPu8tzvEAE+fjxHDCt16w6C0CQMqxGDxhto5IiF9ZccRlI3YEv6vLZxYHKqtc12FHDGC8JTZuPGQG8DihflwTeZn7f76QV24TSZAv7V88uTgRLGxwhuDvoKa7HqmiCBGjR3KmCgyYgmKT9lytry3hzb243zaZbj2S8qyoJhubArFvZVUMbhFgVVFdc/Ovd7XCe0yqLhI5XCwES2nKdeS7GmgZU6nFzwZqbuNaR1vBZWlFIFNn+4HUDfmvs/hx9hR/5yLwhpSu3X9TOeciU5F5xPfa3oEOvBwIEFngkDZ/SfKjayXjvKFQChs5Byze4CUHELOqAw/nrgkwRXDaerpHc6JiLgilU6dWaYIWrvh5PAGvfaQl9H2X4XA5eWTaQsx0pXhktRnOgG6utPH9WUKf9eD0mF9nUEl0oReYDlWGC30AeHc4q3YeTu/guTCkhFyujGJTrzb8MjkUp3k/zcHzNPwgrL3xAAyEGVjBUpdlrdAJPUVawAXe2HWDb21vzoR3UwA6xEUNwvotRfckfPEik0if3Q5nUfk8WG1dCj+2EAn1SRNcjtiEFGqNEj/AG5CyMm8sscCD1RtcxUMjNVvPBb4WOtEZQgQrD5qGE1j5jfVDInNBuX+8GFH4+iYLJdpn+kVtmPJ9SmxsT5fRqfYnLKDhRohEw+kbumdJNnKrjiPFsaDu4P6DC+J50R3gaWmgG+YsKFdHZF4bvlBx8htnLNDGREDvAzK7ru+hfQ7U8BDKDGRms9lBEd6LBDQw/A2Jw+9Jm0TOnwM6GHbWRrqBsQMdHDtyg+y8w4sx8nR98hbeDCTDY2FQ+fcSMU2FQcq5ledi5dMkLBkMBQeu/GAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Cheese pizza (2 slices)\", \"grams\": 180, \"kcal\": 470}, {\"name\": \"Flaked tuna salad with onion\", \"grams\": 150, \"kcal\": 240}, {\"name\": \"Shredded carrot\", \"grams\": 110, \"kcal\": 45}, {\"name\": \"Red bell pepper and tomato pieces\", \"grams\": 80, \"kcal\": 22}, {\"name\": \"Green bell pepper strips\", \"grams\": 70, \"kcal\": 15}, {\"name\": \"Diced chicken pieces\", \"grams\": 60, \"kcal\": 100}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZFXQojYMi3UktN6SRS",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 351,
+      "output_tokens_details": {
+        "thinking_tokens": 147
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:49+00:00"
+}

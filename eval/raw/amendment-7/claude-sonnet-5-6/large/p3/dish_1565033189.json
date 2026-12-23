@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.389,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1565033189",
+  "elapsed_s": 2.39,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "2b152a5b8e535837e83c7f1e96cd45c82883a075422cb52af09ef87502af4250",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "2b152a5b8e535837e83c7f1e96cd45c82883a075422cb52af09ef87502af4250",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS0QYKEAgkGAI4AUIIdGhpbmtpbmcSDPpAH0K6Vup2xA0PahoMJBpKp053k8mowUihIjB3u87HUOWUbNlGoicwFisZVX+Xr4mwkYrhiv2tCZgjI7iqj4AiMrmdNPzOpI6+5jUq7gUxRx2yvhANIIXof335V78pCpAJANk+Ymc3TswwqFpU97vOoNP8L6uuGRU2s2VhM3gc7de46DrWp2fRyPH0biQ+Ce/FoOS3m/fU61uKyfTT58zMfrAFJp8CfocCFCaLCkmCjtcoGc1HBHczTtzn3Pts5p53Ki8KN+wFrgamdqi4okUZZSrhhPHMOiq3zfJpG7hV3gzUJ6eucDBTDMJvq/1iBy4G/vFcDEQ5/pXrQmJOib0IgWtNqYVfQ5tGFUi08bzoFiODZfgPk+1U9keJ6+nS/lqdHkNjMsL7bB+zyBi01be5q9fHtu/myjhVdyIYJpPauNZiiKkyded66IE+wVJTa5ELiYlUf1PcKvAVHYsUcsZNTpwlXL72m08PiAqW4ZsHzECS1r/wqW+mVRfjrd/3UBxOmDpxhiJHTlurYj/szkb8B7pNQLDMnWsD1agG178ySidYz/XVGLeGLoWkjskW9/Ls9esW+9Ia1dwWPlV1YkZQ/91plcfuwkZ+j+WCfYQAAFGZNQrfyZGiK3y1lagdPjb1QIOXZCkYNoX0NleTmi2URLgzvsOIRFkcTEQCQ1VyqMy/pIEqohL5nLrj/8mfRBxC9gLcK2zkVSHrTuoGGmEQZZEYvLuqbav/GSvdrnKMCZ2e+QgyDNK0X2kmH3uN5K4dTzvih5ni8SRyZW2QB5kjPVIz3j1pD9YfxcDRENdm0/H6XCgD/w0T5nbjTbY8DSnFTwalBtuqeOOqB/XeZEgUD3vqMAO4eKO/oHZjbQT4APl98iz+VDC/G7hkf70id+3Ynh86THsJ3k7t9b0meT8D5nONeq0ajS6zRpK1XPHXiACMWP07ofL5Vl29HABXIXWIl8cnLsvtE6XSmM/UipDfzduzu+8dRZIo47b5MHIvhfEGEu2yULsoveTEB2xv7ebLOwmoDGBIqTs09MBOoy4VTo9bC/y4km/SjA53mjcDRg3lTNmKVHqyNdODu6BQI9gGEBdey/xwtqA/+zAYAQ==",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Chicken breast, cooked, cubed\", \"grams\": 220, \"kcal\": 363}, {\"name\": \"Broccoli florets\", \"grams\": 130, \"kcal\": 45}, {\"name\": \"Kalamata olives\", \"grams\": 80, \"kcal\": 200}, {\"name\": \"Mixed leafy greens (fris\u00e9e and lettuce)\", \"grams\": 60, \"kcal\": 11}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZFHvCJ98AGirwATA3n",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 265,
+      "output_tokens_details": {
+        "thinking_tokens": 122
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:46+00:00"
+}

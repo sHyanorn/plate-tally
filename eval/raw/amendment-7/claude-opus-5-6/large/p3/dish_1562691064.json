@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 1.92,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562691064",
+  "elapsed_s": 1.921,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "4a1490b2b1e78c2ba35ead23bb88fbb1dbf5c9eaf6d3ba1a7a1dc7273bf1a7c1",
+  "image_width": 640,
+  "model": "claude-opus-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "4a1490b2b1e78c2ba35ead23bb88fbb1dbf5c9eaf6d3ba1a7a1dc7273bf1a7c1",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-opus-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"scrambled eggs\", \"grams\": 130, \"kcal\": 205}, {\"name\": \"fried rice\", \"grams\": 120, \"kcal\": 205}, {\"name\": \"roasted potatoes\", \"grams\": 105, \"kcal\": 125}, {\"name\": \"roasted broccoli\", \"grams\": 60, \"kcal\": 40}, {\"name\": \"strawberries\", \"grams\": 55, \"kcal\": 18}, {\"name\": \"pineapple chunks\", \"grams\": 75, \"kcal\": 38}, {\"name\": \"blueberries\", \"grams\": 25, \"kcal\": 14}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZQrRoT2SijVNaXMHyT",
+    "model": "claude-opus-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 202,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:13:56+00:00"
+}

@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.523,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566931650",
+  "elapsed_s": 2.525,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "5cd59f4fd4dd535c4ea5600a63350999de4f05ce4f4c6ffd8fd49724d98170a2",
+  "image_width": 640,
+  "model": "claude-opus-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "5cd59f4fd4dd535c4ea5600a63350999de4f05ce4f4c6ffd8fd49724d98170a2",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-opus-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"mixed salad greens (spinach, arugula, lettuce)\", \"grams\": 70, \"kcal\": 16}, {\"name\": \"diced cooked chicken breast\", \"grams\": 120, \"kcal\": 198}, {\"name\": \"avocado\", \"grams\": 90, \"kcal\": 144}, {\"name\": \"shaved parmesan cheese\", \"grams\": 40, \"kcal\": 160}, {\"name\": \"broccoli florets\", \"grams\": 45, \"kcal\": 16}, {\"name\": \"pickled red onion\", \"grams\": 5, \"kcal\": 2}, {\"name\": \"salad dressing (light vinaigrette)\", \"grams\": 12, \"kcal\": 50}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZXuATHFzEY49EiYo3S",
+    "model": "claude-opus-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 232,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:15:31+00:00"
+}

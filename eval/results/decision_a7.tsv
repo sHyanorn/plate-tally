@@ -1,0 +1,31 @@
+decision	part	value	bound	holds
+prompt	D records	300	300	true
+prompt	D not valid	6	at most 15	true
+prompt	E records	0	300	false
+prompt	E not valid	300	at most 15	false
+prompt	sample bullet		D minus A's mean relative bias excludes 0, D's is smaller in size, D's MAE is not above A's	false
+prompt	L300 bullet		E minus C: low of the mean relative bias at least -0.03, high of the MAE at most 10 kcal	false
+prompt	outcome	p3		
+sonnet	F records	300	300	true
+sonnet	F not valid	1	at most 15	true
+sonnet	F above 60 s	0	at most 3	true
+sonnet	G records	0	300	false
+sonnet	G not valid	300	at most 15	false
+sonnet	G above 60 s	0	at most 3	true
+sonnet	L300 bullet		F minus C: high of the MAE below 0; F's mean relative bias not above C's in size	false
+sonnet	sample bullet		G minus A: high of the MAE at most 15 kcal, high of the mean relative bias at most 0.12; low of G's own mean relative bias at least -0.15	false
+sonnet	price per meal (USD)	0.004338466666666666	at most 0.020 for the default	true
+sonnet	outcome	does not qualify		
+opus	H records	300	300	true
+opus	H not valid	0	at most 15	true
+opus	H above 60 s	0	at most 3	true
+opus	I records	300	300	true
+opus	I not valid	1	at most 15	true
+opus	I above 60 s	0	at most 3	true
+opus	L300 bullet		H minus C: high of the MAE below 0; H's mean relative bias not above C's in size	true
+opus	sample bullet		I minus A: high of the MAE at most 15 kcal, high of the mean relative bias at most 0.12; low of I's own mean relative bias at least -0.15	true
+opus	price per meal (USD)	0.007853033333333334	at most 0.020 for the default	true
+opus	outcome	qualifies		
+app	H minus F: high of the MAE	-53.37981639316666	below 0 for claude-opus-5-6 before claude-sonnet-5-6 when both could be the default	true
+app	default	claude-opus-5-6		
+app	offered beside it	none		

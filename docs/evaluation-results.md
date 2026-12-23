@@ -366,3 +366,135 @@ p2's MAE on L300 is 195.2 kcal.
 Decision: adopt p3.
 
 Run date 2026-12-17.
+
+## Amendment 7: prompt P4, Claude Sonnet 5.6 and Claude Opus 5.6
+
+The cells of [amendment 7](evaluation-amendments.md): `claude-sonnet-5-5` with P4 on the sample (D) and on L300 (E), then `claude-sonnet-5-6` with X on L300 (F) and on the sample (G), then `claude-opus-5-6` with X on L300 (H) and on the sample (I). X is P4 if the prompt decision adopts it and P3 otherwise. A and C are amendment 6's P3 cells of `claude-sonnet-5-5`. The metrics are amendment 6's; intervals are 95% percentile intervals of 10,000 paired resamples.
+
+### Calls and cost
+
+| Cell | Model | Set | Prompt | Recorded | Valid | Invalid | Error | Refusal | Substituted | Input tokens | Output tokens | Thinking tokens | Cost (USD) | Seconds mean / median / p90 | Above 60 s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| D | `claude-sonnet-5-5` | the sample | p4 | 300 | 294 | 6 | 0 | 0 | 0 | 200400 | 38046 | 0 | 0.7813 | 1.6 / 1.5 / 2.3 | 0 |
+| E | `claude-sonnet-5-5` | L300 | p4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | n/a | 0.0000 | n/a / n/a / n/a | 0 |
+| F | `claude-sonnet-5-6` | L300 | p3 | 300 | 299 | 1 | 0 | 0 | 0 | 184500 | 55934 | 2419 | 0.9283 | 1.9 / 1.9 / 2.4 | 0 |
+| G | `claude-sonnet-5-6` | the sample | p3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | n/a | 0.0000 | n/a / n/a / n/a | 0 |
+| H | `claude-opus-5-6` | L300 | p3 | 300 | 300 | 0 | 0 | 0 | 0 | 184500 | 51545 | 0 | 1.7689 | 2.1 / 2.1 / 2.9 | 0 |
+| I | `claude-opus-5-6` | the sample | p3 | 300 | 299 | 1 | 0 | 0 | 0 | 184500 | 35606 | 0 | 1.4501 | 1.8 / 1.7 / 2.6 | 0 |
+
+Rule 16 counted 0.1136 USD for the trials and 4.9286 USD for the runs, 5.0422 USD of the cap of 19.50 USD.
+
+### Metrics
+
+| Cell | Set | Model | Prompt | Mean relative bias | MAE (kcal) | Median relative error | Under-estimated | Within 20% | Within 30% |
+|---|---|---|---|---|---|---|---|---|---|
+| A | the sample | `claude-sonnet-5-5` | p3 | 30.6% [22.7%, 38.7%] | 101.3 [90.6, 112.6] | 24.9% [13.1%, 30.6%] | 34.2% [28.9%, 39.7%] | 28.2% [22.7%, 33.9%] | 42.4% [36.3%, 48.4%] |
+| D | the sample | `claude-sonnet-5-5` | p4 | 29.3% [21.9%, 37.1%] | 99.8 [89.4, 110.6] | 23.6% [15.3%, 29.7%] | 33.0% [27.7%, 38.4%] | 27.7% [22.2%, 33.2%] | 42.2% [36.2%, 48.3%] |
+| C | L300 | `claude-sonnet-5-5` | p3 | -5.0% [-9.1%, -0.8%] | 178.9 [162.4, 196.1] | -10.3% [-14.8%, -6.1%] | 61.3% [55.6%, 66.9%] | 40.1% [34.5%, 45.8%] | 57.5% [51.9%, 63.3%] |
+| E (partial) | L300 | `claude-sonnet-5-5` | p4 | n/a | n/a | n/a | n/a | n/a | n/a |
+| F | L300 | `claude-sonnet-5-6` | p3 | 29.9% [24.9%, 34.9%] | 228.5 [207.9, 249.7] | 25.2% [18.7%, 30.8%] | 24.7% [20.0%, 29.8%] | 35.5% [30.1%, 41.0%] | 48.8% [43.1%, 54.7%] |
+| G (partial) | the sample | `claude-sonnet-5-6` | p3 | n/a | n/a | n/a | n/a | n/a | n/a |
+| H | L300 | `claude-opus-5-6` | p3 | 3.6% [-0.2%, 7.5%] | 157.7 [142.5, 173.2] | 0.3% [-4.0%, 4.2%] | 49.3% [43.7%, 55.0%] | 49.0% [43.3%, 55.0%] | 65.0% [59.7%, 70.3%] |
+| I | the sample | `claude-opus-5-6` | p3 | 23.3% [16.9%, 30.2%] | 80.5 [71.2, 90.0] | 13.9% [10.1%, 18.0%] | 30.8% [25.5%, 36.0%] | 40.8% [34.9%, 46.8%] | 54.6% [48.5%, 60.6%] |
+
+Differences, paired:
+
+| Comparison | Set | Metric | Difference | 95% interval | Verdict |
+|---|---|---|---|---|---|
+| D minus A | the sample | Mean relative bias | -1.3% | [-4.3%, 1.5%] | not distinguished |
+| D minus A | the sample | MAE (kcal) | -1.5 | [-5.2, 2.1] | not distinguished |
+| D minus A | the sample | Median relative error | -1.3% | [-5.4%, 4.5%] | not distinguished |
+| D minus A | the sample | Under-estimated | -1.3% | [-4.2%, 1.6%] | not distinguished |
+| D minus A | the sample | Within 20% | -0.5% | [-4.2%, 3.1%] | not distinguished |
+| D minus A | the sample | Within 30% | -0.2% | [-3.8%, 3.5%] | not distinguished |
+| E minus C | L300 | Mean relative bias | n/a | n/a | n/a |
+| E minus C | L300 | MAE (kcal) | n/a | n/a | n/a |
+| E minus C | L300 | Median relative error | n/a | n/a | n/a |
+| E minus C | L300 | Under-estimated | n/a | n/a | n/a |
+| E minus C | L300 | Within 20% | n/a | n/a | n/a |
+| E minus C | L300 | Within 30% | n/a | n/a | n/a |
+| F minus C | L300 | Mean relative bias | 34.9% | [32.5%, 37.2%] | positive |
+| F minus C | L300 | MAE (kcal) | 49.6 | [28.4, 70.5] | positive |
+| F minus C | L300 | Median relative error | 35.5% | [30.9%, 39.9%] | positive |
+| F minus C | L300 | Under-estimated | -36.6% | [-42.2%, -31.0%] | negative |
+| F minus C | L300 | Within 20% | -4.6% | [-13.1%, 4.0%] | not distinguished |
+| F minus C | L300 | Within 30% | -8.7% | [-16.5%, -0.7%] | negative |
+| G minus A | the sample | Mean relative bias | n/a | n/a | n/a |
+| G minus A | the sample | MAE (kcal) | n/a | n/a | n/a |
+| G minus A | the sample | Median relative error | n/a | n/a | n/a |
+| G minus A | the sample | Under-estimated | n/a | n/a | n/a |
+| G minus A | the sample | Within 20% | n/a | n/a | n/a |
+| G minus A | the sample | Within 30% | n/a | n/a | n/a |
+| H minus C | L300 | Mean relative bias | 8.6% | [6.2%, 11.0%] | positive |
+| H minus C | L300 | MAE (kcal) | -21.2 | [-33.0, -9.2] | negative |
+| H minus C | L300 | Median relative error | 10.6% | [7.2%, 14.1%] | positive |
+| H minus C | L300 | Under-estimated | -12.0% | [-17.2%, -6.9%] | negative |
+| H minus C | L300 | Within 20% | 8.9% | [3.2%, 14.7%] | positive |
+| H minus C | L300 | Within 30% | 7.5% | [1.9%, 13.0%] | positive |
+| I minus A | the sample | Mean relative bias | -7.2% | [-12.8%, -1.6%] | negative |
+| I minus A | the sample | MAE (kcal) | -20.9 | [-28.9, -12.8] | negative |
+| I minus A | the sample | Median relative error | -11.0% | [-15.3%, -1.4%] | negative |
+| I minus A | the sample | Under-estimated | -3.5% | [-8.6%, 1.7%] | not distinguished |
+| I minus A | the sample | Within 20% | 12.6% | [6.1%, 19.1%] | positive |
+| I minus A | the sample | Within 30% | 12.2% | [5.6%, 18.8%] | positive |
+| H minus F | L300 | Mean relative bias | -26.3% | [-28.6%, -24.0%] | negative |
+| H minus F | L300 | MAE (kcal) | -70.8 | [-88.1, -53.4] | negative |
+| H minus F | L300 | Median relative error | -24.9% | [-28.7%, -20.6%] | negative |
+| H minus F | L300 | Under-estimated | 24.6% | [19.7%, 29.7%] | positive |
+| H minus F | L300 | Within 20% | 13.5% | [6.3%, 20.7%] | positive |
+| H minus F | L300 | Within 30% | 16.2% | [9.8%, 22.5%] | positive |
+
+### The prompt decision
+
+| Part | Value | Bound | Holds |
+|---|---|---|---|
+| D records | 300 | 300 | yes |
+| D not valid | 6 | at most 15 | yes |
+| E records | 0 | 300 | no |
+| E not valid | 300 | at most 15 | no |
+| sample bullet |  | D minus A's mean relative bias excludes 0, D's is smaller in size, D's MAE is not above A's | no |
+| L300 bullet |  | E minus C: low of the mean relative bias at least -0.03, high of the MAE at most 10 kcal | no |
+
+Decision: p4 is not adopted, E was not called; X is p3.
+
+### The model decision on `claude-sonnet-5-6`
+
+| Part | Value | Bound | Holds |
+|---|---|---|---|
+| F records | 300 | 300 | yes |
+| F not valid | 1 | at most 15 | yes |
+| F above 60 s | 0 | at most 3 | yes |
+| G records | 0 | 300 | no |
+| G not valid | 300 | at most 15 | no |
+| G above 60 s | 0 | at most 3 | yes |
+| L300 bullet |  | F minus C: high of the MAE below 0; F's mean relative bias not above C's in size | no |
+| sample bullet |  | G minus A: high of the MAE at most 15 kcal, high of the mean relative bias at most 0.12; low of G's own mean relative bias at least -0.15 | no |
+| price per meal (USD) | 0.0043 | at most 0.020 for the default | yes |
+
+Decision: claude-sonnet-5-6 does not qualify, G was not called.
+
+### The model decision on `claude-opus-5-6`
+
+| Part | Value | Bound | Holds |
+|---|---|---|---|
+| H records | 300 | 300 | yes |
+| H not valid | 0 | at most 15 | yes |
+| H above 60 s | 0 | at most 3 | yes |
+| I records | 300 | 300 | yes |
+| I not valid | 1 | at most 15 | yes |
+| I above 60 s | 0 | at most 3 | yes |
+| L300 bullet |  | H minus C: high of the MAE below 0; H's mean relative bias not above C's in size | yes |
+| sample bullet |  | I minus A: high of the MAE at most 15 kcal, high of the mean relative bias at most 0.12; low of I's own mean relative bias at least -0.15 | yes |
+| price per meal (USD) | 0.0079 | at most 0.020 for the default | yes |
+
+Decision: claude-opus-5-6 qualifies at 0.0079 USD per meal.
+
+### The outcome for the app
+
+| Part | Value | Bound | Holds |
+|---|---|---|---|
+| H minus F: high of the MAE | -53.3798 | below 0 for claude-opus-5-6 before claude-sonnet-5-6 when both could be the default | yes |
+
+The app: claude-opus-5-6 may become the default.
+
+Run date 2026-12-23.

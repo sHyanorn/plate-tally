@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.145,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563304369",
+  "elapsed_s": 2.146,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "eef8d63c5cd6b55e52379af2095de48026215b89c9a6dda2c1061ffb59a3bcdc",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "eef8d63c5cd6b55e52379af2095de48026215b89c9a6dda2c1061ffb59a3bcdc",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"roasted potatoes\", \"grams\": 230, \"kcal\": 350}, {\"name\": \"roasted eggplant\", \"grams\": 70, \"kcal\": 80}, {\"name\": \"toasted bread crouton\", \"grams\": 20, \"kcal\": 75}, {\"name\": \"roasted chicken drumstick\", \"grams\": 110, \"kcal\": 230}, {\"name\": \"chicken breast with sauce\", \"grams\": 150, \"kcal\": 270}, {\"name\": \"kale salad with dressing and cheese\", \"grams\": 130, \"kcal\": 210}, {\"name\": \"fresh dill and herb garnish\", \"grams\": 5, \"kcal\": 2}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZCc2nhd7oyD38oxxkK",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 226,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:09+00:00"
+}

@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 3.006,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562784388",
+  "elapsed_s": 3.007,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "f63cc6664e45c573da71e6305916af5a447542de2ebb2ed106b7ee5be00a5f7a",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "f63cc6664e45c573da71e6305916af5a447542de2ebb2ed106b7ee5be00a5f7a",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQSyQYKEAgkGAI4AUIIdGhpbmtpbmcSDGqnF3+HAxm09Sz1gxoMIelHR/p8wk6hpvQHIjDC8twXFDRXyQ3QGyvemiIa2cQ697rPyb27Cy6kBO+lsby4i5HF5TP+zSV3Y+AFqPcq5gVyVxiWXEZzidVRm5TAJDfaFJuPO56F+3G6QNAtCCpzQbBmuJ41rxaQv/RTFqE/mKaX8+F8PDBhBhnUyAeltqJr95y4of9WlCUDU+Gpfn0aJFzufMt2PI2XQnv9iTCfsal7ipGnEmUnla0pXIN89fJYSt5qzsLYH25nFw7Ah1rlE6aTc5SLQfmsFyxDSKostFnzP/t+NXew32yXDoI6Kzqz64xgUVzVETaNe3xGpT/p97VgVD9TCB4Fm/u3zBu/s4hQ/J5u5bRtIvD5bEjXSrloYOsm46x7C98O5nByqZvDhI2D1T8kv4Kiefrpz1OYuAxoNbwzqp4IBPCPNEuhCO9pF+7Apr/v761uvOUMhSZDpXUGSHOFxCh6EMPxOty1Gc+rhrmk4iyH9AHLbY0BFdedXgvzEny334ZS9n7kmArCtT1DeMypIZSElw3Ksa8XNz7smcNIHNr3ZdNfbbajgw8oUjHuMsJXQdNNgTJTHh4/4XRwczrtwPySLwRnjxxVkhMl/T4Krzs+nA9RIPnfVdXWikLx+duB9i4rsSO+Hxa1OuAOcZg7lZAqKX93a9/ozsEYEkEr6noYvJu0DrhXyBsn0rDTA19lDYmj9D5f558GZNLaBHRjt9aq0Ggw66C3aTWefeiVeZ8Lk589+SLkyfLPGk0y2j/tM+iaPXJTiTIPUfHDXYBL4RQly7EtmLGH0KDto7jc9ufcRPBUR0vSZE/IWlriPJ6PiSjDZpYDtVqWcAafr5myMDK9fuR/rG49+wzoUycLBiuRAsQzsCXwhZRwKMeBDCX5gJMcdnLL3riO0KXWjrd50jNn3XvLjh85qSjwf/lJhHhp9E20/z5F6psg5nVsH6Vie3NodOXmh1+7iOBR4ZnSj326smFWK8/qWy+tRDLZBjUQ7Aqno7FmyVAA9ez0rf0urxtEfQxQOHrNM0HDmIdWmPQIa8doFnobEmepBx8SSgZFGi8ReJu4XOhGvCWCR48EGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Bulgur pilaf with vegetables\", \"grams\": 180, \"kcal\": 270}, {\"name\": \"Roasted eggplant\", \"grams\": 150, \"kcal\": 140}, {\"name\": \"Mixed leafy green salad with dressing\", \"grams\": 80, \"kcal\": 70}, {\"name\": \"Tomato flatbread pizza slice\", \"grams\": 90, \"kcal\": 190}, {\"name\": \"Corn on the cob piece\", \"grams\": 70, \"kcal\": 70}, {\"name\": \"Radish slices\", \"grams\": 20, \"kcal\": 3}, {\"name\": \"Shredded carrot\", \"grams\": 10, \"kcal\": 4}, {\"name\": \"Crumbled feta cheese\", \"grams\": 10, \"kcal\": 27}, {\"name\": \"Artichoke piece\", \"grams\": 12, \"kcal\": 8}, {\"name\": \"Cauliflower or grain salad topping\", \"grams\": 20, \"kcal\": 20}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZBkQncxsZPeDh2SzRg",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 437,
+      "output_tokens_details": {
+        "thinking_tokens": 109
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:10:58+00:00"
+}

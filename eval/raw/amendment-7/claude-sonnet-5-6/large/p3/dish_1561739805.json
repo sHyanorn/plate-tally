@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.717,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1561739805",
+  "elapsed_s": 2.719,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "1af2211797f855914ee5faeb1efe786b631e575e811a975969b781a8ff0882ef",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "1af2211797f855914ee5faeb1efe786b631e575e811a975969b781a8ff0882ef",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"scrambled eggs\", \"grams\": 180, \"kcal\": 300}, {\"name\": \"cantaloupe chunks\", \"grams\": 190, \"kcal\": 65}, {\"name\": \"honeydew melon chunks\", \"grams\": 100, \"kcal\": 36}, {\"name\": \"strawberries\", \"grams\": 70, \"kcal\": 22}, {\"name\": \"watermelon pieces\", \"grams\": 50, \"kcal\": 15}, {\"name\": \"blackberries\", \"grams\": 45, \"kcal\": 19}, {\"name\": \"blueberries\", \"grams\": 12, \"kcal\": 7}, {\"name\": \"red grapes\", \"grams\": 25, \"kcal\": 17}, {\"name\": \"raspberries\", \"grams\": 20, \"kcal\": 10}, {\"name\": \"mixed salad greens with dressing\", \"grams\": 60, \"kcal\": 45}, {\"name\": \"broccoli\", \"grams\": 60, \"kcal\": 40}, {\"name\": \"roasted sweet potatoes\", \"grams\": 110, \"kcal\": 160}, {\"name\": \"spinach leaf\", \"grams\": 3, \"kcal\": 1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZAZKWrgAUq33MKBcyn",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 377,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:10:42+00:00"
+}

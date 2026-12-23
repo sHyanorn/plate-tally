@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.328,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562789328",
+  "elapsed_s": 2.329,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "da16cebd2bac01ecf59e9daea566253a5612e0472e2d6dc9de2743b324795d88",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "da16cebd2bac01ecf59e9daea566253a5612e0472e2d6dc9de2743b324795d88",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS6QUKEAgkGAI4AUIIdGhpbmtpbmcSDJi2W8GDE7J6bxNtLhoMuPGVvRyu7yqwtk+KIjDERaEbTskIdia2Pt/Rs4ZbD5/5UepvlYlqgTk4ajubY8QbRAOP+YiGxfD8ntBGN44qhgVkJqr36ph4pqv0TNMJCnKuB7htcNWuWR1ReatpHpOp+sOdQZ4R5RQS+Dq4NKaJyrWF6e1sfgJAkYK3aqkhMk7mMhOv1/Xpg2LMT+4cSokCt3UnLrmzBukbw/tfugveTD4pT9HDoWk1LS550ueq/hXf/3u9QYybpBVfVXdXHbmWdV8HAlKD5aiubfllGsbUVIgWM1QejaIMchZA1aRPpfuV3sJfByei6yIjcq+aMC9Y8glRm4NX1ZL5k40OuVxtN7yLrF/WA3X7yYrLi+B6jZDQAettHJM4NFF9P2x98Um8Ta5ceD6837OkmiqUY8CvK572epvqvSU+ggG64YKAnLwan2igSRvIwfTplBnRVMS1WFREIIwLgd1aqNBHbrZKyQZzECeu0SP5OOQ/RSArnSLdNppmkZr89Pk8elGzsaFn6NV6wKjTt7hc/h9vAVpxQRAhhw/+Mxmq2HxZamWganE16q+Yr7EXdXlMv6OrLwy0gq4BlERVgL/cP6dnSx2EzKTMFyAmuAo5yHA5eDqbM+Fx/BDijgQ4IBmh+pDZrUWpgvL2U4gugEQLKUHGs9AcNOx6CfdWCr+I0awj/TAgcSurPFthzW6eL1FqztjeSMcVyzvrsqJpB2k5irM/h61hsnGFcFP3elcSO0vuELfYy4L/21J4LZWsg6ZNFoOq5XCg3Xo3zI/Yr4Sk7V5Bk4fYwmCtk4Pjfs54+fA9RM7KsOsZ8zGK0fjbiGtNCcvu+vi8zldBEF15gU98XM0ktbA/VRYPDiK/zrm4GXSm0OE2RbLhsj4wY4MIpeuYu2gvF/g4qxL1ptEzjUjbGAVrB00YSDpBdUHcrhHQ1BTEs+8Dvv75r6rgvRTnGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"corn on the cob pieces\", \"grams\": 220, \"kcal\": 210}, {\"name\": \"cheese pizza slice\", \"grams\": 100, \"kcal\": 260}, {\"name\": \"cooked chicken breast\", \"grams\": 130, \"kcal\": 230}, {\"name\": \"Caesar salad with dressing\", \"grams\": 150, \"kcal\": 230}, {\"name\": \"roasted potatoes and tofu cubes\", \"grams\": 120, \"kcal\": 180}, {\"name\": \"roasted red peppers\", \"grams\": 30, \"kcal\": 20}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZBtG58USdheaadiNcw",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 256,
+      "output_tokens_details": {
+        "thinking_tokens": 60
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:00+00:00"
+}
