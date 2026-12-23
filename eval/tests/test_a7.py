@@ -1090,6 +1090,30 @@ def test_a_run_waits_for_every_trial_record(
     assert "10 of its 11 records exist" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("model", SONNET_5_6),
+        ("dish_id", "dish_1"),
+        ("prompt_id", "p3"),
+        ("prompt_sha256", P3_SHA256),
+    ],
+)
+def test_a_trial_record_of_another_call_refuses_the_start(
+    a7_setup: tuple[list[str], list[str]], capsys: pytest.CaptureFixture[str], key: str, value: str
+) -> None:
+    client = FakeClient(answers())
+    assert run(client, trial=True) == 0
+    for path in trial_files(SONNET, "p4")[:2]:  # the repeated call, then the first
+        content = path.read_text()
+        path.write_text(json.dumps(json.loads(content) | {key: value}))
+        for trial in (True, False):
+            assert run(client, trial=trial) == config.EXIT_REFUSED and len(client.calls) == 11
+            assert f"{path}: expected {key} " in capsys.readouterr().out
+        path.write_text(content)
+    assert run(client) == 0 and len(client.calls) == 71
+
+
 def test_a_trial_without_a_reply_pauses_with_exit_3(
     a7_setup: tuple[list[str], list[str]],
 ) -> None:

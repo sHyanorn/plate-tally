@@ -265,8 +265,13 @@ def preflight(
                     f"expected stage {number} ({earlier}) to have ended, its decision is pending"
                 )
         prompt = score.outcome["prompt"]
+    expected = trial_todo(stage, prompt)
+    for _, dish_id, path in expected:  # each of the stage's model, its dish and the prompt
+        try:
+            scorer.read_records_at(STAGES[stage].model, prompt, [dish_id], {dish_id: path}.get)
+        except ValueError as e:
+            raise runner.Refused(str(e)) from e
     if not trial:
-        expected = trial_todo(stage, prompt)
         done = sum(path.exists() for _, _, path in expected)
         if done < len(expected):
             raise runner.Refused(
