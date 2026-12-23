@@ -1464,6 +1464,28 @@ def test_a_stage_short_of_its_records_leaves_its_decision_pending(
     assert run(client, "sonnet", trial=True) == config.EXIT_REFUSED
 
 
+def test_a_cell_short_of_its_records_is_marked_partial_with_its_undefined_resamples(
+    a7_setup: tuple[list[str], list[str]],
+) -> None:
+    ids, l300 = a7_setup
+    run_stages(FakeClient(answers()), "prompt")
+    for path in files((SONNET, "large", "p4"))[2:]:
+        path.unlink()
+    section = score_a7(ids)
+    metrics = section[section.index("### Metrics") : section.index("Differences, paired:")]
+    assert f"| E (partial) | L300 | `{SONNET}` | p4 | " in metrics
+    assert f"| D | the sample | `{SONNET}` | p4 | " in metrics and metrics.count("partial") == 1
+    kept = [l300.index(path.stem) for path in files((SONNET, "large", "p4"))]
+    draws = scorer.draw_indices(len(l300), config.LARGE_BOOTSTRAP_SEED, 500)
+    without = sum(not set(kept) & set(row) for row in draws.tolist())
+    assert 0 < without < 500
+    cells = {r["cell"]: r for r in rows_of("cells_a7.tsv")}
+    for name, partial, undefined in (("D", "false", 0), ("E", "true", without)):
+        assert cells[name]["partial"] == partial
+        for metric in scorer.LARGE_METRICS:
+            assert cells[name][f"{metric}_undefined"] == str(undefined)
+
+
 def test_a_stage_ended_short_fails_its_counts_and_makes_no_further_call(
     a7_setup: tuple[list[str], list[str]],
 ) -> None:

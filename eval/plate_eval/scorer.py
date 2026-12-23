@@ -2215,9 +2215,8 @@ def a7_markdown(score: A7Score, costs: tuple[float, float], run_date: str, resam
         cols = [with_interval(point[m], *interval(samples[m]), m) for m in LARGE_METRICS]
         model, set_name, prompt = c.cell
         out.append(
-            f"| {c.name} | {SET_NAMES[set_name]} | `{model}` | {prompt} | "
-            + " | ".join(cols)
-            + " |"
+            f"| {label(c.name, c.counts['partial'])} | {SET_NAMES[set_name]} | `{model}` "
+            f"| {prompt} | " + " | ".join(cols) + " |"
         )
     out += [
         "",
@@ -2281,11 +2280,12 @@ def score_a7(ids: list[str], reference: dict[str, float], resamples: int) -> str
     call_rows = [A7_CALL_COLUMNS]
     call_rows += [row for c in score.cells.values() if not c.reused for row in c.rows]
     first = next(iter(score.cells.values()))
-    metric_columns = [f"{m}{s}" for m in LARGE_METRICS for s in ("", "_low", "_high")]
+    metric_columns = [f"{m}{s}" for m in LARGE_METRICS for s in ("", "_low", "_high", "_undefined")]
     cell_rows = [["cell", "model", "set", "prompt", "reused", *first.counts, *metric_columns]]
     for c in score.cells.values():
         point, samples = c.found
-        values = [v for m in LARGE_METRICS for v in (point[m], *interval(samples[m]))]
+        undefined = undefined_counts(samples)
+        values = [v for m in LARGE_METRICS for v in (point[m], *interval(samples[m]), undefined[m])]
         cell_rows.append([c.name, *c.cell, c.reused, *c.counts.values(), *values])
     diff_rows = [A7_DIFFERENCE_COLUMNS]
     diff_rows += [[d[k] for k in A7_DIFFERENCE_COLUMNS] for d in score.diffs]
