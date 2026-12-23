@@ -148,8 +148,8 @@ Question: whether prompt P4 cuts Claude Sonnet 5.5's over-estimate on the sample
 
 - [x] M12.1 Amendment 7 and D059, with P4, registered before any call.
 - [x] M12.2 Evaluation code: run-a7 with the three requests, rule 16, the trial checks and the early ends, and the scoring of every decision.
-- [ ] M12.3 Stage 1: trial of 11 calls of P4, then cells D and E; records into eval/trial and eval/raw.
-- [ ] M12.4 Stage 2: trial of 11 calls of Claude Sonnet 5.6, then cells F and G.
-- [ ] M12.5 Stage 3: trial of 11 calls of Claude Opus 5.6, then cells H and I.
-- [ ] M12.6 Score and publish; record the outcomes in DECISIONS.
+- [x] M12.3 Stage 1: trial of 11 calls of P4, then cells D and E; records into eval/trial and eval/raw. P4 is not adopted; E was not called.
+- [x] M12.4 Stage 2: trial of 11 calls of Claude Sonnet 5.6, then cells F and G. It does not qualify; G was not called.
+- [x] M12.5 Stage 3: trial of 11 calls of Claude Opus 5.6, then cells H and I. It qualifies at 0.0079 USD per meal.
+- [x] M12.6 Score and publish; record the outcomes in DECISIONS. 1,233 calls, 5.04 USD (D060).
 - [ ] M12.7 If P4 is adopted or a new model qualifies: the change in the app, with its own decision.

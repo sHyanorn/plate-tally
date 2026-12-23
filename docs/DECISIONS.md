@@ -824,3 +824,23 @@ Rationale: With P3, Claude Sonnet 5.5's bias is -5.0% on L300 and +30.6% on the 
 The costs. P4 is judged on the sample from which it was written. Both new models are measured at effort low only. Two of them at most double the chance that one passes by luck. Above about 676 thinking tokens per call the cap can leave Claude Opus 5.6 unmeasured. A dearer default raises what each meal costs its user. The calls use the monthly spend limit of the key's workspace, which the app's own calls share; the owner raises it to at least 25 USD for this run.
 
 Alternatives: One new model instead of two. A larger model at twice Claude Opus 5.6's prices. A code correction of small totals. Kimi K3.1 Pro with P3. Keeping the app as it is.
+
+Update 2026-12-23: P4 is not adopted, Claude Sonnet 5.6 does not qualify and Claude Opus 5.6 does (D060).
+
+## D060: Amendment 7: P3 stays, Claude Sonnet 5.6 does not qualify, Claude Opus 5.6 may become the default
+
+Date: 2026-12-23
+
+Decision: The registered rules of amendment 7 decide three things (`docs/evaluation-results.md`, Amendment 7).
+
+- P4 is not adopted and the app keeps P3. On the sample its mean relative bias differs from P3's by -1.3 percentage points, 95% interval [-4.3, 1.5], which does not exclude 0.
+- Claude Sonnet 5.6 does not qualify. On L300 its MAE is 49.6 kcal above Claude Sonnet 5.5's, 95% interval [28.4, 70.5], and its mean relative bias is +29.9% against -5.0%.
+- Claude Opus 5.6 qualifies and may become the default. Its MAE is 157.7 against 178.9 kcal on L300 (-21.2, 95% interval [-33.0, -9.2]) and 80.5 against 101.3 kcal on the sample (-20.9, [-28.9, -12.8]). Its mean relative bias is +3.6% on L300 and +23.3% on the sample. It costs 0.0079 USD per meal, under the bound of 0.020 USD.
+
+The run: 1,233 calls, 33 of them trials, for 5.04 USD of the cap of 19.50 USD. The first start, at 2026-12-23T05:31Z, was stopped by HTTP 403 on its first call, because the network of the machine did not admit the key; it cost nothing and left no record of a call. The run then took place on GitHub Actions from 11:06Z to 11:18Z. Cells E (P4 on L300) and G (Claude Sonnet 5.6 on the sample) were not called: D failed the sample bullet and F the L300 bullet, and the registered early ends then skip the second cell.
+
+Rationale: The rules were registered before any of these replies (D059).
+
+The costs. P4 on L300 and Claude Sonnet 5.6 on the sample stay unmeasured. The limits of amendment 7 hold: one reply per dish, effort low only, cafeteria plates under a fixed camera, and four comparisons at 95% with no correction.
+
+Alternatives: None. The amendment fixes the outcome.
