@@ -653,7 +653,7 @@ uv run --project eval python -m plate_eval score
 
 ## Amendment 7: prompt P4 for small portions, and Claude Sonnet 5.6 and Claude Opus 5.6
 
-Registered: <date> (UTC). Its cap of 19.50 USD is within a budget the owner approved on 2026-12-18.
+Registered: 2026-12-23 (UTC). Its cap of 19.50 USD is within a budget the owner approved on 2026-12-18.
 
 ### What had been seen
 
