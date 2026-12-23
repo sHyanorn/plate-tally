@@ -227,6 +227,7 @@ class Plan:
     original: list[str]
     large_ids: list[str]
     reference: dict[str, float]
+    acknowledged: bool  # the marker of a stop or pause was there, and --ack-halt removed it
 
 
 def preflight(
@@ -292,14 +293,15 @@ def preflight(
     else:
         local.checked_sample_images(original, sleep)
         large.checked_large_images(large_ids, sleep)
-    if halt.exists():  # only now: a refused start keeps the reason of the halt
+    acknowledged = halt.exists()
+    if acknowledged:  # only now: a refused start keeps the reason of the halt
         print(f"removed {halt}, which read:\n{halt.read_text()}", end="")
         halt.unlink()
     path = (config.TRIAL_DIR if trial else config.RAW_DIR) / config.A7_RUN_FILE
     if not path.exists():
         content = json.dumps(infos[path], indent=2, sort_keys=True) + "\n"
         data.atomic_write(path, content.encode())
-    return Plan(prompt, original, large_ids, reference)
+    return Plan(prompt, original, large_ids, reference, acknowledged)
 
 
 def report(todos: dict[str, local.Todo], trial: bool, stage: str, prompt: str) -> str:
@@ -342,6 +344,9 @@ def execute(
         for key, record in large.records_of(todo).items():
             guard.add(name, model, key, record, live=False)
     guard.decide(guard.check_cost())
+    if not plan.acknowledged:  # a crash can leave a record that rule 3 has not been checked on
+        for name, cell in cells.items():
+            guard.decide(guard.check_error_share(name, cell))
 
     def decided() -> scorer.A7Score:
         return scorer.a7_score(

@@ -1113,6 +1113,36 @@ def test_a_refusal_of_the_key_stops_the_run_and_is_not_recorded(
     assert len(trial_files(SONNET, "p4")) == 3 and "rule: platform_refusal\n" in halt_text()
 
 
+@pytest.mark.parametrize("ack_halt", [False, True])
+def test_rule_3_holds_on_the_records_a_crash_left(
+    a7_setup: tuple[list[str], list[str]], monkeypatch: pytest.MonkeyPatch, ack_halt: bool
+) -> None:
+    # The 1st and the 20th call of D are lost, and the process ends once the 20th has its record.
+    monkeypatch.setattr(config, "WORKERS_PER_CELL", 1)
+    good, add = answers(), a7.Guard.add
+
+    def answer(kwargs: dict) -> Message:
+        return lost(kwargs) if len(client.calls) in (12, 31) else good(kwargs)
+
+    def killed(guard: a7.Guard, *args: object, live: bool = True) -> None:
+        if live and len(client.calls) == 31:
+            raise RuntimeError("killed")
+        add(guard, *args, live=live)
+
+    client = FakeClient(answer)
+    assert run(client, trial=True) == 0
+    with monkeypatch.context() as patch, pytest.raises(RuntimeError, match="killed"):
+        patch.setattr(a7.Guard, "add", killed)
+        run(client)
+    assert len(files((SONNET, "original", "p4"))) == 20 and not runner.halt_path().exists()
+    # No marker: there is no stop yet that --ack-halt could acknowledge.
+    assert run(client, ack_halt=ack_halt) == config.EXIT_STOP and len(client.calls) == 31
+    assert "rule: error_share\n" in halt_text() and "error 2," in halt_text()
+    assert run(client) == config.EXIT_REFUSED and len(client.calls) == 31
+    for calls in (32, 33):  # acknowledged: the run goes on, and the rule holds after each call
+        assert run(client, ack_halt=True) == config.EXIT_STOP and len(client.calls) == calls
+
+
 def test_a_restart_with_a_changed_run_file_refuses_to_start(
     a7_setup: tuple[list[str], list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
