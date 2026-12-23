@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 3.157,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558640008",
+  "elapsed_s": 3.159,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "a7e270e67416ceeb9d5074e18fe6b8a1e9854293e69a0e87b5f5bebf51479a5b",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "a7e270e67416ceeb9d5074e18fe6b8a1e9854293e69a0e87b5f5bebf51479a5b",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQSmgcKEAgkGAI4AUIIdGhpbmtpbmcSDD6P1I6W+qLVudzbphoME5HAfVsIgmqzmkcUIjCqcL7wSsdFB6h/e8VTGJ2h7BKsFwZ9i5xQC6Ko5GyGfe2wHLOoU1NZ6PDbXhLsbdUqtwZKXy4UMohZtw/DVq9L8MkVpqbt0imXHG+7/qIt76aP+ncgp29JagyZIiZ2q8YFJjA3Onlip2EoWVvLuaVDEC4475bWIqJNL8sysJhW39Zfq+nIO14zCZBQFqmqVxP8cMUJUftzrr2j0u/JfgD2lGdMCAT7CsLnPdjPQqslpWeal8qFfsXEoJAJc39BcZzhNg8E/K/UyI1Lq3Cle55IUHaI1aJMS9iPlxYFuuYTNq4q4133NS7nZ21jLjwpJ3z+Pgx5LfKaBjDbDaIUtK/GbPmhi+PUtY/ZSvCF/5g3yaWkyafQGjBIL5dJtUjPzXu/ScBRez9e3BlSrdzBNRnWQ+Pd1+/JNpbZlcrRxAxK5E/turjR3jdA39smehmkbMv5ZwfL21nWuBByq/lD+qQZiJwDKM3Z30227msIVzU+IYX1/XBP38OmLy/tAPspWRbDYPmoONFa/lFlL5IdX2fLa3Tj4ZDJoQzQ+A/jNu/mLbQmXXM3Xu7nQ2l1ESsAADkF/OLBFmflTuuL8cEVn5ij3vUyF5bC+fA7MsfCiPZTOtuOTXy/BIRCbtn5nxIxKxVy9eQFVH/Rxrqz1TB1Nae4pOLLhattaQaX9mOIxChNCOSVHDjFvLB70WYWJcSRHI2SFP8taO11bEgDJFVjoRMD2RPDkxrcEHjEsJ4vAK7HrJPlEJBh8zaN1j1erERQiEWsAM2THginNzHkjr6gAbhJPPs1dG8WPtjUdr+LO8SUVNpTLWPNdqHYQrbFVJzLWRx9xYwd5NeDInEBUVPRYKyn2PsrILteLnCZ05hNYRN3wiAhS0AjqzPAheY2j2y+keF/aaaFvZVFiflvnyXBzScdf+hnbAwW9ag9IF8VCq7IolSoFMXdO+c32HDOos/IWXvQfultUJ5jDrttlX6Km5uVJUjBq0dn6QlGSqjj7c0M3ad/bXUFBW+11r9DJO3QyOj9bBOVZd3UUEDTdcvh7e4KQQmbrIgDx19aLrNqWnm07JqzXgYF2R5mnx7QZk+A/GM3JAPx9LcnqWrJBXgVRc240gcsNq2sFO2uLfCdEDmntf449okESuLF0lKQEaPpwocVBV81uztmyjgRGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"almonds\", \"grams\": 120, \"kcal\": 695}, {\"name\": \"grape tomatoes\", \"grams\": 105, \"kcal\": 19}, {\"name\": \"cantaloupe pieces\", \"grams\": 110, \"kcal\": 37}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZ7mad8RPcAzMHTdwdN",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 285,
+      "output_tokens_details": {
+        "thinking_tokens": 192
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:10:04+00:00"
+}

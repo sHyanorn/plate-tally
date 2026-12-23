@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 1.651,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563555605",
+  "elapsed_s": 1.652,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "bb6e4a279775074c0cd5e52a8030ee06348f407706ef2b29f1387393e99f39dd",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "bb6e4a279775074c0cd5e52a8030ee06348f407706ef2b29f1387393e99f39dd",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS9wQKEAgkGAI4AUIIdGhpbmtpbmcSDFtZkMdqX8yw6KNZlBoM2j/l8D1vVi96Xy9KIjAXK0dnBRFlZ/AJ1YLGEAeyNaRUyOv/g3rMEN8tshrbQ9AfG/7FsUoR1XgBbPjBMVIqlAQ87lW0m9ThekoumSwuSwYwkD2iHTRCRNvypArs6iuSqybaJIsc8jev4yyekuLm5CM2cdm8e4mjtCaWPldatW0L4Bbra4nbKxt1p5kryDdYECqvG3EADDREWCzMKBpzELpKjWNA8POTYhS5cbfNJz+24r8rvwEA8WwbCPW6vkldjE6XOA4cBn1CtlDb/Dm/2Du7aQWjEZpTz2Q3vCiotS4sQ2Df4P1ReXyz7R4bkAW12494rgbR4ZgnOHSB2fM3pgs+XHXkYp7fsuunwW2RESazLAsXOWpJ3wJUK0W7v/oHcIkDoSDdGdLYUPMsC7skNNg2CdJG9diombRz5a5hmUbzrvybORfhdb45/pseDR40rJUrJAlcpLVuV9znGF9pyMcq1blFNy1ll09xm24GTzIZrEt6LPRdmDVrTF7rBJ2/5f6mqYUaKFJjKuBq5rO4Pb1Y1XeB8l/JcGs6eltKzTfA5bhSeQ+Us1VGpWnPJJSxyUz8vSA9cKI5KqW9YPi6VAm0KXwNaDRXWgT1zMQMFzMi+JpUdZlxVtbpvBRMtOPXxWY2sBndCHzINlrDNEEJCrXpxUkN3mcoOqlFwmux7eWUpd+2HgDMwLlDKziFJJbyApaUJ5uWh8gHVnyJyMhozSxDHRDytrLYBbrpK110msFg9isKO0SKhV2I1rF8g1kfkwhMjNXtrpQZOUL9bE223KAcEz8WGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"breakfast potatoes (home fries with onions)\", \"grams\": 180, \"kcal\": 270}, {\"name\": \"pineapple chunks\", \"grams\": 220, \"kcal\": 110}, {\"name\": \"scrambled eggs\", \"grams\": 80, \"kcal\": 130}, {\"name\": \"bacon\", \"grams\": 30, \"kcal\": 150}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZDSZJMtMmjifRaeLnR",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 137,
+      "output_tokens_details": {
+        "thinking_tokens": 8
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:21+00:00"
+}

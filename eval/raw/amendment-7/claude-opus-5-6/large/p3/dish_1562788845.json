@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.782,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1562788845",
+  "elapsed_s": 2.783,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "aceba58e4576c2f4a8a5ca8a294ad87b584c85c7ec997fc27c17dc500e175012",
+  "image_width": 640,
+  "model": "claude-opus-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "aceba58e4576c2f4a8a5ca8a294ad87b584c85c7ec997fc27c17dc500e175012",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-opus-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"roast pork loin slices\", \"grams\": 130, \"kcal\": 290}, {\"name\": \"white rice\", \"grams\": 140, \"kcal\": 190}, {\"name\": \"caesar salad with dressing and parmesan\", \"grams\": 100, \"kcal\": 140}, {\"name\": \"crouton\", \"grams\": 3, \"kcal\": 14}, {\"name\": \"corn on the cob slice\", \"grams\": 35, \"kcal\": 25}, {\"name\": \"lasagna-style bake with tomato sauce, meat and spinach\", \"grams\": 75, \"kcal\": 120}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZR6b6H7wyp1VBmhWdg",
+    "model": "claude-opus-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 198,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:13:59+00:00"
+}

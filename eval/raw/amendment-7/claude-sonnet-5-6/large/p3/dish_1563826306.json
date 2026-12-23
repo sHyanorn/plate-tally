@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 1.891,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563826306",
+  "elapsed_s": 1.893,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "a751af6fedab483e64072448718edcf1c6c7770cf79d75a3191929fd95ced15e",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "a751af6fedab483e64072448718edcf1c6c7770cf79d75a3191929fd95ced15e",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQSxAUKEAgkGAI4AUIIdGhpbmtpbmcSDC/K8tgXE4m1wOyjIxoMtK/OKBEhP1D0bDXnIjB1O8FW96WR/eUXTUia3EKB87wgSZs2qk8vrftP0/f1JS7bQwlEEIctS6OAyJkjpPgq4QRqADRPThKukffrKu1FsZHdoHFiCb2i2fLHjcK/1nhR9YSDsXNr2HNjtiGzlSumRfB18k9nKHtr5tIFKoscm4HeRdhAW0FrSWwMwri0DwajqCX1CaVAkB+pwmWGVQfQdqJ7VEB+qVN/ABboF8p4ccqJ+3UdcGXMSfk8ZyfbbeyxYExZz0bUMa5/VsCd9iYcZdwugvrnKcP0og1cmMh6CZ/o/fZMXtjiYWeJcWBDxcbQV0pycIlJMMLFf4f65XLthNMqadGiWSMwDGjHKlF1Ld3EazsARZQ2MhbklFT/ml29fbACChDeWPSABZcy7gRQUVNwV+oMumQzgEEMpeVWc9tdcle+Gd/EG1RM/NWo36MEB+vKtlWzXpLXvFv2srKTQM+/ENfJlCAEevjsUkeuecdY7UltcgYxl5X0rVml46/ySsbEqytdo6drt2FtzzYlhyx1aI1NJ/ZaFbJZqgErs4OVf55VqmCGHavZPA7JrpV9UtCTYx8LIMMtva0dmC2RDNr5EL+mTrI/JdXX0BpgCnOvCwNspw9ZU/VDf65spnG1LSuSWjI8DGM8EH8CY1xN2o2IeiFUG56EzeoXOkgm+nxm2xChZ+ELMHgRxHGlTjzi4BrHYF7PQAN54lqSs5pzfUf8mE647T6xcF7B2pobuCuZkMIg/A+h91t50Pb3jSXIGyHTKnv8h/m5ZoQa+6eaTf69P4RLugIOWdtBCvScXoAO/YbwKOi4M1OjgeX7VQsqWb0gtidqeWXWTtrFJqEGp8dJU2rSbjMLg46rd+2KeV1uRrFnZ/L8aN4SIr4Fe4tvRX4YAQ==",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"sliced roasted meat (pork or beef)\", \"grams\": 220, \"kcal\": 420}, {\"name\": \"pepperoni pizza\", \"grams\": 170, \"kcal\": 480}, {\"name\": \"chocolate brownie\", \"grams\": 50, \"kcal\": 210}, {\"name\": \"leafy green garnish\", \"grams\": 5, \"kcal\": 2}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZDw634dFSCgJPontjT",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 185,
+      "output_tokens_details": {
+        "thinking_tokens": 52
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:28+00:00"
+}

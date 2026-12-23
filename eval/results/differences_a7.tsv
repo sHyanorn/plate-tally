@@ -1,0 +1,43 @@
+comparison	set	metric	difference	low	high	verdict	undefined
+D minus A	original	mean_relative_bias	-0.012578008995240697	-0.042797375167197636	0.014678800675532754	not distinguished	0
+D minus A	original	mae	-1.506196796733775	-5.191522247263195	2.1168770257502207	not distinguished	0
+D minus A	original	median_relative_error	-0.013259625711527251	-0.054077750141287406	0.04542984686704324	not distinguished	0
+D minus A	original	share_under	-0.012533780635541891	-0.041955748553002964	0.016233560559320574	not distinguished	0
+D minus A	original	within_20	-0.005009191176470584	-0.042022426943786294	0.031277497366227945	not distinguished	0
+D minus A	original	within_30	-0.0016544117647058765	-0.03810202030492079	0.0348847981867618	not distinguished	0
+E minus C	large	mean_relative_bias	nan	nan	nan	n/a	10000
+E minus C	large	mae	nan	nan	nan	n/a	10000
+E minus C	large	median_relative_error	nan	nan	nan	n/a	10000
+E minus C	large	share_under	nan	nan	nan	n/a	10000
+E minus C	large	within_20	nan	nan	nan	n/a	10000
+E minus C	large	within_30	nan	nan	nan	n/a	10000
+F minus C	large	mean_relative_bias	0.348520139804773	0.32538745312070844	0.37241923932321414	positive	0
+F minus C	large	mae	49.59913636917574	28.37004808782102	70.48062702246452	positive	0
+F minus C	large	median_relative_error	0.3549976456144008	0.30942496046482054	0.3986617349703009	positive	0
+F minus C	large	share_under	-0.36552205983415037	-0.42214334126544395	-0.31044755356276305	negative	0
+F minus C	large	within_20	-0.04616988133962524	-0.1310353909531541	0.040045489393729185	not distinguished	0
+F minus C	large	within_30	-0.08704815137215371	-0.16467141710217306	-0.007390570287123593	negative	0
+G minus A	original	mean_relative_bias	nan	nan	nan	n/a	10000
+G minus A	original	mae	nan	nan	nan	n/a	10000
+G minus A	original	median_relative_error	nan	nan	nan	n/a	10000
+G minus A	original	share_under	nan	nan	nan	n/a	10000
+G minus A	original	within_20	nan	nan	nan	n/a	10000
+G minus A	original	within_30	nan	nan	nan	n/a	10000
+H minus C	large	mean_relative_bias	0.08573535969363497	0.06235553137277549	0.10991183319180757	positive	0
+H minus C	large	mae	-21.230397135205493	-33.04768614263817	-9.168121089565776	negative	0
+H minus C	large	median_relative_error	0.10565017939393744	0.07163875296561532	0.14077879178129743	positive	0
+H minus C	large	share_under	-0.11968036529680365	-0.1716666666666667	-0.06912272984966664	negative	0
+H minus C	large	within_20	0.08931506849315068	0.03154974245943342	0.14711197238772872	positive	0
+H minus C	large	within_30	0.0746575342465754	0.019434312359724468	0.12976546391752572	positive	0
+I minus A	original	mean_relative_bias	-0.07217973605259459	-0.12750803057460577	-0.015827900389862194	negative	0
+I minus A	original	mae	-20.87627507304029	-28.911896109118317	-12.834159765770114	negative	0
+I minus A	original	median_relative_error	-0.11017505180222759	-0.15299184298737054	-0.013854521026069433	negative	0
+I minus A	original	share_under	-0.034773445732349806	-0.08622467721908719	0.01724826600769405	not distinguished	0
+I minus A	original	within_20	0.12604400538841493	0.060517687777202435	0.19126443285221048	positive	0
+I minus A	original	within_30	0.12227211495285134	0.05596773768637964	0.18787347635615428	positive	0
+H minus F	large	mean_relative_bias	-0.26278478011113804	-0.2857073104489945	-0.24028883083801805	negative	0
+H minus F	large	mae	-70.82953350438123	-88.10775649843511	-53.37981639316666	negative	0
+H minus F	large	median_relative_error	-0.24934746622046333	-0.2871105652593703	-0.20603220306366168	negative	0
+H minus F	large	share_under	0.24584169453734672	0.19666666666666666	0.29666666666666663	positive	0
+H minus F	large	within_20	0.13548494983277592	0.0633333333333333	0.20673400673400671	positive	0
+H minus F	large	within_30	0.1617056856187291	0.09814730639730646	0.2250727424749164	positive	0

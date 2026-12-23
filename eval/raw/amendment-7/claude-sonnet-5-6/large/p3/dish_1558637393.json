@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 1.619,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1558637393",
+  "elapsed_s": 1.62,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "760cd1881bfbd5b5a3e506ecb8c73f593f81f0cf0f695cda6d50abfb4da92a68",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "760cd1881bfbd5b5a3e506ecb8c73f593f81f0cf0f695cda6d50abfb4da92a68",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS2gUKEAgkGAI4AUIIdGhpbmtpbmcSDBxhTRLcL1s0ECRVMhoM3n9xABi984DheaEsIjDtSbWLgp+Yk1JEw9HjjRNCzu84AiDq78EAyBWa5tYRX9PyKB9XmTBN8EzW7btQlKsq9wS+gUvyTJjymjDUXLeaeGoSVYCyUXoLBkH6+TY4nHGppu4XD0QpZ/WaWSbcYs9910cYr6K4+vpbHwulw26s0ij3eEMcJ6Nq1A81vHZ7pQ3DVqxh+oM+mRH5+W/j1lWzUABMvaiMeiSRz6ABCpTQfv3YRo7n80k7iPYADx0FTTOTAm2W78fBwIOkWzDNn8EKPJWGxcXvBGfrvnxy99T9ORS0Fy61OitAfRGC3TWVW+yMPAixzQAzSQP+Tg+3deBhz8DndS8lw5W/3wHHkOEvzEmhsKly+EzTKwTqwEwY0rgnFsiziPW6SEoSyDW1+Adrza/GHjJv9NlURVlh2HJ5t99QMpBYnGzYMpGdE/zbR6dLwmqU6o35AjORPMcC8NJ8JgoB9vhMLtBoUYcskEezscBVKQAUHmQpPo2qlpD9djeAQR8ObvRKQLAupkI8EWzEjlT4ZLaXi9AD7z/Hr32XJjw/dL9YtOfhDPHWbQt7UHt5/VeMsvfxhGups5+n2mSUgQKBOUhgFRv0iTchOkKlYMLnXg8Ac4r+sYskiE95gHtQ8219FpEHSIBDQczJLZFanfsIw2lf29HzoQwjGej2Y72w4IKbGyJPbSGBxkAc8xvORt1lGCtTApzt+VWyxdULOBeejdZ020CfrvoILdxZ1R9ao1R0OjXN0mu4VBNyql940BGlWmYkEDaksUMAW5ghRvKHfbo2cKBDiyOw2evzXyehpuX7E05BUt6OSuoGJm6ZRU9n51JePzxRKudAwrjeIuu8laurXAPemW0hxC34zmpO4oM19zOx6wvp/iGSqAxokNW53Lze6PChhKx3EJ6p0MgDB/S7tFq2GAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"almonds\", \"grams\": 90, \"kcal\": 529}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZ8nDbgGHCd6dB2nVbP",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 97,
+      "output_tokens_details": {
+        "thinking_tokens": 64
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:10:18+00:00"
+}

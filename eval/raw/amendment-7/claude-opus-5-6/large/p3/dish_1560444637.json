@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.098,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1560444637",
+  "elapsed_s": 2.1,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "49d4ca3fd87ef4d94691878458448cd75c2f2dc108f0fc47a17cb519428ae416",
+  "image_width": 640,
+  "model": "claude-opus-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "49d4ca3fd87ef4d94691878458448cd75c2f2dc108f0fc47a17cb519428ae416",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-opus-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"bacon strips\", \"grams\": 60, \"kcal\": 300}, {\"name\": \"scrambled eggs\", \"grams\": 130, \"kcal\": 210}, {\"name\": \"roasted sweet potatoes\", \"grams\": 90, \"kcal\": 110}, {\"name\": \"strawberries\", \"grams\": 50, \"kcal\": 16}, {\"name\": \"blueberry\", \"grams\": 2, \"kcal\": 1}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZNaZ1zvpGxzx278ttK",
+    "model": "claude-opus-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 148,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:13:25+00:00"
+}

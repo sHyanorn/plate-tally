@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.382,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563476408",
+  "elapsed_s": 2.384,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "db1aee38963a40df804f0d96fc55579bc66aa54cfc254228fc433bf0d1c28d09",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "db1aee38963a40df804f0d96fc55579bc66aa54cfc254228fc433bf0d1c28d09",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS/QQKEAgkGAI4AUIIdGhpbmtpbmcSDD0zpzwFoh0pVBuhYRoMUv6YyRsZYaal8dPqIjCFfyFy7SkHhdH6gKaKHEtM1YDHXn4nSZYoIDI4+MMssYnwKQmGXSgFdc021+BSo+oqmgSHbNHpznoRrMJNa9Laj8CS1h9he+0KyjpjgEpIRFYFBIaqnMj2GfrOpahVCVQ9UxsHOF9lcTnGIAvzec7knejCHRhLKwy407c20b0IEp3Dqtx7568ldCenNEIXzONWps31NXVoXJw8AhJYlPn6vLrv2WALjV5sxB3eEk97pScEqdtaWtUQH4za5JR6YtsotgCtbIn0p8W8hiUIFevNj7zi+fUOhyM33WfHA3FboHCA7t1jKL6+3kgoauRn/UW4c3/r0PsgfFQ/kAeJPHVbbonO9FceaYZkJRQmMAxs09zYOWbff1cKwt7Vr5q6DNv3OBjTumRf7ZPNFpfr9chOh1ZO4pPZwLvF8Ax+EDX70g/p3c5e5rRbe3D7ebaPeXYVUnbScPZd8ihorLI5ZsQRnFrMDgJHSVXLRoksySL/KdAJB7qF10v44xm1IYEf18o6mWiwTSoxQrCtrq/I0JCHmyx/nitIVUaJIujv+EAr2wFwxtzQBSga4QewH1JhDcnhVfkcqJP36DOGJ8zczq7kiF6qjEg32QylnIeIgyA3TPkdUj45vkvH9cRF4r2ccffl+y7m5Cko5b4tlUkp0i8qQoxcyGVW2mwZPW12zVm7DmONXnI9ULZTQw3pC8dA04PU/4lYFYWz2nCMQAsTxlFUi62JMRyXdUkvrbRHmUbS+jutzI7mVzX3/0YKsa1RSMGlDdgv8YSOpG7hhRKaGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"Salmon with herb pesto crust\", \"grams\": 170, \"kcal\": 370}, {\"name\": \"Rice\", \"grams\": 70, \"kcal\": 110}, {\"name\": \"Penne pasta with sauce\", \"grams\": 130, \"kcal\": 210}, {\"name\": \"Cooked leafy greens (spinach/kale)\", \"grams\": 35, \"kcal\": 25}, {\"name\": \"Chocolate brownie\", \"grams\": 45, \"kcal\": 185}, {\"name\": \"Yellow squash/lemon slices\", \"grams\": 30, \"kcal\": 12}, {\"name\": \"Fried tofu or bread cube\", \"grams\": 25, \"kcal\": 60}, {\"name\": \"Meat/mushroom pieces in sauce\", \"grams\": 45, \"kcal\": 75}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZD7FwXUbrAVquZWeS2",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 280,
+      "output_tokens_details": {
+        "thinking_tokens": 8
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:16+00:00"
+}

@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.403,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1564687090",
+  "elapsed_s": 2.404,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+  "image_width": 640,
+  "model": "claude-opus-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "7586e5ed506354b90c431a9e4ceeae0888d85e2945c7ef7d5196c3fc97681626",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-opus-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"sliced roast beef steak\", \"grams\": 90, \"kcal\": 190}, {\"name\": \"baked fish fillet with skin\", \"grams\": 120, \"kcal\": 210}, {\"name\": \"tomato sauce with onions\", \"grams\": 50, \"kcal\": 40}, {\"name\": \"green beans\", \"grams\": 130, \"kcal\": 60}, {\"name\": \"cooked wheat berries / farro\", \"grams\": 70, \"kcal\": 110}, {\"name\": \"tofu cubes\", \"grams\": 65, \"kcal\": 90}, {\"name\": \"arugula and leafy greens\", \"grams\": 8, \"kcal\": 3}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZgXhruku8NhMteZMPe",
+    "model": "claude-opus-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 219,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:17:28+00:00"
+}

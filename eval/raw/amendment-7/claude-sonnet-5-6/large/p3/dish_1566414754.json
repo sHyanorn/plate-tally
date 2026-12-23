@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 2.481,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1566414754",
+  "elapsed_s": 2.483,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "4ac558beee109397b3b126d391236cfd23c4b835799d9f2e443ce32cf6f70634",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "4ac558beee109397b3b126d391236cfd23c4b835799d9f2e443ce32cf6f70634",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQShAYKEAgkGAI4AUIIdGhpbmtpbmcSDOUedweowU7AnftOXxoMoFieVhUy6pcRAE2bIjC2Aq5g0lUA04A6Kd7Sljjol9/sSgE/T3TEi/ia4xp/9Z3CgPP6SDyBYlSS5V7a7AUqoQWN9li1mfXemXcVa5oVZ4hl4/53wt4hzdzXgL++pkYAWXuYmnCPXsD/cJZW5tBYYXqZVMaq8U3+zKu2fsyHdOj2BHa2qd9ELQhXeR/qPKh8R7IC0qOey/5A3gtrgcooevur5o3jm0cVCuFmTMTgX1LaoO0xvHR3oDmy4yjZSPtpvkQGUKr1f/TWhuu9ic0LBsDdf2zuWTJtYz1TFBZskljt2pH4K7WvhAo76fNEeaJTactdbyd0sWPKd6gv4jkE+sF/903Fi5psFqcbVM4HLrqv130EeNjT31977Gp8Aioe5kF3PicQpPasyoGKmhrtk6Qm/rmvWDSnDottgQ3715TL0bee3ik4BG3RXFoUU+aZsFK+H9DiGrP+j1JGCDA+ckkk9IcZyySRDoLhR+RGt5HI5+ZCzOUAUMldzdMdSoa1Md04WWft5ITr76wBqcseeWcjSlB9c7pu7NDrV+bug9pos2k7pINgOTbTDT/k6BrRWvEnAhClSrZBkuOjInayE+fUdJqCANLt9W1VCh8SWHrfYKEdHvFonAOc34tdhAwYuXH/tAlvnxgMT2nINSmSbFs2e68SszuJoNxiXM5VHOiIpdWn9fupgblcGL9eKfgdt5m7jpv9/tl8Mbwvzm0PBQeHTiC52aJaWutxhXCNr/vloI7AWSkypmbNUd10WHIrW6gCzQkLDJhGvfiuX3cSNwfHjKNe02JFNEBnuy86/9MHAFWrc5gL2H9+MqSGuQZ1p+AulWfaHb4Mu6Rz1tGC1rBex9X8dcXlTiD0OjKtkT7BX8ricpTHnGfpzS7e1T9+BpS6dr24mWscT+tmiNyexvP44csgXc4RVfWBBDXpTA2MLAecZqiWNoP2AThZh6ynSpMyMI5tvvXK8Dfed0SkJ3FKGAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"green beans\", \"grams\": 90, \"kcal\": 50}, {\"name\": \"diced tofu or chicken cubes\", \"grams\": 90, \"kcal\": 140}, {\"name\": \"roasted potatoes\", \"grams\": 110, \"kcal\": 150}, {\"name\": \"creamy shredded chicken with greens\", \"grams\": 220, \"kcal\": 370}, {\"name\": \"fried egg omelette pieces\", \"grams\": 90, \"kcal\": 180}, {\"name\": \"cress and herb garnish\", \"grams\": 8, \"kcal\": 3}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZH787oFmftsLxzb1QM",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 257,
+      "output_tokens_details": {
+        "thinking_tokens": 65
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:12:11+00:00"
+}

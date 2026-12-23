@@ -1,0 +1,62 @@
+{
+  "base_url": "https://api.anthropic.com",
+  "cost_cap_usd": 19.5,
+  "input_bound_tokens": 1000,
+  "prices_read_utc": "2026-12-23T11:07:04Z",
+  "prices_registered": "2026-12-22T05:16:45Z",
+  "prices_usd_per_million_tokens": {
+    "claude-opus-5-6": [
+      4.0,
+      20.0
+    ],
+    "claude-sonnet-5-5": [
+      2.0,
+      10.0
+    ],
+    "claude-sonnet-5-6": [
+      2.0,
+      10.0
+    ]
+  },
+  "requests": {
+    "claude-opus-5-6": {
+      "max_tokens": 2000,
+      "model": "claude-opus-5-6",
+      "output_config": {
+        "effort": "low"
+      }
+    },
+    "claude-sonnet-5-5": {
+      "max_tokens": 600,
+      "model": "claude-sonnet-5-5",
+      "thinking": {
+        "type": "between_tools"
+      }
+    },
+    "claude-sonnet-5-6": {
+      "max_tokens": 2000,
+      "model": "claude-sonnet-5-6",
+      "output_config": {
+        "effort": "low"
+      }
+    }
+  },
+  "sdk_version": "2.12.0",
+  "sha256": {
+    "evaluation-amendments.md#amendment-3": "2c96c4347dd9c400bd9f9ccd7cc415870d7b2934503b5b72f79a8fc5125912c0",
+    "evaluation-amendments.md#amendment-6": "06b59765a6abc563268115627d5ade5da75a6c60e9bceb2c579f143de7416109",
+    "evaluation-amendments.md#amendment-7": "e594bbb38006d4989115f3cc93fa9333c6f1bfa4a960bb34d42045c1c5cc508c",
+    "evaluation-protocol.md": "16f54087088df19c0365272006c1efa8cf1bec6affd363e48a7478b1d32f91fb",
+    "large_pool_ids.txt": "c7e0ce53bdc966015b4b199e2f99d93d01c4a6a581d5c440805513196014b4e2",
+    "large_pool_images.tsv": "752dfc84e756489c680593fa738b7b3e41f5f43f5567a6abe2fb36f996834cf4",
+    "large_sample_ids.txt": "4d2012fc800dcc5f3802b6da24e276fd467a6506328cbb133f1764e76825c623",
+    "p3.txt": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+    "p4.txt": "78761cb7c62cf5d9cec14d5d992a674be776e43c90ec0c74f279edc3385ed3ef",
+    "pool_ids.txt": "6f7ef81c7225b514da6e4652e2d1584d83111cc84091591b43854541bd56487e",
+    "sample_ids.txt": "2490c6a5904e9244ea5d727e791b91a85c56d8c1eccd25a4ef50a3ef7e7ee15e"
+  },
+  "timeout_s": 120.0,
+  "trial": false,
+  "utc": "2026-12-23T11:07:05+00:00",
+  "workers_per_cell": 4
+}

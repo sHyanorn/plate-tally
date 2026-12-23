@@ -1,0 +1,86 @@
+{
+  "attempts": [
+    {
+      "elapsed_s": 1.997,
+      "retry_after": null,
+      "status": 200
+    }
+  ],
+  "dish_id": "dish_1563553780",
+  "elapsed_s": 1.998,
+  "error": null,
+  "image_height": 480,
+  "image_sha256": "e853b83a0d728d5aee4821298232c9f9ffb2e17ceffa3b579b862aeddccd8fdd",
+  "image_width": 640,
+  "model": "claude-sonnet-5-6",
+  "prompt_id": "p3",
+  "prompt_sha256": "70d59181a40625a61891537109f53f9d7331cab8f9b0361dfae08bec1a9eb006",
+  "request": {
+    "max_tokens": 2000,
+    "messages": [
+      {
+        "content": [
+          {
+            "source": {
+              "media_type": "image/png",
+              "sha256": "e853b83a0d728d5aee4821298232c9f9ffb2e17ceffa3b579b862aeddccd8fdd",
+              "type": "base64"
+            },
+            "type": "image"
+          },
+          {
+            "text": "This is an overhead photo of one plate of food.\nList every visible food on the plate, at most 20 items. For each item, estimate its weight in grams and its food energy in kilocalories (kcal).\nJudge each portion's size from the plate, bowl and cutlery. Count cooking oil, butter, sauces, dressings and added sugar in each item's kcal.\nReply with only one JSON object in exactly this shape, and nothing else:\n{\"items\": [{\"name\": \"<food name>\", \"grams\": <number>, \"kcal\": <number>}]}\nUse an empty list if no food is visible.",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "model": "claude-sonnet-5-6",
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "response": {
+    "container": null,
+    "content": [
+      {
+        "signature": "CAQS5gUKEAgkGAI4AUIIdGhpbmtpbmcSDNY3pzg//+tK0ICeuBoMWQNyvqmh8PGHrLFmIjD+5dk48mpGKYryORSY2PDuTfqvJ3FJIR06RM4Ex4GYDVwnNHMEBTvfvWHAVNyvWZ8qgwVg/LaAqhmI/fxLjUWUI7vVSdpZrLaoPXqURCmnTpYj/sA5xdH6mu4ZWWEy2/92hGXM5nlIfu8/S1tCsV0w+GrtREbO4z95B7bfxe6abC6gyE09vZWefo22exk/VosvOdyvh5RVI5+uCLsVcIX6ArDBWlex9jI55kKI/Zx3asMIv0RfX7y4YEb9Bi3TJpua9WMghs3Yg8GTPlCCQ6Q56mQlxR0B5gpNtkRgA1JJmIedcKQq1ldQax5DWxnPXsULWfeSBYJ+7z6mX59zfrAcoFuejPuMqOf4ZVWdCABwAOZkMZYiCNY3L83/gkzgcNA1WjDeKddUeEUS1UklMTifszGhkD2nsqudK8mrEDLe8ABMJsXNFBK991hpD23cCZN3P/THGuphjuUdHpPiH40wtOqm+D7/VTQVouIqKbUpP9Yfi8S9Up17dyiJOvJ2rzPACCZ/nhZSmPLebt5Gyg/YxO2w72Hpzs8yiuporBc2cvf/Wkoqy/+xGS3Ysdzuza7VVDaFm9X24ssiQ8Ey3g7Evx5GrL9veclJgoxirOymRWw3bVRINuye27L4uPsbCAwhwYShaj2Q2TGkIRmglFMaXR5MRIvoDVY3hNQ8m0KiC/6lc+VYlzAikcf/cvC0jmo55VT+H/ksGxX7Xcqa98jwavTOt057S4CsRTTA6sfndmRen4A1EOmQqBb5TCmYhmsQ7tFxGC7dIWKIfTquzudJG/qrWR1RGSDdBgRrIMtYJM1vQyGM+UKaDUWY6lskqSsZpvRSayR7afoDwfWD3aOcP1QnebyTPORl94GePFyGt/ZCbhYfEsySejuKUlGTzQgQhQ1GS8smSufPo4MCDNuaTxXW0N++GAE=",
+        "thinking": "",
+        "type": "thinking"
+      },
+      {
+        "citations": null,
+        "text": "{\"items\": [{\"name\": \"bacon\", \"grams\": 40, \"kcal\": 200}, {\"name\": \"almonds\", \"grams\": 50, \"kcal\": 300}, {\"name\": \"mixed salad greens with dressing\", \"grams\": 50, \"kcal\": 45}, {\"name\": \"blackberries\", \"grams\": 14, \"kcal\": 6}, {\"name\": \"raspberry\", \"grams\": 6, \"kcal\": 3}]}",
+        "type": "text"
+      }
+    ],
+    "diagnostics": null,
+    "id": "msg_011CiJZDRpu8q6Sq6uNDsXWf",
+    "model": "claude-sonnet-5-6",
+    "role": "assistant",
+    "stop_details": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "type": "message",
+    "usage": {
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "input_tokens": 615,
+      "output_tokens": 199,
+      "output_tokens_details": {
+        "thinking_tokens": 56
+      },
+      "server_tool_use": null,
+      "service_tier": "standard",
+      "speed": "standard"
+    }
+  },
+  "sdk_version": "2.12.0",
+  "started_utc": "2026-12-23T11:11:21+00:00"
+}
