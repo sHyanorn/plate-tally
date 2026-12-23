@@ -698,7 +698,7 @@ The timeout is the protocol's 120 seconds, and retries follow the protocol. Up t
 
 ### Response handling
 
-As amendment 6 states. The text blocks are joined as the protocol says, so thinking blocks are never parsed; they stay in the record as received. The `model` of a response is compared with the model requested. Each attempt of a call records its own `elapsed_s` in the record's `attempts`, from the request to its answer, without the waits between attempts.
+As amendment 6 states. The text blocks are joined as the protocol says, so thinking blocks are never parsed; they stay in the record as received. The `model` of a response is compared with the model requested. Each attempt of a call records its own `elapsed_s` in the record's `attempts`, from the request to its answer, without the waits between attempts. The seconds are kept to the millisecond.
 
 ### Terms and bounds
 

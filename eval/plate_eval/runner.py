@@ -172,8 +172,9 @@ def make_record(
     for attempt in range(len(config.RETRY_WAITS_S) + 1):
         start = time.monotonic()  # each attempt's seconds, without the waits (amendment 7)
         try:
-            response = client.messages.create(**request).model_dump(mode="json")
+            reply = client.messages.create(**request)
             took = round(time.monotonic() - start, 3)
+            response = reply.model_dump(mode="json")
             attempts.append({"status": 200, "retry_after": None, "elapsed_s": took})
             break
         except anthropic.APIStatusError as e:

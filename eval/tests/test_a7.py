@@ -8,6 +8,7 @@ import statistics
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import anthropic
 import httpx2
@@ -618,16 +619,44 @@ def test_a_refusal_is_not_valid_and_counts_at_its_usage() -> None:
 
 
 def test_each_attempt_records_its_seconds() -> None:
-    overloaded = [status_error(anthropic.InternalServerError, 529)]
+    # A clock that only the attempts, the waits between them and the conversion of a reply move.
+    now = 100.0
 
-    def answer(kwargs: dict) -> Message:
-        if overloaded:
-            raise overloaded.pop()
-        return reply()
+    def wait(seconds: float) -> None:
+        nonlocal now
+        now += seconds
 
-    record = record_of(OPUS, answer)
-    assert [a["status"] for a in record["attempts"]] == [529, 200]
-    assert all(0 <= a["elapsed_s"] <= record["elapsed_s"] for a in record["attempts"])
+    class SlowReply:
+        def model_dump(self, mode: str) -> dict:
+            wait(0.003)
+            return reply().model_dump(mode=mode)
+
+    overloaded = status_error(anthropic.InternalServerError, 529)
+    unavailable = status_error(anthropic.InternalServerError, 503, {"retry-after": "7"})
+    for steps, expected, total in (
+        (
+            [(1.5, overloaded), (4.25, unavailable), (59.999, SlowReply())],
+            [(529, 1.5), (503, 4.25), (200, 59.999)],
+            1.5 + 2 + 4.25 + 7 + 59.999 + 0.003,
+        ),
+        ([(0.75, overloaded), (5.5, connection_error())], [(529, 0.75), (None, 5.5)], 8.25),
+    ):
+
+        def answer(kwargs: dict, steps: list = steps) -> SlowReply:
+            seconds, result = steps.pop(0)
+            wait(seconds)
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(runner, "time", SimpleNamespace(monotonic=lambda: now))
+            record = runner.make_record(
+                FakeClient(answer), OPUS, runner.read_prompt("p4"), "dish_x", png(), wait
+            )
+        assert [(a["status"], a["elapsed_s"]) for a in record["attempts"]] == expected
+        assert record["elapsed_s"] == pytest.approx(total)
+    assert "The seconds are kept to the millisecond." in amendment_7()
 
 
 @pytest.mark.parametrize(
